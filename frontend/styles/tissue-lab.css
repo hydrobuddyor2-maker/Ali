@@ -1,0 +1,141 @@
+/* Shared scientific components; final platform visual design remains separate. */
+.tissue-overview-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));
+  gap: .6rem;
+  margin-block: .6rem;
+}
+
+.tissue-overview-grid > div {
+  border:1px solid #8b75b144;
+  border-inline-start:4px solid #7d58ba;
+  border-radius: .65rem;
+  padding:.7rem;
+  min-width:0;
+}
+
+.tissue-overview-grid > div:nth-child(2) {
+  border-inline-start-color:#27864b;
+}
+
+.tissue-overview-grid > div:nth-child(3) {
+  border-inline-start-color:#2688b5;
+}
+
+.tissue-overview-grid > div:nth-child(4) {
+  border-inline-start-color:#d58a13;
+}
+
+.tissue-overview-grid span {
+  display:block;
+  font-size:.8rem;
+}
+
+.tissue-overview-grid strong {
+  display:block;
+  font-size:1.15rem;
+  overflow-wrap:anywhere;
+}
+
+.tissue-chart {
+  min-width:0;
+}
+
+.tissue-chart svg {
+  display:block;
+  width:100%;
+  max-height:260px;
+}
+
+.tissue-chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.3rem;
+}
+
+.tissue-chips span {
+  border:1px solid;
+  border-radius:.4rem;
+  padding:.2rem .4rem;
+  font-size:.75rem;
+}
+
+#tissueHistoryTrend svg {
+  max-width:650px;
+  display:block;
+}
+
+.tissue-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.tissue-chips [data-status="deficient"] { border-color: #bd5a13; }
+
+.tissue-chips [data-status="below"] { border-color: #d58a13; }
+
+.tissue-chips [data-status="sufficient"], .tissue-chips [data-element="N"] { border-color: #27864b; }
+
+.tissue-chips [data-status="above"], .tissue-chips [data-element="P"] { border-color: #8351c4; }
+
+.tissue-chips [data-status="excess"] { border-color: #a83b91; }
+
+.tissue-chips [data-status="toxicity"], .tissue-chips [data-element="Fe"] { border-color: #b52f45; }
+
+.tissue-chips [data-element="K"] { border-color: #2487bd; }
+
+.tissue-chips [data-element="Ca"] { border-color: #d58a13; }
+
+.tissue-chips [data-element="Mg"] { border-color: #169590; }
+
+.tissue-section-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: .4rem;
+  margin-block: .6rem;
+}
+
+.tissue-section-nav > button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#tissueDiagnosticSummary {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+#tissueDiagnosticSummary p {
+  margin-block: .3rem;
+  overflow-wrap: anywhere;
+}
+
+.tissue-sample-card {
+  border: 1px solid #8b75b144;
+  border-radius: .65rem;
+  padding: .7rem;
+  margin-block: .6rem;
+  min-width: 0;
+}
+
+.tissue-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: .35rem .7rem;
+}
+
+.tissue-details dt {
+  font-weight: 650;
+}
+
+.tissue-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#tissueReferenceBands {
+  margin-block: .6rem;
+}
+
+#tissueReferenceTable th, #tissueReferenceTable td {
+  white-space: nowrap;
+}

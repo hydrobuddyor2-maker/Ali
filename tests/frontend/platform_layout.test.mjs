@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolvePresentation, installPresentation, syncViewportChrome } from "../../frontend/app/platform_layout.js";
+import { supportedLocales, translationCoverage, translate } from "../../frontend/i18n/runtime.js";
+
+test("native presentation is mobile regardless of viewport; browsers are responsive", () => {
+  for (const platform of ["android", "ios"]) {
+    for (const narrow of [false, true]) {
+      assert.deepEqual(resolvePresentation(platform, narrow), { platform, layout: "mobile" });
+    }
+  }
+  assert.deepEqual(resolvePresentation("web", false), { platform: "web", layout: "desktop" });
+  assert.deepEqual(resolvePresentation("web", true), { platform: "web", layout: "mobile" });
+});
+
+test("viewport changes update browser layout without changing native platform or locale", () => {
+  let listener;
+  const root = { dataset: {}, lang: "fa", dir: "rtl" };
+  const mq = { matches: false, addEventListener(_name, fn) { listener = fn; },
+    removeEventListener(_name, fn) { assert.equal(fn, listener); listener = null; } };
+  const host = { document: { documentElement: root }, matchMedia: () => mq };
+  const dispose = installPresentation(host);
+  assert.equal(root.dataset.uiLayout, "desktop");
+  mq.matches = true;
+  listener();
+  assert.equal(root.dataset.uiLayout, "mobile");
+  assert.equal(root.lang, "fa");
+  assert.equal(root.dir, "rtl");
+  dispose();
+  assert.equal(listener, null);
+});
+
+test("six catalogs include every shared dashboard translation and HTML binding", () => {
+  assert.deepEqual([...supportedLocales].sort(), ["de", "en", "es", "fa", "nl", "zh"]);
+  const html = readFileSync(new URL("../../frontend/index.html", import.meta.url), "utf8");
+  const keys = new Set([...html.matchAll(/data-i18n(?:-placeholder|-aria-label|-title)?="([^"]+)"/g)].map(match => match[1]));
+  for (const locale of supportedLocales) {
+    const coverage = translationCoverage(locale);
+    assert.deepEqual(coverage.missing.filter(key => key.startsWith("home.") || keys.has(key)), [], locale);
+    for (const key of keys) {
+      const value = translate(locale, key);
+      assert.ok(typeof value === "string" && value.trim() && value !== key, locale + ": " + key);
+    }
+  }
+});
+
+test("native and web chrome share the safe-area owner without changing desktop theme", () => {
+  const color = {}, scheme = {};
+  const doc = { documentElement: { dataset: { uiLayout: "mobile" } }, querySelector: key => key.includes("theme-color") ? color : scheme };
+  const palette = { getPropertyValue: key => key === "--app-bg" ? "#10172b" : "dark" };
+  syncViewportChrome(doc, palette);
+  assert.equal(color.content, "#fffefa");
+  assert.equal(scheme.content, "light");
+  doc.documentElement.dataset.uiLayout = "desktop";
+  syncViewportChrome(doc, palette);
+  assert.equal(color.content, "#10172b");
+  assert.equal(scheme.content, "dark");
+  const config = JSON.parse(readFileSync(new URL("../../scripts/p0_mobile/capacitor.config.json", import.meta.url), "utf8"));
+  const css = readFileSync(new URL("../../frontend/styles/mobile-shell.css", import.meta.url), "utf8");
+  assert.equal(config.ios.contentInset, "never");
+  assert.equal(config.plugins.SystemBars.insetsHandling, "css");
+  assert.equal(config.plugins.SystemBars.hidden, false);
+  assert.equal(config.plugins.SystemBars.style, "LIGHT");
+  for (const side of ["top", "right", "bottom", "left"]) {
+    assert.ok(css.includes(`--shell-safe-${side}: var(--safe-area-inset-${side}, env(safe-area-inset-${side}, 0px))`));
+  }
+});

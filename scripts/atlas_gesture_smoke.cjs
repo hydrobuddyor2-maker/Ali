@@ -1,0 +1,83 @@
+const assert = require("node:assert/strict");
+
+// Exercise real browser touch input with a test-only raster fixture.
+// No imagery is fetched from a provider or included in the product.
+async function assertAtlasGesturesAndRefresh(page) {
+  const home = page.locator("#homeDashboard");
+  const mapTab = page.locator('#mobileAppNavigation [data-dashboard-route="map"]');
+  const homeTab = page.locator('#mobileAppNavigation [data-dashboard-route="home"]');
+  const selectedBefore = await page.locator("#atlasRecords").inputValue();
+  const fixture = await page.evaluate(async () => {
+    const { listReports, saveReport } = await import("/app/land_store.js");
+    const { worldURL } = await import("/app/land_layers.js");
+    const base = (await listReports()).find(row => row.field.name === "Atlas regression field");
+    if (!base) throw new Error("Missing stored atlas field for gesture test");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#d5e0bb";
+    context.fillRect(0,0,128,128);
+    context.fillStyle = "#597644";
+    context.fillRect(12,12,104,104);
+    const id = "test_atlas_gesture_" + Date.now();
+    const box = base.field.box;
+    const name = "Test-only atlas gesture fixture";
+    await saveReport({ id, saved: new Date().toISOString(), field: {...base.field,name},
+      data: {kind:"worldcover",box,year:"2021",layer:"map",source:worldURL(box,"2021","map"),
+        retrieved:new Date().toISOString(),resolution_m:10,image:canvas.toDataURL("image/png")} });
+    return {id,name};
+  });
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send("Emulation.setTouchEmulationEnabled", {enabled:true,maxTouchPoints:2});
+    const brand = page.locator("#mobileSharedHeader .dash-brand strong");
+    await brand.scrollIntoViewIfNeeded();
+    const b = await brand.boundingBox();
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await touch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+    await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x,y:y+24}]});
+    await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x,y:y+80}]});
+    await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await page.locator('#atlasRecords option[value="'+fixture.id+'"]').waitFor({state:"attached"});
+    assert.equal(await home.isVisible(),true);
+    assert.equal(await page.locator("#atlasRecords").inputValue(),selectedBefore,"Pull refresh changed the selected field");
+    await mapTab.click();
+    await page.locator("#atlasRecords").selectOption(fixture.id);
+    await page.waitForFunction(() => document.querySelector("#atlasMapFrame").dataset.mapKind === "field"
+      && document.querySelector("#atlasMapImage").naturalWidth > 0);
+    const viewport = page.locator("#atlasViewport");
+    await viewport.scrollIntoViewIfNeeded();
+    const rect = await viewport.boundingBox();
+    const cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+    const gesture = (type,touchPoints) => touch.send("Input.dispatchTouchEvent",{type,touchPoints});
+    await gesture("touchStart",[{x:cx-20,y:cy,id:1},{x:cx+20,y:cy,id:2}]);
+    await gesture("touchMove",[{x:cx-45,y:cy,id:1},{x:cx+45,y:cy,id:2}]);
+    await gesture("touchEnd",[]);
+    assert.ok(parseFloat(await page.locator("#atlasMapImage").evaluate(el=>el.style.width)) > 100,"Map pinch did not zoom");
+    const before = await viewport.evaluate(el=>[el.scrollLeft,el.scrollTop]);
+    await gesture("touchStart",[{x:cx,y:cy,id:1}]);
+    await gesture("touchMove",[{x:cx-35,y:cy-25,id:1}]);
+    await gesture("touchEnd",[]);
+    assert.notDeepEqual(await viewport.evaluate(el=>[el.scrollLeft,el.scrollTop]),before,"Map pan did not move");
+    await gesture("touchStart",[{x:cx,y:cy,id:1}]);
+    await page.locator("#landAssessmentDialog[open]").waitFor({timeout:5000});
+    await gesture("touchEnd",[]);
+    await page.waitForFunction(name=>document.querySelector("#landName").value===name,fixture.name);
+    await page.locator('#landAssessmentDialog form[method="dialog"] button').click();
+    await page.waitForFunction(()=>!document.querySelector("#landAssessmentDialog").open);
+    await page.locator("#atlasRecenter").click();
+    assert.equal(await page.locator("#atlasMapImage").evaluate(el=>el.style.width),"100%");
+  } finally {
+    await touch.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]}).catch(()=>{});
+    await touch.send("Emulation.setTouchEmulationEnabled",{enabled:false});
+    await touch.detach();
+    await page.evaluate(async id=>{
+      const {deleteReport}=await import("/app/land_store.js");
+      await deleteReport(id);
+    },fixture.id);
+  }
+  await homeTab.click();
+  await home.waitFor();
+}
+
+module.exports = { assertAtlasGesturesAndRefresh };
