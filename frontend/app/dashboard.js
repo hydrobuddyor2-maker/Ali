@@ -83,7 +83,8 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     const problems = (tissueReport?.rows || []).filter(row => Number.isFinite(row.value) && ["deficient", "below", "above", "excess", "toxicity"].includes(row.status));
     const alerts = [...(below ? [t("vpdBelow")] : above ? [t("vpdAbove")] : []), ...problems.map(row => `${t("lastTissue")}: ${row.element} · ${i18n.t("tissue." + row.status)}`)];
     const count = alerts.length;
-    q("dashboardAlertCount").textContent = formatted(count, 0);
+    const alertEvidence = hasTarget || tissueSummary(tissueReport?.rows).total > 0;
+    q("dashboardAlertCount").textContent = formatted(alertEvidence ? count : null, 0);
     q("mobileModuleAlerts").textContent = formatted(count, 0);
     q("mobileModuleCount").textContent = formatted(moduleCards.length, 0);
     q("dashboardBellCount").textContent = formatted(count, 0);
@@ -132,9 +133,13 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     q("dashboardVpdRange").replaceChildren(...labels);
     const profile = climateProfiles[measured?.crop];
     const rangeText = range => range && Number.isFinite(range.min) && Number.isFinite(range.max)
-      ? `${t("referenceRange")}: ${formatted(range.min)}–${formatted(range.max)}` : t("targetUnavailable");
+      ? `${t("referenceRange")}: ${formatted(range.min)}–${formatted(range.max)}` : "—";
     q("dashboardAirTarget").textContent = rangeText(profile?.[`${measured?.period}_air_temp_c`]);
     q("dashboardHumidityTarget").textContent = rangeText(profile?.rh_percent);
+    for (const kind of ["Air", "Humidity"]) {
+      q("dashboard" + kind + "SvgValue").textContent = q("dashboard" + kind + "Value").textContent;
+      q("dashboard" + kind + "SvgTarget").textContent = q("dashboard" + kind + "Target").textContent;
+    }
     updateVpdStatus(leafVpd, target);
   }
 
@@ -276,17 +281,17 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     q("dashboardMap").dataset.mapKind = imageUrl ? "field" : "example";
     if (imageUrl) mapImage.src = imageUrl;
     else mapImage.removeAttribute("src");
-    q("dashboardSiteName").textContent = [record?.field?.name, record?.field?.crop].filter(Boolean).join(" · ") || t("chooseField");
+    q("dashboardSiteName").textContent = [record?.field?.name, record?.field?.crop].filter(Boolean).join(" · ") || "—";
     const kind = q("dashboardMapKind");
     kind.removeAttribute("data-i18n");
-    kind.textContent = imageUrl ? i18n.t("land.world") : t("unavailable");
+    kind.textContent = imageUrl ? i18n.t("land.world") : t("noSatellite");
     const coords = q("dashboardCoords");
     coords.removeAttribute("data-i18n");
     const box = record?.field?.box;
     coords.dir = box ? "ltr" : "";
     coords.textContent = box
       ? ((box[1] + box[3]) / 2).toFixed(4) + ", " + ((box[0] + box[2]) / 2).toFixed(4)
-      : t("chooseField");
+      : "—";
   }
 
   function updateMap() {

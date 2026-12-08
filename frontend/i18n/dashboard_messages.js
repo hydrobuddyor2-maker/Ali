@@ -151,6 +151,16 @@ const homeRecordValues = {
   zh: ["选定地块", "最近组织诊断", "低", "高", "今日记录 · 手动", "地块记录", "仅记录实测数据，不发送 PLC 指令。", "种植日期", "测量时间", "实测水量 (m³)", "删除记录", "参考范围", "记录已保存", "最近分析的样本"],
 };
 
+const approvedHomeKeys = ["logWater", "addReading", "noSatellite"];
+const approvedHomeValues = {
+  en: ["Log Water", "Add Reading", "No satellite data"],
+  fa: ["ثبت آب", "ثبت قرائت", "بدون داده ماهواره‌ای"],
+  de: ["Wasser erfassen", "Messwert erfassen", "Keine Satellitendaten"],
+  es: ["Registrar agua", "Añadir lectura", "Sin datos satelitales"],
+  nl: ["Water registreren", "Meting toevoegen", "Geen satellietgegevens"],
+  zh: ["记录用水", "添加读数", "无卫星数据"],
+};
+
 export default Object.fromEntries(Object.entries(values).map(([locale, messages]) => [
-  locale, Object.fromEntries([...keys, ...additionalKeys, ...workspaceKeys, ...homeRecordKeys].map((key, index) => ["home." + key, [...messages, ...additionalValues[locale], ...workspaceValues[locale], ...homeRecordValues[locale]][index]])),
+  locale, Object.fromEntries([...keys, ...additionalKeys, ...workspaceKeys, ...homeRecordKeys, ...approvedHomeKeys].map((key, index) => ["home." + key, [...messages, ...additionalValues[locale], ...workspaceValues[locale], ...homeRecordValues[locale], ...approvedHomeValues[locale]][index]])),
 ]));

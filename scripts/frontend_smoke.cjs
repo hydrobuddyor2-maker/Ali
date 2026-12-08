@@ -191,7 +191,14 @@ async function assertMobileHomeLayout(page) {
   await assertWaterLabWorkspace(page);
   assert.equal(await homePage.isVisible(), false);
   await home.click();
-  await page.locator("#homeDashboard [data-dashboard-route='compare']").click();
+  await page.locator("#homeDashboard .dash-quick-button.home-mobile-action[data-dashboard-route='field-log']").click();
+  await page.locator("#dashboardFieldLog[open] #dashboardIrrigationForm").waitFor();
+  await page.locator('#dashboardFieldLog form[method="dialog"] button').click();
+  await page.locator("#homeDashboard .dash-quick-button.home-mobile-action[data-dashboard-route='climate']").click();
+  await page.locator("#climateDialog[open]").waitFor();
+  await page.locator('#climateDialog form[method="dialog"] button').click();
+  await tab("modules").click();
+  await page.locator("#mobileModules .mobile-module-quick [data-dashboard-route='compare']").click();
   await page.waitForFunction(() => document.activeElement?.dataset.panelAnchor === "solver-comparison");
   await home.click();
 }

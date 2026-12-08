@@ -9,11 +9,11 @@
     --shell-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
     --shell-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
     --shell-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
-    --shell-surface: #fffefa;
+    --shell-surface: #fbfaf3;
     --shell-touch: max(44px, calc(44px / var(--app-ui-scale, 1)));
 
     /* Font metrics and translated captions must not resize the shared chrome. */
-    --shell-header-size: max(56px, calc(var(--shell-touch) + 4px));
+    --shell-header-size: max(57px, calc(var(--shell-touch) + 4px));
     --shell-tab-size: max(48px, var(--shell-touch));
 
     background: var(--shell-surface);

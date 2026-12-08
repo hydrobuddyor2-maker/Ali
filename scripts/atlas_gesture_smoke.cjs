@@ -30,7 +30,7 @@ async function assertAtlasGesturesAndRefresh(page) {
   const touch = await page.context().newCDPSession(page);
   try {
     await touch.send("Emulation.setTouchEmulationEnabled", {enabled:true,maxTouchPoints:2});
-    const brand = page.locator("#mobileSharedHeader .dash-brand strong");
+    const brand = page.locator("#mobileSharedHeader .dash-brand small");
     await brand.scrollIntoViewIfNeeded();
     const b = await brand.boundingBox();
     const x = b.x + b.width / 2, y = b.y + b.height / 2;
