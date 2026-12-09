@@ -127,7 +127,7 @@ export function mountLandAssessment({ i18n }) {
     if(d?.kind==="worldcover"){q("landYear").value=d.year;q("landLayer").value=d.layer;map=d;q("landPicker").src=d.image;q("landPicker").hidden=false;}
     render();status(t("restored"));
   }
-  async function open({ fieldId, target, newField = false } = {}) {
+  async function open({ fieldId, target, newField = false, layer, index } = {}) {
     const dialog = q("landAssessmentDialog");
     if (!dialog.open) dialog.showModal();
     try {
@@ -136,6 +136,11 @@ export function mountLandAssessment({ i18n }) {
       if (newField) q("landReset").click();
       const selected = fieldId && records.find(entry => entry.id === fieldId);
       if (selected) restore(selected);
+      if (layer && [...q("landLayer").options].some(o => o.value === layer)) q("landLayer").value = layer;
+      if (index && [...q("landIndex").options].some(o => o.value === index)) {
+        q("landIndex").value = index;
+        if (selected?.data?.kind === "raster") render();
+      }
       if (target) {
         const element = q(target);
         if (!element.matches("input, select")) element.tabIndex = -1;
