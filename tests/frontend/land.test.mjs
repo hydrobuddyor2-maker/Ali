@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bounds, areaHectares, sentinelURL, soilURL, scenes, validateSnapshot, EARTH, COLLECTION } from "../../frontend/app/land_core.js";
+import { searchSentinel, bounds, areaHectares, sentinelURL, soilURL, scenes, validateSnapshot, EARTH, COLLECTION } from "../../frontend/app/land_core.js";
 
 test("offline area and bounds", () => {
   assert.ok(Math.abs(areaHectares([0,0,.01,.01]) - 123.64) < .1);
@@ -29,4 +29,34 @@ test("reject malformed provider responses and stored URLs", () => {
   const item={kind:"sentinel",box,start:"2025-01-01",end:"2025-01-31",retrieved:"2025-02-01T00:00:00Z",source:sentinelURL(box,"2025-01-01","2025-01-31"),scenes:found};
   assert.deepEqual(validateSnapshot(JSON.parse(JSON.stringify(item))),item);
   assert.throws(() => validateSnapshot({...item,source:"https://example.com"}),/invalidProvider/);
+});
+
+test("catalog retries a transient status without changing provider or accepting fabricated data", async () => {
+  const original = globalThis.fetch;
+  const box = [57.1, 27.2, 57.11, 27.21];
+  const requested = [];
+  const fixture = { type: "FeatureCollection", features: [] };
+  try {
+    globalThis.fetch = async (url, options) => {
+      requested.push([url, options.credentials, options.redirect]);
+      return requested.length === 1 ? new Response("", { status: 503 })
+        : new Response(JSON.stringify(fixture), { status: 200 });
+    };
+    const result = await searchSentinel(box, "2025-01-01", "2025-01-31");
+    assert.equal(requested.length, 2);
+    assert.deepEqual(requested[0], requested[1]);
+    assert.equal(requested[0][0], result.source);
+    assert.equal(requested[0][1], "omit");
+    assert.equal(requested[0][2], "error");
+    assert.deepEqual(result.scenes, []);
+    let permanentCalls = 0;
+    globalThis.fetch = async () => {
+      permanentCalls++;
+      return new Response("", { status: 404 });
+    };
+    await assert.rejects(searchSentinel(box, "2025-01-01", "2025-01-31"), /providerUnavailable/);
+    assert.equal(permanentCalls, 1);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

@@ -24,7 +24,9 @@ try{
   }
   await page.locator("#landArea").click();
   assert.match(await page.locator("#landAreaOutput").textContent(),/ha/);
-  const saved=async()=>page.waitForFunction(()=>document.querySelector("#landStatus").textContent.includes("ذخیره شد"),null,{timeout:75000});
+  // A primary catalog plus explicitly approved fallback can each use two bounded attempts.
+  // Wait for the same real persisted-success condition; no error is treated as a pass.
+  const saved=async()=>page.waitForFunction(()=>document.querySelector("#landStatus").textContent.includes("ذخیره شد"),null,{timeout:120000});
   await page.locator("#landSearch").click();await saved();
   assert.ok(await page.locator("#landOutput a").count()>0,"Actual browser Sentinel records");
   await page.locator("#landDownloadRaster").click();await page.waitForFunction(()=>document.querySelector("#landStatus").textContent.includes("ذخیره شد"),null,{timeout:145000});

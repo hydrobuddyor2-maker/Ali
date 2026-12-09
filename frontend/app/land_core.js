@@ -68,11 +68,25 @@ export function scenes(payload, provider = "earth") {
   });
 }
 
+// Retry only transient failures of the same explicitly requested provider URL.
+// Never substitute a provider, a cached measurement or an unvalidated response.
+const transientStatuses = new Set([408, 429, 500, 502, 503, 504]);
+
 async function response(url) {
-  const r = await fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
-    signal: globalThis.AbortSignal.timeout(25000) });
-  if (!r.ok) throw new Error("providerUnavailable");
-  return r;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r;
+    try {
+      r = await fetch(url, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+        signal: globalThis.AbortSignal.timeout(25000) });
+    } catch (error) {
+      if (attempt || !["TimeoutError", "NetworkError", "TypeError"].includes(error.name)) throw error;
+    }
+    if (r?.ok) return r;
+    if (r && (!transientStatuses.has(r.status) || attempt)) throw new Error("providerUnavailable");
+    if (r?.body) await r.body.cancel().catch(() => {});
+    if (!attempt) await new Promise(resolve => setTimeout(resolve, 750));
+  }
+  throw new Error("providerUnavailable");
 }
 
 export async function searchSentinel(box, start, end, provider = "earth") {
@@ -98,9 +112,11 @@ export async function png(url) {
 
 export async function fetchSoilMap(box, property, depth, statistic = "mean") {
   const source = soilURL(box, property, depth, false, statistic);
-  const image = await png(source);
-  // A legend is essential to interpret the color map; fail explicitly if not provided.
-  const legend = await png(soilURL(box, property, depth, true, statistic));
+  // Both responses are required; parallel retrieval avoids doubling the network
+  // deadline. The legend remains mandatory, never a fabricated fallback.
+  const [image, legend] = await Promise.all([
+    png(source), png(soilURL(box, property, depth, true, statistic)),
+  ]);
   return { kind:"soilgrids", box, property, depth, retrieved:new Date().toISOString(), source,
     image, legend, resolution_m:250, statistic:statistic === "mean" ? "mean_prediction" : statistic };
 }

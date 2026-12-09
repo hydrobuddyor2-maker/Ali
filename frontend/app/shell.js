@@ -335,9 +335,13 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       event.preventDefault();
       forward();
     });
-    const observer = new window.MutationObserver(syncDialogHistory);
-    for (const dialog of qsa("dialog")) observer.observe(dialog, {
-      attributes: true, attributeFilter: ["open", "data-navigation-key"],
+    // Observe dynamically mounted bank pickers as well as initial dialogs.
+    // Ignore details elements and unrelated attribute changes.
+    const observer = new window.MutationObserver(records => {
+      if (records.some(record => record.target instanceof window.HTMLDialogElement)) syncDialogHistory();
+    });
+    observer.observe(document.body, {
+      subtree: true, attributes: true, attributeFilter: ["open", "data-navigation-key"],
     });
   }
 

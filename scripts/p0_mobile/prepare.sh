@@ -202,6 +202,19 @@ source, count = re.subn(
     source,
 )
 assert count == 1, "Unexpected Android application manifest"
+# Activity-level configuration takes precedence over the application default.
+# Ensure the actual Capacitor activity opts in even if the template overrides it.
+source, count = re.subn(
+    r'<activity\b(?=[^>]*android:name="(?:\.MainActivity|org\.agrinest\.horticalc\.MainActivity)")[^>]*>',
+    lambda match: (
+        re.sub(r'android:enableOnBackInvokedCallback="[^"]*"',
+               'android:enableOnBackInvokedCallback="true"', match.group(0))
+        if "android:enableOnBackInvokedCallback=" in match.group(0)
+        else match.group(0)[:-1] + ' android:enableOnBackInvokedCallback="true">'
+    ),
+    source,
+)
+assert count == 1, "Unexpected Android MainActivity manifest"
 permissions = """
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />

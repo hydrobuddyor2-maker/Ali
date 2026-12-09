@@ -382,16 +382,27 @@ jobs:
         run: |
           if [[ "${{ matrix.family }}" == "apt" ]]; then
             export DEBIAN_FRONTEND=noninteractive
-            apt-get update
-            apt-get install --yes \
-              dbus-x11 \
-              gir1.2-gtk-3.0 \
-              libgirepository-1.0-1 \
-              openbox \
-              python3 \
-              wmctrl \
-              xdotool \
-              xvfb
+            # A mirror can rotate security packages between index and download.
+            # Refresh the indexes on every bounded attempt; keep package verification.
+            installed=0
+            for attempt in 1 2 3; do
+              rm -rf /var/lib/apt/lists/*
+              if apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install --yes \
+                dbus-x11 \
+                gir1.2-gtk-3.0 \
+                libgirepository-1.0-1 \
+                openbox \
+                python3 \
+                wmctrl \
+                xdotool \
+                xvfb; then
+                installed=1
+                break
+              fi
+              echo "APT harness download failed on attempt $attempt; refreshing indexes" >&2
+              sleep "$((attempt * 5))"
+            done
+            test "$installed" = 1
           else
             dnf install --assumeyes \
               dbus-x11 \

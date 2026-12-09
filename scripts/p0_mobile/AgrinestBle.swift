@@ -18,16 +18,18 @@ class AgrinestBridgeViewController: CAPBridgeViewController {
             let recognizer = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(workspaceEdge(_:)))
             recognizer.edges = edge
             recognizer.cancelsTouchesInView = true
-            webView.addGestureRecognizer(recognizer)
+            // Screen-edge recognition belongs to the controller's full view,
+            // including native safe-area edges, not the inset web content.
+            view.addGestureRecognizer(recognizer)
             webView.scrollView.panGestureRecognizer.require(toFail: recognizer)
         }
     }
 
     @objc private func workspaceEdge(_ recognizer: UIScreenEdgePanGestureRecognizer) {
         guard recognizer.state == .ended, let webView = webView else { return }
-        let delta = recognizer.translation(in: webView)
+        let delta = recognizer.translation(in: view)
         let inward = recognizer.edges == .left ? delta.x : -delta.x
-        guard inward >= max(48, webView.bounds.width * 0.20), inward > abs(delta.y) * 1.5 else { return }
+        guard inward >= max(48, view.bounds.width * 0.20), inward > abs(delta.y) * 1.5 else { return }
         let event = recognizer.edges == .left ? "agrinest:native-back" : "agrinest:native-forward"
         webView.evaluateJavaScript("!document.dispatchEvent(new CustomEvent('\(event)', {cancelable: true}))") { result, error in
             NSLog("AgrinestNavigation iOS edge %@ handled=%@ error=%@", event, String(describing: result), String(describing: error))

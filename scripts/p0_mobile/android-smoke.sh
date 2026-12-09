@@ -202,7 +202,14 @@ exercise_system_back() {
   # Real OS input, with the same downTime throughout the gesture.
   timeout 20 adb shell "CLASSPATH=/data/local/tmp/agrinest-cancel-gesture.jar app_process /system/bin CancelledEdgeGesture 1 $((screen_width / 2)) $mid_y" | tee "$out/cancel-input-$mode.txt"
   tr -d '\r' < "$out/cancel-input-$mode.txt" | grep -qx NATIVE_TOUCH_CANCEL_INJECTED
-  wait_report "back-cancel-passed-$mode"
+  if ! wait_report "back-cancel-passed-$mode"; then
+    timeout 15 adb logcat -d -s AgrinestNavigation:D > "$out/predictive-cancel-failed-$mode.txt" || true
+    cat "$out/predictive-cancel-failed-$mode.txt"
+    adb shell dumpsys activity service com.android.systemui/.SystemUIService > "$out/cancel-failed-systemui-$mode.txt" || true
+    adb shell dumpsys window > "$out/cancel-failed-window-$mode.txt" || true
+    adb exec-out screencap -p > "$out/cancel-failed-$mode.png" || true
+    return 1
+  fi
   wait_report "back-edge-page-ready-$mode"
   echo "Sending Android left-edge gesture: page ($mode)"
   adb shell dumpsys window > "$out/edge-page-window-$mode.txt"

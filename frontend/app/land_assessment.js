@@ -106,7 +106,10 @@ export function mountLandAssessment({ i18n }) {
   async function online(load,kind) {
     let f;try{f=field();}catch(error){fail(error);return;}
     if(!window.confirm(t("notice")))return;
-    const version=++revision;record=null;render();status(t("loading"));
+    const version=++revision;
+    // A failed provider refresh must not discard a previously verified result.
+    // Keep it visible with its original source/date until a new result validates.
+    status(t("loading"));
     try {
       const data=validateData(await load(f.box));
       if(version!==revision)return;
