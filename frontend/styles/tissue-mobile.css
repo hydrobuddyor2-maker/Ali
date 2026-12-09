@@ -117,7 +117,6 @@ html[data-ui-layout="mobile"] #plantTissueDialog .tm-tabs:not([hidden]) {
 }
 
 #plantTissueDialog .tm-dashboard {
-  display: grid;
   gap: 7px;
 }
 
@@ -502,4 +501,18 @@ html[data-ui-layout="mobile"] #plantTissueDialog button:not(.tm-link, .tm-info) 
 .tm-picker .tm-close {
   float: right;
   margin-bottom: 5px;
+}
+
+/* Native shell owns safe areas; pane visibility never alters the desktop form. */
+html:not([data-ui-layout="mobile"]) #plantTissueDialog .tm-only {
+  display: none !important;
+}
+
+html[data-ui-layout="mobile"] #plantTissueDialog[data-tm-tab="history"] #tissueDiagnosisPanel[hidden] {
+  display: block !important;
+}
+
+html[data-ui-layout="mobile"] #plantTissueDialog .tm-link,
+html[data-ui-layout="mobile"] #plantTissueDialog .tm-info {
+  min-height: 44px;
 }

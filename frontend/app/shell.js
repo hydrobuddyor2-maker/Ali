@@ -319,7 +319,6 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     backButton?.addEventListener("click", () => back());
     bindTabNavigation(qs("#mobileAppNavigation"), "[data-dashboard-route]");
     bindTabNavigation(qs("#waterLab .water-lab-tabs"), "[data-water-tab]");
-    bindTabNavigation(qs("#plantTissueDialog .tm-tabs"), "[data-tm-tab]");
     bindTabNavigation(qs("#summaryViewToggle"), "[data-summary-view]");
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
     window.addEventListener("popstate", restoreHistory);

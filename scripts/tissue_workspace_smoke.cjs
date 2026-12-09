@@ -16,7 +16,7 @@ async function openFromHome(page, width) {
     await page.locator('#mobileModules [data-dashboard-route="tissue"]').click();
   }
   await page.locator("#plantTissueDialog").waitFor();
-  await page.locator("#tissueCalculate:not([disabled])").waitFor();
+  await page.locator("#tissueCalculate:not([disabled])").waitFor({ state: "attached" });
 }
 
 (async () => {
@@ -34,16 +34,31 @@ async function openFromHome(page, width) {
     await page.locator("#tissueHomeRoute").click();
     await page.setViewportSize({ width: 390, height: 844 });
     await openFromHome(page, 390);
-    await page.locator("#tissueHistoryNav").click();
+    const tab = key => page.locator('#plantTissueDialog [data-tm-tab="'+key+'"]');
+    const action = key => page.locator('#plantTissueDialog .tm-dashboard [data-tm-action="'+key+'"]');
+    await tab("history").click();
     assert.equal(await page.locator("#tissueHistorySearch").isVisible(), true);
-    await page.locator("#tissueAnalysisOpen").click();
-    assert.equal(await page.locator("#tissueDiagnosisReference").evaluate(el => el === document.activeElement), true);
-    await page.locator("#tissueCompareHistory").click();
-    assert.equal(await page.locator("#tissueSavedDiagnosis").evaluate(el => el === document.activeElement), true);
-    await page.locator("#tissueNewSample").click();
-    await page.locator("#tissueDiagnosisReference").selectOption("pepper_veg");
+    await tab("analysis").click();
+    await tab("overview").click();
+    await action("history").click();
+    assert.equal(await page.locator("#tissueSavedDiagnosis").isVisible(), true);
+    await tab("overview").click();
+    await action("new").click();
+    assert.equal(await page.locator("#tissueMode").inputValue(), "diagnosis");
     await page.locator("#tissueReferenceOpen").click();
-    assert.equal(await page.locator("#tissueReferenceBands").getAttribute("open"), "");
+    const bank = page.locator("#tissueBankPicker");
+    await bank.waitFor();
+    assert.equal(await bank.locator(".tm-bank-list button").count(), 55);
+    await bank.locator(".tm-bank-switch button").nth(1).click();
+    assert.equal(await bank.locator(".tm-bank-list button").count(), 11);
+    await bank.locator(".tm-bank-switch button").nth(2).click();
+    assert.equal(await bank.locator(".tm-bank-list button").count(), 3);
+    await bank.locator(".tm-bank-switch button").nth(0).click();
+    await bank.locator('input[type="search"]').fill("pepper_veg");
+    assert.equal(await bank.locator(".tm-bank-list button").count(), 1);
+    await bank.locator(".tm-bank-list button").click();
+    assert.equal(await page.locator("#tissueDiagnosisReference").inputValue(), "pepper_veg");
+    if (!(await page.locator("#tissueReferenceBands").getAttribute("open") === "")) await page.locator("#tissueReferenceBands summary").click();
     assert.match(await page.locator('#tissueReferenceTable tr[data-element="N"]').innerText(), /3\.5–5/);
     await page.locator("#tissueLabSampleId").fill("LAB-ACCEPT-01");
     await page.locator("#tissueDiagnosisName").fill("Mobile sample");
@@ -53,16 +68,19 @@ async function openFromHome(page, width) {
     await page.locator("#tissueSampleMatch").check();
     for (const [key, value] of [["N", "2"], ["P", "0.3"], ["K", "4"]]) await page.locator('[data-tissue-element="' + key + '"]').fill(value);
     await page.locator("#tissueCalculate").click();
-    await page.locator("#tissueViewReport:not([disabled])").waitFor();
-    await page.locator("#tissueViewReport").click();
-    assert.match(await page.locator("#tissueDiagnosisReport").innerText(), /LAB-ACCEPT-01/);
+    await page.locator("#tissueDiagnosisSave:not([disabled])").waitFor();
     await page.locator("#tissueDiagnosisSave").click();
+    await tab("overview").click();
+    assert.equal(await page.locator("#tmBars rect[data-element]").count(), 3);
+    await action("report").click();
+    assert.match(await page.locator("#tissueDiagnosisReport").innerText(), /LAB-ACCEPT-01/);
+    await tab("history").click();
     await page.locator("#tissueHistorySearch").fill("LAB-ACCEPT-01");
     assert.equal(await page.locator("#tissueHistoryTable tbody tr").count(), 1);
     await page.locator("#tissueEditSample").click();
-    await page.locator("#tissueViewReport:not([disabled])").waitFor();
+    await page.locator("#tissueDiagnosisSave:not([disabled])").waitFor();
     assert.equal(await page.locator("#tissueLabSampleId").inputValue(), "LAB-ACCEPT-01");
-    await page.locator("#tissueDeficiencyOpen").click();
+    await tab("diagnosis").click();
     assert.match(await page.locator("#tissueDiagnosticSummary").innerText(), /N.*2/);
     assert.equal(await page.locator("#tissueDiagnosticSummary > div").count(), 2);
     assert.equal(await page.locator('[data-tissue-chart="radar"] svg polygon[data-series="sample"]').count(), 1);
@@ -73,10 +91,12 @@ async function openFromHome(page, width) {
     assert.match(await page.locator("#solverTissueContextRows").innerText(), /pepper_veg/);
     await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
     await page.locator('#mobileModules [data-dashboard-route="tissue"]').click();
+    await tab("analysis").click();
     await page.locator("#tissueNutritionEnabled").uncheck();
     await page.locator("#tissueReset").click();
-    assert.equal(await page.locator("#tissueViewReport").isDisabled(), true);
-    assert.equal(await page.locator("#tissueDeficiencyOpen").isDisabled(), true);
+    await tab("overview").click();
+    assert.equal(await action("report").isDisabled(), true);
+    assert.equal(await page.locator("#tmBars rect[data-element]").count(), 0);
     assert.equal(await page.locator("#tissueDiagnosticSummary > div").count(), 0);
     assert.equal(await page.locator('[data-tissue-chart]').count(), 0);
     assert.deepEqual(errors, []);

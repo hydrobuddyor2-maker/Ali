@@ -1,4 +1,5 @@
 import { renderTissueOverviewCharts, tissueChartModel } from "./tissue_visuals.js";
+import { bindTabNavigation } from "./gestures.js";
 
 const elements = ["N", "P", "K", "Ca", "Mg", "Fe", "Zn", "B"];
 const tabs = ["overview", "analysis", "diagnosis", "history"];
@@ -21,6 +22,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
   nav.className = "tm-only tm-tabs";
   nav.innerHTML = tabs.map((key,i) => '<button type="button" data-tm-tab="'+key+'">'+label(["overview","analysisSection","mobileDiagnosis","history"][i])+'</button>').join("");
   root.prepend(hero, nav);
+  bindTabNavigation(nav, "[data-tm-tab]");
   const dash = document.createElement("div");
   dash.className = "tm-only tm-dashboard";
   dash.innerHTML = '<div class="tm-status"><span id="tmSampleStatus"></span>'+action("mobileSources","layers","banks","tm-link")+'</div><div class="tm-stats">'+["mobileSamples","cropCount","mobileLastTest","mobileClassified"].map((key,i)=>'<div>'+icon(["flask","sprout","reports","layers"][i])+label(key)+'<strong data-tm-stat="'+i+'">—</strong></div>').join("")+'</div><div class="tm-pair tm-charts"><article class="tm-card"><header><h3>'+label("mobileNutrients")+'</h3><button type="button" data-tm-action="bars" class="tm-info" aria-label="Information">ⓘ</button></header><div id="tmBars" class="tm-chart"></div><small>'+label("referenceBands")+'</small></article><article class="tm-card"><header><h3>'+label("mobileRadar")+'</h3><button type="button" data-tm-action="radar" class="tm-info" aria-label="Information">ⓘ</button></header><div id="tmRadar" class="tm-chart"></div><small class="tm-legend">'+label("mobileReference")+' · '+label("mobileSample")+'</small></article></div><article class="tm-card"><header><h3>'+label("mobileKey")+' <small>'+label("mobileMidpoint")+'</small></h3>'+action("mobileDetails","","elements","tm-link")+'</header><div class="tm-elements">'+elements.map(k=>'<button type="button" data-tm-element="'+k+'"><b>'+k+'</b><strong>—</strong></button>').join("")+'</div></article><div class="tm-pair"><article class="tm-card"><h3>'+icon("sprout")+label("mobileDiagnosis")+'</h3><div id="tmDiagnosis"></div></article><article class="tm-card"><h3>'+icon("focus")+label("mobileRecommendation")+'</h3><div id="tmAdvice"></div></article></div><button type="button" class="tm-balance" data-tm-action="balance">'+icon("layers")+'<span><b>'+label("mobileBalance")+'</b><small id="tmBalance"></small></span><span>›</span></button><div class="tm-actions">'+action("mobileNew","flask","new")+action("historyCompare","compare","history")+action("mobileReport","reports","report")+'</div>';
@@ -36,7 +38,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
   pane(original,"analysis diagnosis history");
   pane(q("tissueOverviewTitle"),"never");
   pane(original.querySelector(".tissue-overview-grid"),"never");
-  pane(q("tissueSampleCard"),"analysis");
+  pane(q("tissueSampleCard"),"analysis history");
   pane(q("tissueDiagnosticSummary"),"diagnosis");
   pane(original.querySelector(":scope > .actions"),"never");
   pane(q("tissueMode").closest("label"),"analysis");
@@ -49,6 +51,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
   pane(q("tissueTable").previousElementSibling,"analysis");
   pane(q("tissueTable"),"analysis");
   pane(q("tissueCalculate").parentElement,"analysis diagnosis");
+  pane(q("tissueStatus"),"analysis diagnosis history");
   pane(q("tissueComparisons"),"analysis history");
   pane(q("tissueDiagnosisReport"),"analysis diagnosis");
   pane(q("tissueReportDownloadActions"),"analysis diagnosis");
@@ -98,12 +101,13 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
     dash.querySelector('[data-tm-action="report"]').disabled=!state.result;
     dash.querySelector('[data-tm-action="new"]').disabled=!state.ready;
     retry.hidden=state.ready; retry.textContent=t("mobileRetry");
+    dash.querySelector('[data-tm-action="banks"]').disabled=!state.ready;
     bankButton.textContent=t("mobileSources"); bankButton.disabled=!state.ready;
   }
   function show(next) {
     tab=tabs.includes(next)?next:"overview";
     root.dataset.tmTab=tab;
-    nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",b.dataset.tmTab===tab?"page":"false"));
+    nav.querySelectorAll("button").forEach(b=>{if(b.dataset.tmTab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     root.querySelectorAll("[data-tm-pane]").forEach(node=>node.toggleAttribute("data-tm-visible",node.dataset.tmPane.split(" ").includes(tab)));
     if (mobile()) {
       root.closest(".workspace")?.scrollTo({top:0,behavior:"instant"});
@@ -163,7 +167,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
     const p=document.createElement("p");p.textContent=t(title);const button=document.createElement("button");button.type="button";button.textContent=t("mobileClose");button.onclick=()=>note.close();note.append(p,button);document.body.append(note);note.addEventListener("close",()=>note.remove(),{once:true});note.showModal();
   }
   function handleAction(key) {
-    if(key==="banks"){openBanks(q("tissueMode").value==="tissue"?"diagnostic":"diagnostic");return;}
+    if(key==="banks"){openBanks();return;}
     if(key==="retry"){void onRetry();return;}
     if(key==="bars"||key==="radar"){openInfo(key);return;}
     if(key==="new"){route("analysis");q("tissueNewSample").click();return;}
@@ -177,7 +181,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
     if(!button)return;
     if(button.dataset.tmTab)route(button.dataset.tmTab);
     else if(button.dataset.tmAction)handleAction(button.dataset.tmAction);
-    else if(button.dataset.tmElement){route("analysis");root.querySelector('[data-tissue-element="'+button.dataset.tmElement+'"]')?.focus();}
+    else if(button.dataset.tmElement){route("analysis");const input=root.querySelector('[data-tissue-element="'+button.dataset.tmElement+'"]');input?.scrollIntoView({block:"center"});input?.focus();}
   });
   i18n.onLocaleChange(render);
   show("overview");

@@ -43,6 +43,7 @@ async function exerciseScientificForms(label) {
   check(q('#soilMeasurements input[aria-label="P"]').value === "" && q("#soilReportDownload").disabled, "Soil reset");
   q("#openPlantTissue").click();
   await until(() => !q("#tissueCalculate").disabled, "Tissue form ready");
+  if (document.documentElement.dataset.uiLayout === "mobile") q('#plantTissueDialog [data-tm-tab="analysis"]').click();
   field("#tissueMode", "diagnosis");
   field("#tissueDiagnosisReference", "pepper_veg");
   q("#tissueSampleMatch").click();
