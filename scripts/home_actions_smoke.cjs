@@ -41,6 +41,11 @@ async function assertApprovedHomeActions(page) {
     await climate.locator('[data-cl-action="' + action + '"]').first().click();
     const climateDialog = page.locator("#climateDialog");
     await climateDialog.locator(control).waitFor();
+    if (action === "report") {
+      assert.ok(await climateDialog.locator("#climateEmptyReport").isVisible());
+      assert.equal(await climateDialog.locator("#climatePrint").isEnabled(), false);
+      assert.equal(await climateDialog.locator("#climateExport").isEnabled(), false);
+    }
     await climateDialog.locator('form[method="dialog"] button').click();
     await climateDialog.waitFor({state:"hidden"});
     await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);

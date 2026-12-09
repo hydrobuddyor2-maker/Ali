@@ -1,4 +1,5 @@
 import { bindClimateOverview, renderClimateOverview, revealClimateControl, renderReferences, mountEquipment } from "./climate_overview.js";
+import { climateText } from "./climate_v4_messages.js";
 import { mountTargetPicker, selectedClimateReference } from "./climate_target_picker.js";
 import { renderClimateHistoryVisuals, renderClimateReferenceVisuals } from "./climate_visuals.js";
 import { reportDial, reportVisuals } from "./report_visuals.js";
@@ -110,12 +111,19 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     q("climateOverviewMetrics").replaceChildren(element("h3", t("readingContext")), element("p", t("measurements")));
   }
 
+  function renderEmptyReport() {
+    const message = element("p", climateText(i18n.getLocale(), "noReading"));
+    message.id = "climateEmptyReport";
+    message.className = "hint";
+    q("climateResult").replaceChildren(message);
+  }
+
   function clearReport() {
     readingRevision++;
     report = null;
     refreshOverview();
     cloud?.invalidate();
-    q("climateResult").replaceChildren();
+    renderEmptyReport();
     clearOverview();
     q("climateStatus").textContent = "";
     q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = true;
@@ -486,7 +494,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     q("climateModeNotice").textContent = t(onlineMode ? "modeOnlineNotice" : "localNotice");
     for (const [key, { title, unit }] of inputs) title.textContent = `${t(key)} (${unit})`;
     if (report) renderReading(report);
-    else clearOverview();
+    else { clearOverview(); renderEmptyReport(); }
     if (dayReport) renderHistory(dayReport);
   });
 }

@@ -100,7 +100,7 @@ export function bindClimateOverview({openDetail, refresh, setOffline}) {
     if (!action) return;
     if (action==="overview") refresh();
     else if (action==="offline") setOffline();
-    else if (Object.hasOwn(detailRoutes,action)) openDetail(action);
+    else if (Object.prototype.hasOwnProperty.call(detailRoutes, action)) openDetail(action);
   });
   const nav=q("climateDetailLinks");
   function localize() {
