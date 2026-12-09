@@ -44,19 +44,20 @@ export function mountSoilMobile({i18n,getState,format}){
  ["soilField","soilAtlasField","soilAtlasRefresh","soilAtlasStatus"].forEach(id=>pane(id,"analysis fields reference"));
  ["soilCrop","soilStage"].forEach(id=>pane(id,"analysis reference"));
  pane("soilRootDepth","analysis physical");
+ pane("soilMeasurements","analysis physical");
+ pane("soilCalculate","analysis physical");
  pane("soilCompareWith","compare history");
  pane("soilResult","report");
  pane("soilReportDownloadActions","report");
  pane("soilExport","report");
- pane("soilStatus","analysis history compare report");
+ pane("soilStatus","analysis history compare report physical");
  pane("soilNutritionEnabled","report");
  const texture=node("section","sl-mobile-detail");texture.dataset.slPane="texture";root.append(texture);
  const fertility=node("section","sl-mobile-detail");fertility.dataset.slPane="fertility";root.append(fertility);
  const physical=node("section","sl-mobile-detail");physical.dataset.slPane="physical";root.append(physical);
  const picker=document.createElement("dialog");picker.id="soilBankPicker";picker.className="sl-picker";root.append(picker);
  const mobile=()=>document.documentElement.dataset.uiLayout==="mobile";
- let page="overview";
- function show(key,measure){page=key;root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ function show(key,measure){root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   root.querySelectorAll("[data-sl-pane]").forEach(e=>{e.toggleAttribute("data-sl-visible",e.dataset.slPane.split(" ").includes(key))});
   const rows=q("soilMeasurements")?.tBodies[0]?.rows||[];for(const row of rows){const input=row.querySelector("input");const k=input?.getAttribute("aria-label");row.toggleAttribute("data-sl-physical",["bulk_density","penetration_resistance","infiltration_rate","aggregate_stability"].includes(k));}
   if(measure){const input=[...rows].map(r=>r.querySelector("input")).find(x=>x?.getAttribute("aria-label")===measure);input?.focus();input?.scrollIntoView({block:"center"})}
@@ -82,6 +83,12 @@ export function mountSoilMobile({i18n,getState,format}){
  const addChoice=(id)=>{const el=q(id);if(!el||el.dataset.slPicker)return;const b=node("button","sl-choice");b.type="button";b.dataset.slLabel="24";b.textContent=text(24);b.onclick=()=>openPicker(id);el.after(b);el.dataset.slPicker="1"};
  ["soilReference","soilCrop","soilStage","soilAtlasField","soilSavedSample","soilCompareWith"].forEach(addChoice);
  root.addEventListener("click",e=>{const b=e.target.closest("[data-sl-go]");if(b&&mobile())show(b.dataset.slGo,b.dataset.slMeasure)});
+ function updateRings(report,find){
+  let offset=0;["sand","silt","clay"].forEach((k,i)=>{const ring=ui.querySelector('[data-sl-ring="'+i+'"]');const v=report?.derived_metrics?.texture_usda&&Number.isFinite(find(k)?.value)?find(k).value:0;ring.setAttribute("stroke-dasharray",v+" 100");ring.setAttribute("stroke-dashoffset",-offset);offset+=v});
+ }
+ function updateDetails(report,schema){
+  for(const [el,kind] of [[texture,"texture"],[fertility,"fertility"],[physical,"physical"]]){el.replaceChildren();if(report){if(kind==="texture")renderSoilTexture(el,report,{t:local,fa:i18n.getLocale()==="fa",displayNumber:format,name:k=>schema?.measurements?.[k]?.name_en||k});else renderSoilAssessment(el,report,local,format,k=>schema?.measurements?.[k]?.name_en||k,kind)}if(!el.children.length){const p=node("p","");p.textContent=text(23);el.append(p)}}
+ }
  function update(){const {report,input,stats,schema}=getState();const rows=report?.laboratory_report?.rows||[];const find=k=>rows.find(r=>r.key===k);const f=report?.fertility_screen;
   ui.querySelectorAll("[data-sl-label]").forEach(e=>e.textContent=text(Number(e.dataset.slLabel)));
   root.querySelectorAll(".sl-choice").forEach(e=>e.textContent=text(24));
@@ -93,10 +100,10 @@ export function mountSoilMobile({i18n,getState,format}){
   ui.querySelector("[data-sl-arc]").setAttribute("stroke-dasharray",(Number.isFinite(f?.score_percent)?f.score_percent:0)+" 100");
   ui.querySelector("[data-sl-fertility]").textContent=Number.isFinite(f?.score_percent)?format(f.score_percent)+"%":text(21);
   ui.querySelector("[data-sl-class]").textContent=report?.derived_metrics?.texture_usda?local(report.derived_metrics.texture_usda):text(22);
-  let offset=0;["sand","silt","clay"].forEach((k,i)=>{const ring=ui.querySelector('[data-sl-ring="'+i+'"]');const v=report?.derived_metrics?.texture_usda&&Number.isFinite(find(k)?.value)?find(k).value:0;ring.setAttribute("stroke-dasharray",v+" 100");ring.setAttribute("stroke-dashoffset",-offset);offset+=v});
+  updateRings(report,find);
   for(const k of ["EC","pH","OM"]){const r=find(k);ui.querySelector('[data-sl-status="'+k+'"]').textContent=r?local("rating_"+r.status):text(23)}
   const sample=ui.querySelector("[data-sl-sample]");sample.textContent=input?(q("soilSampleName").value.trim()||local("soilOverview")):text(6);
-  for(const [el,kind] of [[texture,"texture"],[fertility,"fertility"],[physical,"physical"]]){el.replaceChildren();if(report){if(kind==="texture")renderSoilTexture(el,report,{t:local,fa:i18n.getLocale()==="fa",displayNumber:format,name:k=>schema?.measurements?.[k]?.name_en||k});else renderSoilAssessment(el,report,local,format,k=>schema?.measurements?.[k]?.name_en||k,kind)}if(!el.children.length){const p=node("p","");p.textContent=text(23);el.append(p)}}
+  updateDetails(report,schema);
   ui.querySelector(".sl-hero h2").textContent=i18n.t("home.soilLab");ui.querySelector(".sl-hero small").textContent=i18n.t("home.soilDescription");
  }
  // No duplicate state or second calculation engine. Native selects still provide all method options.
