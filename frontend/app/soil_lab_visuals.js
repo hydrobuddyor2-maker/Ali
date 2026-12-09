@@ -106,9 +106,9 @@ function depthDiagram(physical, t, format) {
   return card;
 }
 
-export function renderSoilAssessment(root, report, t, format, name) {
+export function renderSoilAssessment(root, report, t, format, name, section = "all") {
   const fertility = report.fertility_screen;
-  if (fertility) {
+  if (fertility && section !== "physical") {
     root.append(element("h3", t("soilFertilityScreen")));
     root.append(element("p", t("soilFertilityLimit")));
     root.append(element("p", t("soilFertilityCoverage") + ": " + format(fertility.coverage_percent) + "%"));
@@ -122,7 +122,7 @@ export function renderSoilAssessment(root, report, t, format, name) {
     if (gauge) reportVisuals(root, [gauge]);
   }
   const physical = report.physical_screen;
-  if (physical) {
+  if (physical && section !== "fertility") {
     root.append(element("h3", t("soilPhysicalScreen")));
     root.append(element("p", t("soilCompaction_" + physical.compaction)));
     root.append(element("p", t("soilPhysicalLimit")));
@@ -147,4 +147,12 @@ export function renderSoilVisuals(root, report, { t, fa, displayNumber, name }) 
   });
   reportVisuals(root, [...gauges, nutrientSummary(rows, t), report.derived_metrics.texture_usda && reportDonut(t("texture"), texture, displayNumber),
     triangle(rows, report.derived_metrics.texture_usda, displayNumber, t, fa), ...cards(rows, t, displayNumber, name, fa)]);
+}
+
+export function renderSoilTexture(root, report, {t, fa, displayNumber, name}) {
+  const rows = report.laboratory_report.rows;
+  const texture = report.derived_metrics.texture_usda;
+  if (!texture) return;
+  const values = ["sand","silt","clay"].map(key => {const row=rows.find(r=>r.key===key);return [fa?row?.name_fa:name(key),row?.value];});
+  reportVisuals(root,[reportDonut(t("texture"),values,displayNumber),triangle(rows,texture,displayNumber,t,fa)]);
 }

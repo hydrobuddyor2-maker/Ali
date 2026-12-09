@@ -1,3 +1,4 @@
+import { mountSoilMobile } from "./soil_mobile.js";
 import { renderSoilVisuals, orderedSoilRows, renderSoilAssessment } from "./soil_lab_visuals.js";
 import { createFarmerReportActions, farmerReportText } from "./farmer_report.js";
 import { makeWaterReportPdf } from "./water_lab_pdf.js";
@@ -24,6 +25,8 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
   const metadataFields = { lab_number: "soilLabNumber", field_id: "soilField", sample_date: "soilSamplingDate", analysis_date: "soilAnalysisDate", target_yield_t_ha: "soilYield", root_depth_cm: "soilRootDepth", atlas_record_id: "soilAtlasField" };
   const farmerReport = createFarmerReportActions({ prefix: "soil", root: q("soilResult"), i18n });
   const linkEnabled = q("soilNutritionEnabled");
+  let soilMobile;
+  const refreshMobile = () => soilMobile?.update();
   function syncNutrition() { onNutritionContext(soilNutritionContext(linkEnabled.checked, soilInput, soilReport)); }
   linkEnabled.checked = false;
   linkEnabled.addEventListener("change", syncNutrition);
@@ -64,6 +67,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     q("soilStatus").textContent = "";
     q("soilExport").disabled = true;
     q("soilReportPdf").disabled = true;
+    refreshMobile();
   }
   function makeInput() {
     const input = document.createElement("input");
@@ -173,6 +177,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     }
     farmerReport.ready();
     q("soilReportPdf").disabled = false;
+    refreshMobile();
   }
   function resetSoil() {
     q("soilSampleName").value = "";
@@ -198,6 +203,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     q("soilCompare").disabled = select.value === "" || other.value === "";
     q("soilComparison").replaceChildren();
     const stats = soilSampleStats(savedSamples, atlasRecords);
+    refreshMobile();
     q("soilOverview").replaceChildren(node("p", t("soilSampleCount") + ": " + displayNumber(stats.samples)), node("p", t("soilFieldCount") + ": " + displayNumber(stats.fields)), ...(stats.ph.length ? stats.ph.map(group => node("p", t("soilAveragePh") + " (" + methodLabel(group.method) + ", n=" + displayNumber(group.count) + "): " + displayNumber(group.mean))) : [node("p", t("soilAveragePh") + ": —")]));
   }
   function persistSamples(next) {
@@ -368,7 +374,9 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
       method.setAttribute("aria-label", key + " " + t("method"));
     }
     if (soilReport) renderSoil(soilReport);
+    refreshMobile();
   });
+  soilMobile = mountSoilMobile({i18n,format:displayNumber,getState:()=>({report:soilReport,input:soilInput,schema:soilSchema,stats:soilSampleStats(savedSamples,atlasRecords)})});
   syncNutrition();
   return { activateSoil };
 }

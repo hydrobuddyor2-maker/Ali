@@ -19,6 +19,7 @@ from horticalc.science_reference.climate_core.reference_bank import reference_ba
 from horticalc.science_reference.climate_core.thermal_screen import ThermalScreen, thermal_screen
 from horticalc.science_reference.soil_interpreter import ELEMENTS, METALS_BANK, NAMES, PROPERTIES, diagnose_manual
 from horticalc.science_reference.soil_threshold_engine import BANK
+from horticalc.science_reference.soil_expert_report import BANK as SOIL_EXPERT_BANK
 from horticalc.soil_report_en import english_report, name_en
 from horticalc.water_lab import UNITS, USES, interpret_water_sample
 
@@ -67,6 +68,7 @@ def soil_schema() -> dict:
         "measurements": methods,
         "profiles": ["iran_lab_general", "iran_calcareous_olsen", "fao_mediterranean_greenhouse"],
         "source": "AGRINEST reference soil engine",
+        "crops": {key: entry[2] for key, entry in SOIL_EXPERT_BANK["crops"].items()},
     }
 
 
