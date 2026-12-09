@@ -37,7 +37,7 @@ async function assertApprovedHomeActions(page) {
   assert.equal(await climate.locator(".cl-tabs button").count(), 4);
   assert.equal(await climate.locator("#clGaugePointer").getAttribute("visibility"), "hidden");
   assert.equal(await climate.locator("#clTrendData circle").count(), 0);
-  for (const [action, control] of [["readings","#climateFields"],["planning","#climateLightPlanner"],["history","#climateHistory"],["reference","#climateV4References"],["engineering","#climateEngineeringPlanner"],["targets","#climateTargetFields"],["sensors","#climateSensorsPlanner"],["online","#climateCloudPlanner"],["report","#climateResult"]]) {
+  for (const [action, control] of [["readings","#climateFields"],["planning","#climateLightPlanner"],["history","#climateHistory"],["reference","#climateV4References"],["engineering","#climateEngineeringPlanner"],["targets","#climatePresetPicker"],["sensors","#climateSensorsPlanner"],["online","#climateCloudPlanner"],["report","#climateResult"]]) {
     await climate.locator('[data-cl-action="' + action + '"]').first().click();
     const climateDialog = page.locator("#climateDialog");
     await climateDialog.locator(control).waitFor();
@@ -45,6 +45,17 @@ async function assertApprovedHomeActions(page) {
     await climateDialog.waitFor({state:"hidden"});
     await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
   }
+  await climate.locator('.cl-dock [data-cl-action="targets"]').click();
+  const preset = page.locator("#climatePresetCrop");
+  await preset.locator('option[value="pepper"]').waitFor({state:"attached"});
+  await preset.selectOption("pepper");
+  await page.locator("#climatePresetPeriod").selectOption("day");
+  assert.equal(await page.locator("#climateExpertCrop").inputValue(),"pepper");
+  assert.match(await page.locator("#climatePresetRange").innerText(), /22–30/);
+  await page.locator('#climateDialog form[method="dialog"] button').click();
+  await page.locator("#climateDialog").waitFor({state:"hidden"});
+  await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  assert.match(await climate.locator('[data-cl-value="target"]').innerText(), /22–30/);
   await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
   await modules.locator(".dash-module-card[data-dashboard-route='solver']").click();
   const nutrition = page.locator("#nutritionOverview");

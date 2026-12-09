@@ -271,7 +271,6 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       backButton.classList.toggle("is-hidden", backButton.hidden);
     }
     setMode(VIEW_CONFIG[nextView].mode);
-    if (nextView === "climate" && previousView !== "climate") document.dispatchEvent(new window.Event("agrinest:climate-overview-open"));
     qsa("[data-shell-view]").forEach((button) => {
       const active = button.dataset.shellView === nextView;
       button.classList.toggle("is-active", active);

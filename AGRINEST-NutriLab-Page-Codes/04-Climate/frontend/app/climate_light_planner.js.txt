@@ -1,3 +1,4 @@
+import { bindDliTargetPicker } from "./climate_target_picker.js";
 import { renderLightVisuals } from "./climate_visuals.js";
 import { copyText } from "./notifications.js";
 import { printFarmerReport } from "./farmer_report.js";
@@ -160,11 +161,14 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   const download = button("export", () => exportReport(result,"agrinest-nutrilab-light.json"));
   root.append(translated("p","lightInstructions"), settings, intervals,
     button("lightAdd",addRow),button("lightCalculate",calculate),copy,print,download);
+  const picker=bindDliTargetPicker({i18n,crop,target,reference,container:settings,invalidate});
   root.addEventListener("input",invalidate);
   root.addEventListener("change",invalidate);
   i18n.onLocaleChange(() => {
     for (const [item,key] of localized) item.textContent = t(key);
+    picker.refresh();
     if (result) render();
   });
   addRow();
+  return picker;
 }

@@ -1752,6 +1752,15 @@
         </details>
         <details>
           <summary data-i18n="science.targetClimate">Leaf VPD target and source</summary>
+          <section id="climatePresetPicker" class="climate-card cl-preset-picker" aria-labelledby="climatePresetHeading">
+            <h3 id="climatePresetHeading">Reference</h3>
+            <div class="climate-grid">
+              <label><span data-i18n="science.crop">Crop</span><select id="climatePresetCrop"></select></label>
+              <label><span data-i18n="science.expertPeriod">Period</span><select id="climatePresetPeriod"></select></label>
+            </div>
+            <p id="climatePresetRange" aria-live="polite">—</p>
+            <a id="climatePresetSource" hidden target="_blank" rel="noopener noreferrer"></a>
+          </section>
           <div id="climateTargetFields" class="climate-grid"></div>
           <label><span data-i18n="science.targetSource">Target source</span><input id="climateTargetReference" maxlength="500" /></label>
         </details>

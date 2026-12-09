@@ -1,4 +1,5 @@
 import { bindClimateOverview, renderClimateOverview, revealClimateControl, renderReferences, mountEquipment } from "./climate_overview.js";
+import { mountTargetPicker, selectedClimateReference } from "./climate_target_picker.js";
 import { renderClimateHistoryVisuals, renderClimateReferenceVisuals } from "./climate_visuals.js";
 import { reportDial, reportVisuals } from "./report_visuals.js";
 import { copyText } from "./notifications.js";
@@ -95,7 +96,9 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   let autoTimer;
   let referenceBank;
   let equipmentControls;
-  const refreshOverview = () => renderClimateOverview(report, dayReport, i18n);
+  let targetPicker;
+  let lightPicker;
+  const refreshOverview = () => renderClimateOverview(report, dayReport, i18n, selectedClimateReference(referenceBank));
 
   function formatNumber(value, digits = 3) {
     return Number.isFinite(value)
@@ -381,6 +384,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   }
   void api.getJson("/climate/reference-bank", t("invalid")).then(bank => {
     referenceBank = bank;
+    lightPicker?.setBank(bank);
     onProfiles(bank.greenhouse_climate_profiles);
     if (!q("climateV4References").hidden) renderReferences(referenceBank,i18n);
     for (const key of Object.keys(bank.greenhouse_climate_profiles)) {
@@ -388,6 +392,8 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       option.value = key;
       q("climateExpertCrop").append(option);
     }
+    targetPicker?.refresh();
+    refreshOverview();
   }).catch(error => { q("climateStatus").textContent = error.message; });
   q("climateExpertCrop").addEventListener("change", clearReport);
   q("climateExpertPeriod").addEventListener("change", clearReport);
@@ -397,7 +403,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       await copyText("Agrinest NutriLab\n" + t("expertTitle") + "\n" + q("climateResult").innerText, i18n.t("errors.copyFailed"));
     } catch (error) { q("climateStatus").textContent = error.message; }
   });
-  mountLightPlanner({ api, i18n, exportReport });
+  lightPicker = mountLightPlanner({ api, i18n, exportReport });
   mountClimateEngineering({ api, i18n, exportReport });
   cloud = mountClimateCloud({ api, i18n, getReading: () => report?.reading });
   mountClimateSensors({ api, i18n, exportReport });
@@ -445,6 +451,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     if (!dialog.open) q("openClimate").click();
     if (action === "reference") renderReferences(referenceBank,i18n);
     else q("climateV4References").hidden = true;
+    targetPicker?.refresh();
     revealClimateControl(action);
   }
   const localizeDetailLinks = bindClimateOverview({openDetail:openOverviewDetail, refresh:refreshOverview, setOffline:()=>setMode(false)});
@@ -462,6 +469,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       void calculate(false);
     }, 450);
   }
+  targetPicker = mountTargetPicker({i18n,getBank:()=>referenceBank,onChange:refreshOverview});
   equipmentControls = mountEquipment(() => { clearReport(); scheduleManualCalculation(); });
   for (const {input} of inputs.values()) input.addEventListener("input", scheduleManualCalculation);
   for (const id of ["climateZone", "climateStation", "climateTimestamp", "climateTargetReference", "climateExpertCrop", "climateExpertPeriod"]) {
@@ -471,10 +479,11 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   i18n.onLocaleChange(() => {
     localizeDetailLinks();
     equipmentControls.localize();
+    refreshCropLabels();
+    targetPicker.refresh();
     refreshOverview();
     if (!q("climateV4References").hidden) renderReferences(referenceBank,i18n);
     q("climateModeNotice").textContent = t(onlineMode ? "modeOnlineNotice" : "localNotice");
-    refreshCropLabels();
     for (const [key, { title, unit }] of inputs) title.textContent = `${t(key)} (${unit})`;
     if (report) renderReading(report);
     else clearOverview();

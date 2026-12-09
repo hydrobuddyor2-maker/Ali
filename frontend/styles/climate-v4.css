@@ -581,3 +581,27 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
     font-size: 22px;
   }
 }
+
+.cl-preset-picker {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #cce1d1;
+  border-radius: 12px;
+  background: #f4faf2;
+  overflow-wrap: anywhere;
+}
+
+.cl-preset-picker select {
+  min-height: 44px;
+  width: 100%;
+  border-radius: 9px;
+}
+
+#climatePresetRange {
+  font-weight: 700;
+}
+
+#climatePresetSource {
+  font-size: .85rem;
+}

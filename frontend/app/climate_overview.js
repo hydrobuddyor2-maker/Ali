@@ -61,19 +61,20 @@ function renderGauge(air) {
   pointer.setAttribute("cy",String(82-64*Math.sin(angle)));
   q("clGaugeRange").textContent = format(low)+"–"+format(high)+" kPa";
 }
-export function renderClimateOverview(report, day, i18n) {
+export function renderClimateOverview(report, day, i18n, selected) {
   const root = q("climateV4");
   if (!root) return;
   root.querySelectorAll("[data-cl-text]").forEach(el=>{el.textContent=t(el.dataset.clText);});
   root.querySelector('[data-cl-action="vpd"]').setAttribute("aria-label",t("vpd"));
   const reading = report?.reading || {}, physics = report?.physics || {};
   for (const key of ["zone_id","air_temp_c","rh_percent","co2_ppm","ppfd_umol_m2_s","leaf_temp_c"]) display(key,reading[key]);
-  display("crop",reading.crop ? i18n.t("science.lightCrop_"+reading.crop) : null);
-  display("period",reading.period ? i18n.t(reading.period==="day"?"science.expertDay":"science.expertNight") : null);
+  display("crop",selected ? i18n.t("science.lightCrop_"+selected.crop) : null);
+  display("period",selected ? i18n.t(selected.period==="day"?"science.expertDay":"science.expertNight") : null);
   for (const key of ["air_vpd_kpa","leaf_vpd_kpa","dewpoint_c"]) display(key,physics[key]);
   const band = report?.vpd_chart?.target_kpa;
   const valid = Array.isArray(band) && band.length===2 && band.every(Number.isFinite) && band[1]>band[0];
-  display("target",valid ? band.map(format).join("–") : null);
+  const tempRange=selected?.profile?.[selected.period+"_air_temp_c"];
+  display("target",valid ? band.map(format).join("–")+" kPa" : tempRange ? format(tempRange.min)+"–"+format(tempRange.max)+" °C" : null);
   q("clSource").textContent = report ? t(report.stored?"saved":"manual")+" · "+(reading.timestamp||"—") : t("noReading");
   q("clTargetNote").textContent = t(valid?"documentedTarget":"noTarget");
   renderGauge(physics.air_vpd_kpa);
@@ -85,7 +86,7 @@ export function renderClimateOverview(report, day, i18n) {
   q("clNotes").replaceChildren(...notes.map(note=>{const li=document.createElement("li");li.textContent=note;return li;}));
   renderTrend(Array.isArray(day?.entries)?day.entries:[]);
 }
-export const detailRoutes = {readings:"climateFields",reference:"climateV4References",targets:"climateTargetFields",planning:"climateLightPlanner",light:"climateLightPlanner",engineering:"climateEngineeringPlanner",ventilation:"climateVentPlanner",scenario:"climateDynamicPlanner",thermal:"climateThermalPlanner",history:"climateHistory",sensors:"climateSensorsPlanner",online:"climateCloudPlanner",report:"climateResult",vpd:"climateVpdGuide"};
+export const detailRoutes = {readings:"climateFields",reference:"climateV4References",targets:"climatePresetPicker",planning:"climateLightPlanner",light:"climateLightPlanner",engineering:"climateEngineeringPlanner",ventilation:"climateVentPlanner",scenario:"climateDynamicPlanner",thermal:"climateThermalPlanner",history:"climateHistory",sensors:"climateSensorsPlanner",online:"climateCloudPlanner",report:"climateResult",vpd:"climateVpdGuide"};
 export function revealClimateControl(action) {
   const target = q(detailRoutes[action]);
   if (!target) return;

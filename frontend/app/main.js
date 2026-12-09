@@ -435,6 +435,7 @@ shell = createShellController({
   i18n,
   onViewChange(nextView, previousView) {
     dashboard?.onView(nextView, previousView);
+    if (nextView === "climate") document.dispatchEvent(new window.Event("agrinest:climate-overview-open"));
     if (previousView === "editor") editor.deactivate();
     const nextNutrition = nextView === "solver" || nextView === "nutrition";
     if ((previousView === "solver" || previousView === "nutrition") && !nextNutrition) solver.deactivate();

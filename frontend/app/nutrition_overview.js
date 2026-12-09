@@ -117,7 +117,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     for (const [index,key] of elements.entries()) {
       const card = node("div","nutrition-target nutrition-target-" + index % 6);
       const input = q("solverTargetsTable").querySelector('input[data-target-key="' + key + '"]');
-      const value = input?.getAttribute("aria-invalid") === "true" ? null : (input?.value || solver.targets[key]);
+      const value = input?.getAttribute("aria-invalid") === "true" ? null : (input ? input.value.trim() || null : solver.targets[key]);
       card.append(node("b","",key === "N_total" ? "N" : key),node("strong","",value ?? "—"));
       target.grid.append(card);
     }
