@@ -433,6 +433,7 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     else if (route === "reports") shell.show("reports");
     else if (route === "compare") shell.show("solver", { anchor: "solver-comparison" });
     else if (route.startsWith("map")) openMap(route, mobile);
+    else if (route === "climate" && button.closest("#mobileModules")) shell.show("climate");
     else if (route === "climate") q("openClimate").click();
     else if (route === "settings" || route === "profile") shell.show("settings");
   });

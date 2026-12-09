@@ -8,6 +8,7 @@ const VIEW_CONFIG = {
   water: { mode: "water", anchor: "water" },
   solver: { mode: "solver", anchor: "profile" },
   nutrition: { mode: "nutrition", anchor: "nutrition" },
+  climate: { mode: "climate", anchor: "climate-overview" },
   editor: { mode: "editor", anchor: "editor" },
   tissue: { mode: "tissue", anchor: "tissue" },
   "water-lab": { mode: "water-lab", anchor: "water-lab" },
@@ -25,6 +26,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const calculatorMode = qs("#calculatorMode");
   const solverMode = qs("#solverMode");
   const nutritionOverview = qs("#nutritionOverview");
+  const climateOverview = qs("#climateV4");
   const editorMode = qs("#fertilizerEditorMode");
   const waterSection = qs("#waterSection");
   const profileSection = qs("#profileSection");
@@ -187,6 +189,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     calculatorMode.classList.toggle("is-hidden", mode !== "calculator");
     solverMode.classList.toggle("is-hidden", mode !== "solver");
     nutritionOverview.classList.toggle("is-hidden", mode !== "nutrition");
+    climateOverview.classList.toggle("is-hidden", mode !== "climate");
     editorMode.classList.toggle("is-hidden", mode !== "editor");
     waterSection.classList.toggle("is-hidden", mode !== "water");
     profileSection.classList.toggle("is-hidden", mode !== "calculator" && mode !== "solver");
@@ -268,6 +271,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       backButton.classList.toggle("is-hidden", backButton.hidden);
     }
     setMode(VIEW_CONFIG[nextView].mode);
+    if (nextView === "climate" && previousView !== "climate") document.dispatchEvent(new window.Event("agrinest:climate-overview-open"));
     qsa("[data-shell-view]").forEach((button) => {
       const active = button.dataset.shellView === nextView;
       button.classList.toggle("is-active", active);

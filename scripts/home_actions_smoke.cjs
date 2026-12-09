@@ -31,6 +31,21 @@ async function assertApprovedHomeActions(page) {
   await page.locator("#dashboardMenu form[method='dialog'] button").click();
   await page.locator("#dashboardMenu").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  await modules.locator(".dash-module-card[data-dashboard-route='climate']").click();
+  const climate = page.locator("#climateV4");
+  await climate.waitFor();
+  assert.equal(await climate.locator(".cl-tabs button").count(), 4);
+  assert.equal(await climate.locator("#clGaugePointer").getAttribute("visibility"), "hidden");
+  assert.equal(await climate.locator("#clTrendData circle").count(), 0);
+  for (const [action, control] of [["readings","#climateFields"],["planning","#climateLightPlanner"],["history","#climateHistory"],["reference","#climateV4References"],["engineering","#climateEngineeringPlanner"],["targets","#climateTargetFields"],["sensors","#climateSensorsPlanner"],["online","#climateCloudPlanner"],["report","#climateResult"]]) {
+    await climate.locator('[data-cl-action="' + action + '"]').first().click();
+    const climateDialog = page.locator("#climateDialog");
+    await climateDialog.locator(control).waitFor();
+    await climateDialog.locator('form[method="dialog"] button').click();
+    await climateDialog.waitFor({state:"hidden"});
+    await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  }
+  await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
   await modules.locator(".dash-module-card[data-dashboard-route='solver']").click();
   const nutrition = page.locator("#nutritionOverview");
   await nutrition.waitFor();

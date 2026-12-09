@@ -1,3 +1,3 @@
-# اقلیم
+# Climate V4
 
-این فایل‌ها نسخه موجود در شاخه main هستند. طراحی جدید V4 هنوز تأیید تصویری نشده و نه در سورس اجرایی و نه در این آرشیو به عنوان نسخه تأییدشده ثبت نشده است. بعد از تأیید، فایل‌های V4 و اتصال‌های واقعی جایگزین/به‌روزرسانی شوند.
+Owner-approved overview integrated in main. Shared logo and navigation preserved. Real controller routes and six localized UI vocabularies. No fabricated readings or hardware commands. Automatic calculation uses existing manual-reading endpoint; saving remains explicit. Current CI acceptance pending.

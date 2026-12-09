@@ -1,3 +1,4 @@
+import { bindClimateOverview, renderClimateOverview, revealClimateControl, renderReferences, mountEquipment } from "./climate_overview.js";
 import { renderClimateHistoryVisuals, renderClimateReferenceVisuals } from "./climate_visuals.js";
 import { reportDial, reportVisuals } from "./report_visuals.js";
 import { copyText } from "./notifications.js";
@@ -91,6 +92,10 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   let readingRevision = 0;
   let journalRevision = 0;
   let busy = false;
+  let autoTimer;
+  let referenceBank;
+  let equipmentControls;
+  const refreshOverview = () => renderClimateOverview(report, dayReport, i18n);
 
   function formatNumber(value, digits = 3) {
     return Number.isFinite(value)
@@ -105,6 +110,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   function clearReport() {
     readingRevision++;
     report = null;
+    refreshOverview();
     cloud?.invalidate();
     q("climateResult").replaceChildren();
     clearOverview();
@@ -115,6 +121,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   function clearHistory() {
     journalRevision++;
     dayReport = null;
+    refreshOverview();
     q("climateHistoryResult").replaceChildren();
     q("climateHistoryStatus").textContent = "";
     q("climateHistoryExport").disabled = q("climateHistoryPrint").disabled = true;
@@ -133,6 +140,8 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   });
 
   function reset() {
+    window.clearTimeout(autoTimer);
+    equipmentControls?.reset();
     for (const { input } of inputs.values()) input.value = "";
     q("climateTargetReference").value = "";
     q("climateTimestamp").value = localTime(new Date());
@@ -160,7 +169,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     }
     const reference = q("climateTargetReference").value.trim();
     if (reference) data.leaf_vpd_target_reference = reference;
-    return data;
+    return { ...data, ...equipmentControls?.payload() };
   }
 
   function renderReading(data) {
@@ -328,6 +337,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       if (revision !== journalRevision) return;
       dayReport = data;
       renderHistory(data);
+      refreshOverview();
       q("climateHistoryExport").disabled = q("climateHistoryPrint").disabled = !data.entries.length;
     } catch (error) {
       if (revision === journalRevision) q("climateHistoryStatus").textContent = `${t("journalError")} · ${error.message}`;
@@ -335,6 +345,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   }
 
   async function calculate(save) {
+    window.clearTimeout(autoTimer);
     if (busy) return;
     clearReport();
     const revision = readingRevision;
@@ -346,12 +357,13 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       if (revision !== readingRevision) return;
       report = data;
       renderReading(data);
+      refreshOverview();
       onReading?.(data);
       q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = false;
       q("climateStatus").textContent = t(save ? (data.inserted ? "readingSaved" : "alreadySaved") : "done");
       if (save) {
         q("climateHistoryDate").value = data.reading.timestamp.slice(0, 10);
-        if (q("climateHistory").open) void loadHistory();
+        void loadHistory();
       }
     } catch (error) {
       if (revision === readingRevision) q("climateStatus").textContent = error.status === 409
@@ -368,7 +380,9 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     }
   }
   void api.getJson("/climate/reference-bank", t("invalid")).then(bank => {
+    referenceBank = bank;
     onProfiles(bank.greenhouse_climate_profiles);
+    if (!q("climateV4References").hidden) renderReferences(referenceBank,i18n);
     for (const key of Object.keys(bank.greenhouse_climate_profiles)) {
       const option = element("option", t("lightCrop_" + key));
       option.value = key;
@@ -398,6 +412,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     q("climateCloudPlanner").hidden = !online;
     q("climateCloudPlanner").open = online;
     if (!online) cloud.invalidate();
+    q("climateV4").querySelectorAll("[data-cl-action=offline], [data-cl-action=online]").forEach(button => button.setAttribute("aria-pressed", String((button.dataset.clAction === "online") === online)));
   }
   q("climateOfflineMode").addEventListener("click", () => setMode(false));
   q("climateOnlineMode").addEventListener("click", () => setMode(true));
@@ -423,7 +438,41 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   q("climateHistoryDate").addEventListener("change", loadHistory);
   q("climateHistoryExport").addEventListener("click", () => exportReport(dayReport, "agrinest-nutrilab-climate-day.json"));
   q("climateExport").addEventListener("click", () => exportReport(report, "agrinest-nutrilab-climate-report.json"));
+  function openOverviewDetail(action) {
+    if (action === "online") setMode(true);
+    else if (onlineMode) setMode(false);
+    const dialog = q("climateDialog");
+    if (!dialog.open) q("openClimate").click();
+    if (action === "reference") renderReferences(referenceBank,i18n);
+    else q("climateV4References").hidden = true;
+    revealClimateControl(action);
+  }
+  const localizeDetailLinks = bindClimateOverview({openDetail:openOverviewDetail, refresh:refreshOverview, setOffline:()=>setMode(false)});
+  document.addEventListener("agrinest:climate-overview-open", () => {
+    refreshOverview();
+    void loadHistory();
+  });
+  function scheduleManualCalculation() {
+    window.clearTimeout(autoTimer);
+    autoTimer = window.setTimeout(() => {
+      if (busy) { scheduleManualCalculation(); return; }
+      const air = parseAssayInput(inputs.get("air_temp_c").input.value);
+      const rh = parseAssayInput(inputs.get("rh_percent").input.value);
+      if (!Number.isFinite(air) || !Number.isFinite(rh) || !q("climateZone").value.trim()) return;
+      void calculate(false);
+    }, 450);
+  }
+  equipmentControls = mountEquipment(() => { clearReport(); scheduleManualCalculation(); });
+  for (const {input} of inputs.values()) input.addEventListener("input", scheduleManualCalculation);
+  for (const id of ["climateZone", "climateStation", "climateTimestamp", "climateTargetReference", "climateExpertCrop", "climateExpertPeriod"]) {
+    q(id).addEventListener("change", scheduleManualCalculation);
+  }
+  refreshOverview();
   i18n.onLocaleChange(() => {
+    localizeDetailLinks();
+    equipmentControls.localize();
+    refreshOverview();
+    if (!q("climateV4References").hidden) renderReferences(referenceBank,i18n);
     q("climateModeNotice").textContent = t(onlineMode ? "modeOnlineNotice" : "localNotice");
     refreshCropLabels();
     for (const [key, { title, unit }] of inputs) title.textContent = `${t(key)} (${unit})`;
