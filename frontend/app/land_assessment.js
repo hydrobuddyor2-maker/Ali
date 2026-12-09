@@ -97,9 +97,10 @@ export function mountLandAssessment({ i18n }) {
   function makeRecord(f,data) {
     return reportRecord({id:globalThis.crypto.randomUUID(),saved:new Date().toISOString(),field:f,data});
   }
+  let explicitAtlasSelection;
   async function persist(r) {
     const version=revision;
-    try{await saveReport(r);await refresh(r.id);if(version===revision)status(t("saved"));}
+    try{await saveReport(r);await refresh(r.id);if(version===revision){explicitAtlasSelection=r.id;status(t("saved"));}}
     catch{if(version===revision)status(t("saveFailed"));}
   }
   async function online(load,kind) {
@@ -117,6 +118,7 @@ export function mountLandAssessment({ i18n }) {
     }catch(error){if(version===revision)fail(error);}
   }
   function restore(r) {
+    explicitAtlasSelection = r.id;
     revision++;record=r;clearMap();eopf=null;sentinel=null;
     const f=r.field;[f.name,f.crop,f.use,f.notes].forEach((v,i)=>{q(meta[i]).value=v;});
     coords.forEach((id,i)=>{q(id).value=f.box[i];});
@@ -129,6 +131,7 @@ export function mountLandAssessment({ i18n }) {
   }
   async function open({ fieldId, target, newField = false, layer, index } = {}) {
     const dialog = q("landAssessmentDialog");
+    explicitAtlasSelection = newField ? undefined : fieldId;
     if (!dialog.open) dialog.showModal();
     try {
       await refresh(fieldId);
@@ -212,5 +215,5 @@ export function mountLandAssessment({ i18n }) {
     q("landUse").value="open";q("landRadius").value="500";dates();q("landAreaOutput").textContent="";resetResults();
   });
   i18n.onLocaleChange(render);
-  return { open };
+  return { open, atlasSelection: () => explicitAtlasSelection };
 }

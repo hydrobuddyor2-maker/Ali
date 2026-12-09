@@ -98,6 +98,8 @@ async function verifyCoreGateway(page) {
 async function exerciseScientificForms(page, label) {
   const q = selector => page.locator(selector);
   await q("#openSoilTest").click();
+  const analysisTab = q('#soilTestDialog .sl-tabs [data-sl-go="analysis"]');
+  if (await analysisTab.isVisible()) await analysisTab.click();
   const phosphorus = q('#soilMeasurements input[aria-label="P"]');
   await phosphorus.waitFor();
   await q("#soilCrop").fill("pepper");

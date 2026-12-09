@@ -537,3 +537,28 @@
   }
 
 }
+
+/* CSP-compatible nutrient colors: no style attributes or weakened security policy. */
+#soilTestDialog .sl-nutrients [data-sl-measure="N"] {
+  --tone: #248eab;
+}
+
+#soilTestDialog .sl-nutrients [data-sl-measure="P"] {
+  --tone: #619b42;
+}
+
+#soilTestDialog .sl-nutrients [data-sl-measure="K"] {
+  --tone: #cf8e33;
+}
+
+#soilTestDialog .sl-nutrients [data-sl-measure="Ca"] {
+  --tone: #8b65ac;
+}
+
+#soilTestDialog .sl-nutrients [data-sl-measure="Mg"] {
+  --tone: #347e96;
+}
+
+#soilTestDialog .sl-nutrients [data-sl-measure="S"] {
+  --tone: #b65480;
+}

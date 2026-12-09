@@ -33,6 +33,7 @@ async function verifyAtlasSoilLink(page) {
   const tabs = page.locator("#mobileAppNavigation");
   await tabs.locator('[data-dashboard-route="modules"]').click();
   await page.locator('#mobileModules [data-dashboard-route="soil"]').click();
+  await page.locator('#soilTestDialog .sl-tabs [data-sl-go="analysis"]').click();
   const field = page.locator("#soilAtlasField option").filter({ hasText: "Atlas regression field" });
   await field.waitFor({ state: "attached" });
   const id = await field.getAttribute("value");
@@ -150,13 +151,13 @@ async function assertMobileHomeLayout(page) {
   }
   await openTab("map", "#mobileAtlas");
   assert.equal(await tab("map").locator("use").getAttribute("href"), "#home-satellite");
-  await page.locator("#atlasMapImage").waitFor();
+  await page.locator("#atlasRecords").selectOption("");
+  assert.equal(await page.locator("#atlasEmpty").isVisible(), true);
+  assert.equal(await page.locator("#atlasMapImage").isVisible(), false);
+  assert.equal(await page.locator("#atlasZoomIn").isDisabled(), true);
   assert.equal(await page.locator("#landAssessmentDialog").isVisible(), false);
-  await page.locator("#atlasZoomIn").click();
-  assert.equal(await page.locator("#atlasMapImage").evaluate(el => el.style.width), "150%");
-  await page.locator("#atlasRecenter").click();
-  assert.equal(await page.locator("#atlasMapImage").evaluate(el => el.style.width), "100%");
-  await page.locator("#mobileAtlas [data-dashboard-route='map-add']").click();
+  // Actual map zoom and recenter are exercised with a test-only saved raster by assertAtlasGesturesAndRefresh below.
+  await page.locator("#mobileAtlas [data-atlas-target='add']").click();
   await page.locator("#landAssessmentDialog[open]").waitFor();
   await page.locator("#landName").fill("Atlas regression field");
   await page.locator("#landWest").fill("57.1");

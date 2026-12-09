@@ -461,7 +461,7 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     if (!temporaryMapTab) setTab(workspaceTab);
   });
   q("landAssessmentDialog").addEventListener("close", () => {
-    void refreshMap(q("landRecords").value);
+    void refreshMap(landAssessment.atlasSelection());
     temporaryMapTab = false;
     setTab(workspaceTab);
   });
