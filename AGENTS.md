@@ -39,3 +39,7 @@ See [Contributing](CONTRIBUTING.md) and [release instructions](RELEASE.md). Run 
 - [ ] All controls dispatch through existing real controllers, no new scientific engine or industrial commands; retain interlocks and existing data.
 - [ ] Preserve the approved V3 vector illustrations and visual quality; any substantial redesign requires owner visual approval. Render actual source, test all routes and error states, compare against reference and regression-test home/other pages.
 - [ ] Save identifiable source archives by page; record exact commit and actual CI evidence. Do not equate preview or an in-progress workflow with acceptance.
+
+## Owner's repository-only page archive rule
+
+Use Ali main as the canonical development source. Keep named, non-executable reference snapshots of approved page code in `AGRINEST-NutriLab-Page-Codes/` at repository root, outside runtime source directories. Update snapshots after approval and integration; label pending designs explicitly. Do not use ChatGPT Library as a parallel source of truth. Do not integrate unapproved redesigns into runtime source. The archive must never be loaded as a second UI or scientific engine.
