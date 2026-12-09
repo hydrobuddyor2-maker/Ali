@@ -36,7 +36,7 @@ async function boot(page) {
   await page.addScriptTag({ url: origin + "/pyodide/pyodide.js" });
   await page.evaluate(async () => {
     const runtime = await globalThis.loadPyodide({ indexURL: "/pyodide/" });
-    await runtime.loadPackage(["numpy", "scipy", "pyyaml"]);
+    await runtime.loadPackage(["numpy", "scipy", "pyyaml", "pydantic"]);
     const archive = await (await globalThis.fetch("/product.zip")).arrayBuffer();
     runtime.unpackArchive(archive, "zip", { extractDir: "/product" });
     runtime.FS.mkdir("/persist");

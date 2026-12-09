@@ -92,8 +92,11 @@ def test_frontend_workflows_execute_without_browser_errors(
             environment["HORTICALC_TEST_LAB"] = json.dumps(
                 {"water": {**WATER, "NH4": "Trace", "Mn": "<0.01"}, "profile": PROFILE}
             )
+        # The full UI smoke covers multiple workspaces and cold mobile sessions.
+        # Keep a finite outer watchdog while allowing slower CI runners to finish.
+        timeout = 240 if smoke_script == "frontend_smoke.cjs" else 120
         result = subprocess.run(
-            ["node", os.fspath(ROOT / "scripts" / smoke_script)], cwd=ROOT, env=environment, check=False, timeout=120
+            ["node", os.fspath(ROOT / "scripts" / smoke_script)], cwd=ROOT, env=environment, check=False, timeout=timeout
         )
         assert result.returncode == 0
     except BaseException:

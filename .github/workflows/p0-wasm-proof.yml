@@ -25,7 +25,7 @@ jobs:
           python-version: "3.13"
       - name: Install native scientific baseline and existing browser test tools
         run: |
-          python -m pip install numpy==2.4.6 scipy==1.17.1 PyYAML==6.0.3
+          python -m pip install numpy==2.4.6 scipy==1.17.1 PyYAML==6.0.3 pydantic==2.14.3
           npm ci
       - name: Prepare identical source, bank and water fixture
         shell: bash
