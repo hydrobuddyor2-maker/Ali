@@ -1,3 +1,4 @@
+import { mountTissueMobile } from "./tissue_mobile.js";
 import { referenceBars, reportVisuals } from "./report_visuals.js";
 import { renderTissueVisuals, tissueSampleSummary, tissueChartModel } from "./tissue_visuals.js";
 import { createFarmerReportActions } from "./farmer_report.js";
@@ -18,7 +19,7 @@ export function tissueNutritionContext(enabled, mode, result, input) {
   return JSON.parse(JSON.stringify({ mode, input, result }));
 }
 
-export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onDiagnosis = () => {} }) {
+export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onDiagnosis = () => {}, onNavigate }) {
   const q = (id) => document.getElementById(id);
   const t = (key) => i18n.t("tissue." + key);
   const linkEnabled = q("tissueNutritionEnabled");
@@ -42,6 +43,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   let opened = false;
   let opening = false;
   let resultInput = null;
+  let mobileView;
   const farmerReport = createFarmerReportActions({ prefix: "tissue", root: q("tissueDiagnosisReport"), i18n, pdfEnabled: true, onPdfError: errorMessage });
   q("tissueHistoryElement").replaceChildren(...[...macro, ...trace].map(key => option(key, key)));
   function refreshOverview() {
@@ -74,6 +76,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
       reportLine(adviceCard, t("noDoseInference"));
       summaryRoot.append(statusCard, adviceCard);
     }
+    mobileView?.render();
   }
   function refreshSampleDetails() {
     const root = q("tissueSampleDetails");
@@ -125,6 +128,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
     result = null;
     resultInput = null;
     refreshOverview();
+    onDiagnosis(null);
     syncNutrition();
     cells.forEach((cell) => { cell.textContent = ""; });
     for (const id of ["tissueCompare", "tissueExport"]) q(id).disabled = true;
@@ -502,6 +506,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
       const selected = q("tissueSavedDiagnosis").value;
       if (selected === "") return;
       const entry = savedDiagnoses[Number(selected)];
+      if (mode.value !== "diagnosis") { mode.value = "diagnosis"; changeMode(); savedDiagnosisOptions(selected); }
       const input = entry?.input;
       if (!input || !diagnosisRefs.some(ref => ref.id === input.reference_id)) throw new Error(t("invalid"));
       linkEnabled.checked = false;
@@ -522,12 +527,14 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   for (const id of ["tissueDiagnosisName", "tissueLabSampleId", "tissueSampleDate", "tissueSampleGroup"]) q(id).addEventListener("input", () => {
     refreshSampleDetails();
     if (result?.rows) renderDiagnosis(result);
+    mobileView?.render();
   });
   q("tissueSavedDiagnosis").addEventListener("change", () => savedDiagnosisOptions(q("tissueSavedDiagnosis").value));
   q("tissueDiagnosisSave").addEventListener("click", () => saveDiagnosis());
   q("tissueDiagnosisUpdate").addEventListener("click", () => saveDiagnosis(true));
   q("tissueDiagnosisLoad").addEventListener("click", () => restoreDiagnosis());
   q("tissueEditSample").addEventListener("click", async () => {
+    if (mobileView?.mobile()) mobileView.route("analysis");
     await restoreDiagnosis();
     q("tissueDiagnosisName").focus();
   });
@@ -538,6 +545,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
     input?.focus();
   });
   q("tissueReferenceOpen").addEventListener("click", () => {
+    if (mobileView?.mobile()) { mobileView.openBanks(); return; }
     if (mode.value !== "diagnosis") { mode.value = "diagnosis"; changeMode(); }
     const details = q("tissueReferenceBands");
     details.open = true;
@@ -547,6 +555,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   q("tissueDiagnosisDuplicate").addEventListener("click", () => restoreDiagnosis(true));
   q("tissueNewSample").addEventListener("click", () => { mode.value = "diagnosis"; changeMode(); q("tissueDiagnosisName").focus(); });
   function openHistory() {
+    if (mobileView?.mobile()) { mobileView.route("history"); return; }
     if (mode.value !== "diagnosis") { mode.value = "diagnosis"; changeMode(); }
     q("tissueHistorySearch").scrollIntoView({ block: "center" });
     q("tissueHistorySearch").focus();
@@ -554,6 +563,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   q("tissueHistoryOpen").addEventListener("click", openHistory);
   q("tissueHistoryNav").addEventListener("click", openHistory);
   q("tissueAnalysisOpen").addEventListener("click", () => {
+    if (mobileView?.mobile()) mobileView.route("analysis");
     if (mode.value !== "diagnosis") { mode.value = "diagnosis"; changeMode(); }
     q("tissueDiagnosisReference").scrollIntoView({ block: "center" });
     q("tissueDiagnosisReference").focus();
@@ -593,6 +603,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
       drawRows();
       opened = true;
       q("tissueCalculate").disabled = false;
+      refreshOverview();
     } catch (error) { errorMessage(error); }
     finally { opening = false; }
   }
@@ -667,6 +678,16 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   q("tissueClearCompare").addEventListener("click", () => { comparisons = []; comparisonRows(); });
   q("tissueExport").addEventListener("click", exportCsv);
   i18n.onLocaleChange(() => { savedDiagnosisOptions(q("tissueSavedDiagnosis").value); options(profile.value); wueOptions(wueSelect.value); diagnosisOptions(false); q("tissueResultHeading").textContent = mode.value === "diagnosis" ? t("diagnosis") : "mg/L"; if (result?.rows) renderDiagnosis(result); else if (result) { cells.forEach((cell, key) => { cell.textContent = formatDiagnosticNumber(result.targets_mg_per_l[mode.value === "tissue" && key === "N" ? "N_total" : key]); }); renderCalculationReport(result); } comparisonRows(); });
+  mobileView = mountTissueMobile({ i18n, onNavigate, onRetry: activate,
+    getState: () => ({ ready: opened, result, references: diagnosisRefs, profiles: [...factory, ...custom], wue: wueReferences }),
+    onChoose(kind, record, index) {
+      const nextMode = kind === "diagnostic" ? "diagnosis" : "tissue";
+      if (mode.value !== nextMode) { mode.value = nextMode; changeMode(); }
+      if (kind === "diagnostic") { diagnosisSelect.value = record.id; showReference(); }
+      else if (kind === "profiles") { profile.value = index < factory.length ? "f:" + index : "u:" + (index-factory.length); choose(); }
+      else { if (![...wueSelect.options].some(o=>o.value===record.id)) { profile.value=""; choose(); } wueSelect.value=record.id; wueSelect.dispatchEvent(new Event("change",{bubbles:true})); }
+    },
+  });
   syncNutrition();
-  return { activate };
+  return { activate, renderTab: mobileView.show };
 }

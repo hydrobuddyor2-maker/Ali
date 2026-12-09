@@ -1,0 +1,1 @@
+Owner approved mobile Overview. Runtime candidate: SVG hero, shared shell, four history-backed tabs, existing assay/controller, real API banks, diagnosis, history, existing report and nutrition actions. No fabricated measurements. Integrated screenshot, full six-locale/browser/native acceptance and visual comparison still pending. Desktop retains existing layout.

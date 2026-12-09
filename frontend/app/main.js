@@ -453,6 +453,7 @@ shell = createShellController({
   },
   onDetailChange(view, detail) {
     if (view === "water-lab") waterLab?.renderTab(detail);
+    if (view === "tissue") plantTissue?.renderTab(detail);
   },
 });
 
@@ -612,7 +613,7 @@ async function init() {
     onBack: () => shell.back(),
   });
   scienceModules = mountScienceModules({ api, i18n, onNutritionContext: solver.setSoilContext, onClimateReading: dashboard.onReading, onClimateProfiles: dashboard.onClimateProfiles, onSoilReport: dashboard.onSoil });
-  plantTissue = mountPlantTissue({ api, i18n, onNutritionContext: solver.setTissueContext, onDiagnosis: dashboard.onTissue });
+  plantTissue = mountPlantTissue({ api, i18n, onNutritionContext: solver.setTissueContext, onDiagnosis: dashboard.onTissue, onNavigate: detail => shell.show("tissue", { detail, scroll: false }) });
   const migrationMessage = i18n.t("catalogue.migrationFailed");
   const reportMigrationError = (error) => {
     resources.errors.push({ error, message: migrationMessage });

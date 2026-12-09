@@ -53,7 +53,8 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const queuedNavigation = [];
   const historyKey = "agrinestWorkspace";
   const waterTabs = new Set(["overview", "analysis", "ions", "charts", "history", "compare", "report", "settings"]);
-  const normalizeDetail = (view, detail) => view === "water-lab" ? (waterTabs.has(detail) ? detail : "overview") : null;
+  const tissueTabs = new Set(["overview", "analysis", "diagnosis", "history"]);
+  const normalizeDetail = (view, detail) => view === "water-lab" ? (waterTabs.has(detail) ? detail : "overview") : view === "tissue" ? (tissueTabs.has(detail) ? detail : "overview") : null;
   const openDialog = () => {
     const dialogs = qsa("dialog[open]");
     return dialogs[dialogs.length - 1];
@@ -318,6 +319,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     backButton?.addEventListener("click", () => back());
     bindTabNavigation(qs("#mobileAppNavigation"), "[data-dashboard-route]");
     bindTabNavigation(qs("#waterLab .water-lab-tabs"), "[data-water-tab]");
+    bindTabNavigation(qs("#plantTissueDialog .tm-tabs"), "[data-tm-tab]");
     bindTabNavigation(qs("#summaryViewToggle"), "[data-summary-view]");
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
     window.addEventListener("popstate", restoreHistory);

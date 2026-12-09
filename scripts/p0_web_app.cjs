@@ -116,7 +116,9 @@ async function exerciseScientificForms(page, label) {
   await q("#soilReset").click();
   assert.equal(await phosphorus.inputValue(), "");
   await q("#openPlantTissue").click();
-  await q("#tissueCalculate:not([disabled])").waitFor({ timeout: 180000 });
+  await q("#tissueCalculate:not([disabled])").waitFor({ timeout: 180000, state: "attached" });
+  const tissueAnalysis = q('#plantTissueDialog [data-tm-tab="analysis"]');
+  if (await tissueAnalysis.isVisible()) await tissueAnalysis.click();
   await q("#tissueMode").selectOption("diagnosis");
   await q("#tissueDiagnosisReference").selectOption("pepper_veg");
   await q("#tissueSampleMatch").check();

@@ -9,10 +9,10 @@ async function assertAdaptivePresentation(page) {
   }
   await page.locator("#openPlantTissue").click();
   await page.locator("#plantTissueDialog").waitFor({ state: "visible" });
-  await page.locator("#tissueCalculate:not([disabled])").waitFor();
+  await page.locator("#tissueCalculate:not([disabled])").waitFor({ state: "attached" });
   await page.locator("#openSoilTest").click();
   await page.locator("#soilTestDialog").waitFor({ state: "visible" });
-  await page.locator("#soilCalculate:not([disabled])").waitFor();
+  await page.locator("#soilCalculate:not([disabled])").waitFor({ state: "attached" });
   // Use real browser history, not a close-button simulation.
   await page.goBack();
   await page.locator("#plantTissueDialog").waitFor({ state: "visible" });

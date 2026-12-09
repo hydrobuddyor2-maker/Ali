@@ -127,3 +127,13 @@ export function renderTissueVisuals(root, rows, t, format) {
   if (gauge) gauge.dataset.tissueChart = "gauge";
   reportVisuals(root, [bars(model, t, format), radar(model, t, format), distribution(model, t, format), gauge]);
 }
+
+export function renderTissueOverviewCharts(barRoot, radarRoot, model, t, format) {
+  for (const [root, figure] of [[barRoot, bars(model,t,format)], [radarRoot, radar(model,t,format)]]) {
+    if (!figure) continue;
+    // Existing scientific chart model; use separate markers for compact dashboard.
+    figure.removeAttribute("data-tissue-chart");
+    figure.querySelectorAll("figcaption, small, .tissue-chips").forEach(node => node.remove());
+    root.replaceChildren(figure);
+  }
+}
