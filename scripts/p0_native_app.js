@@ -148,13 +148,46 @@ async function exerciseMobileNavigation() {
   check(cards.every(card => card.dataset.dashboardRoute && !card.querySelector("img")), "Module routes must not depend on decorative imagery");
   open("map");
   const atlas = q("#atlasMapImage");
-  if (atlas.hasAttribute("src")) await atlas.decode();
-  check(atlas.getBoundingClientRect().height > 100, "Native atlas viewport is not available");
+  const picker = q("#atlasRecords");
+  picker.value = "";
+  picker.dispatchEvent(new Event("change", { bubbles: true }));
+  check(q("#atlasMapFrame").getBoundingClientRect().height > 100, "Native atlas viewport is not available");
+  check(atlas.hidden && !atlas.hasAttribute("src") && q("#atlasZoomIn").disabled, "Unselected field must not display imagery or enable zoom");
   check(tab("map").querySelector("use").getAttribute("href") === "#home-satellite", "Native atlas satellite icon");
-  q("#atlasZoomIn").click();
-  check(atlas.style.width === "150%", "Native atlas zoom did not change the map");
-  q("#atlasRecenter").click();
-  check(atlas.style.width === "100%", "Native atlas recenter did not reset zoom");
+  // CI-only fixture exercises actual native WebView rendering and IndexedDB.
+  // Live provider imagery is independently verified by land_browser and land_live.
+  const { saveReport, deleteReport } = await import("./app/land_store.js");
+  const { worldURL } = await import("./app/land_layers.js");
+  const id = "native_atlas_fixture_" + Date.now();
+  const box = [57.1, 27.2, 57.11, 27.21];
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#597644";
+  ctx.fillRect(0, 0, 128, 128);
+  const now = new Date().toISOString();
+  await saveReport({ id, saved: now, field: { name: "CI-only native atlas fixture", crop: "", notes: "", use: "open", box },
+    data: { kind: "worldcover", box, year: "2021", layer: "tcc", source: worldURL(box, "2021", "tcc"),
+      retrieved: now, resolution_m: 10, image: canvas.toDataURL("image/png") } });
+  try {
+    tab("home").click();
+    await until(() => [...picker.options].some(option => option.value === id), "Native atlas archive refresh");
+    open("map");
+    picker.value = id;
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    await until(() => !atlas.hidden && atlas.naturalWidth > 0, "Native selected archived map");
+    await atlas.decode();
+    check(atlas.getBoundingClientRect().height > 100, "Native selected map geometry");
+    q("#atlasZoomIn").click();
+    check(atlas.style.width === "150%", "Native atlas zoom did not change the map");
+    q("#atlasRecenter").click();
+    check(atlas.style.width === "100%", "Native atlas recenter did not reset zoom");
+    picker.value = "";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    check(atlas.hidden && q("#atlasZoomIn").disabled, "Native map must clear on deselection");
+  } finally {
+    await deleteReport(id);
+  }
   open("reports");
 
   const originalLanguage = document.documentElement.lang;
@@ -183,7 +216,7 @@ async function exerciseMobileNavigation() {
   }
   tab("home").click();
   check(home.getClientRects().length > 0, "Native home did not return");
-  return { tabs: Object.keys(views), atlas_image: true, language_auto_close: true, physical_order_preserved: true, locales };
+  return { tabs: Object.keys(views), atlas_image: true, atlas_empty_without_selection: true, atlas_fixture_only: true, language_auto_close: true, physical_order_preserved: true, locales };
 }
 
 // Android's host runner sends real KEYCODE_BACK events. No JS history.back() here.

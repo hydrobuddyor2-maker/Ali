@@ -39,8 +39,8 @@ test("catalog retries a transient status without changing provider or accepting 
   try {
     globalThis.fetch = async (url, options) => {
       requested.push([url, options.credentials, options.redirect]);
-      return requested.length === 1 ? new Response("", { status: 503 })
-        : new Response(JSON.stringify(fixture), { status: 200 });
+      return requested.length === 1 ? new globalThis.Response("", { status: 503 })
+        : new globalThis.Response(JSON.stringify(fixture), { status: 200 });
     };
     const result = await searchSentinel(box, "2025-01-01", "2025-01-31");
     assert.equal(requested.length, 2);
@@ -52,7 +52,7 @@ test("catalog retries a transient status without changing provider or accepting 
     let permanentCalls = 0;
     globalThis.fetch = async () => {
       permanentCalls++;
-      return new Response("", { status: 404 });
+      return new globalThis.Response("", { status: 404 });
     };
     await assert.rejects(searchSentinel(box, "2025-01-01", "2025-01-31"), /providerUnavailable/);
     assert.equal(permanentCalls, 1);
