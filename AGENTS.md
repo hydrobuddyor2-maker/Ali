@@ -28,3 +28,14 @@ Run the canonical test entrypoint:
 python scripts/test.py
 ```
 See [Contributing](CONTRIBUTING.md) and [release instructions](RELEASE.md). Run real UI/API/core/persistence/print acceptance and cross-platform checks for affected changes. Do not declare an APK, installer, AAB, iOS package, release or physical installation ready unless the corresponding artifact and tests actually exist.
+
+## Owner-approved universal UI acceptance checklist (2026-12-09)
+
+- [ ] Read the live source and inventory real routes, states and missing controls before changing a view.
+- [ ] Reproduce the approved visual reference in semantic HTML, CSS, JS and coded SVG; no screenshots, raster decorative card art or fake controls. Real scientific/map data remains real and labeled. Preserve original AGRINEST SVG logo.
+- [ ] One shared header with search, alerts and profile; one shared five-tab mobile navigation (Home, Modules, Map satellite, Reports, Profile), fixed icon geometry, order and active state. No per-page duplicates on mobile.
+- [ ] Central palette, type, spacing and safe-area tokens; edge-to-edge background with protected content, minimum touch targets, scroll reachability, landscape/portrait, narrow/wide, zoom and keyboard checks; no horizontal overflow. Preserve the approved home layout.
+- [ ] All six locales; text direction changes without mirroring navigation geometry. Test focus, Back, ESC, touch, keyboard, mouse and persistence.
+- [ ] All controls dispatch through existing real controllers, no new scientific engine or industrial commands; retain interlocks and existing data.
+- [ ] Preserve the approved V3 vector illustrations and visual quality; any substantial redesign requires owner visual approval. Render actual source, test all routes and error states, compare against reference and regression-test home/other pages.
+- [ ] Save identifiable source archives by page; record exact commit and actual CI evidence. Do not equate preview or an in-progress workflow with acceptance.

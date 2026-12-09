@@ -161,6 +161,16 @@ const approvedHomeValues = {
   zh: ["记录用水", "添加读数", "无卫星数据"],
 };
 
+const approvedModuleKeys = ["industrialModule", "industrialModuleDetail"];
+const approvedModuleValues = {
+  en: ["Industrial Automation", "PLC · Pumps · Tanks"],
+  fa: ["اتوماسیون صنعتی", "PLC · پمپ · مخزن"],
+  de: ["Industrieautomation", "SPS · Pumpen · Tanks"],
+  es: ["Automatización industrial", "PLC · Bombas · Tanques"],
+  nl: ["Industriële automatisering", "PLC · Pompen · Tanks"],
+  zh: ["工业自动化", "PLC · 泵 · 储罐"],
+};
+
 export default Object.fromEntries(Object.entries(values).map(([locale, messages]) => [
-  locale, Object.fromEntries([...keys, ...additionalKeys, ...workspaceKeys, ...homeRecordKeys, ...approvedHomeKeys].map((key, index) => ["home." + key, [...messages, ...additionalValues[locale], ...workspaceValues[locale], ...homeRecordValues[locale], ...approvedHomeValues[locale]][index]])),
+  locale, Object.fromEntries([...keys, ...additionalKeys, ...workspaceKeys, ...homeRecordKeys, ...approvedHomeKeys, ...approvedModuleKeys].map((key, index) => ["home." + key, [...messages, ...additionalValues[locale], ...workspaceValues[locale], ...homeRecordValues[locale], ...approvedHomeValues[locale], ...approvedModuleValues[locale]][index]])),
 ]));

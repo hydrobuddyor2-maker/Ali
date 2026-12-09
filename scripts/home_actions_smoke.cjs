@@ -16,7 +16,22 @@ async function assertApprovedHomeActions(page) {
   await page.locator("#climateDialog").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
   await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
-  await page.locator("#mobileModules .mobile-module-quick [data-dashboard-route='compare']").click();
+  const modules = page.locator("#mobileModules");
+  const cards = modules.locator(".dash-module-card:visible");
+  assert.deepEqual(await cards.evaluateAll(items => items.map(button => button.dataset.dashboardRoute)),
+    ["map", "soil", "water-lab", "tissue", "climate", "solver", "stocks", "settings"]);
+  assert.equal(await modules.locator(".dash-module-card > svg.module-art").count(), 8);
+  assert.equal(await modules.locator(".dash-module-card img").count(), 0);
+  for (const card of await cards.all()) assert.equal(await card.isEnabled(), true);
+  const actions = modules.locator(".mobile-module-quick button");
+  assert.deepEqual(await actions.evaluateAll(items => items.map(button => button.dataset.dashboardRoute)),
+    ["laboratory", "compare", "calculator"]);
+  await actions.filter({ hasText: "New Sample" }).click();
+  await page.locator("#dashboardMenu[open] [data-dashboard-menu='laboratory']:visible").waitFor();
+  await page.locator("#dashboardMenu form[method='dialog'] button").click();
+  await page.locator("#dashboardMenu").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  await modules.locator(".mobile-module-quick [data-dashboard-route='compare']").click();
 }
 
 module.exports = { assertApprovedHomeActions };

@@ -102,8 +102,8 @@ async function assertMobileHomeLayout(page) {
       document.documentElement.style.setProperty("--safe-area-inset-bottom", `${bottom}px`);
     }, { top, bottom });
     const g = await geometry();
-    assert.ok(Math.abs(g.header.y - top) <= 1);
-    assert.ok(Math.abs(g.nav.y + g.nav.height - g.viewport + bottom) <= 1);
+    assert.ok(Math.abs(g.header.y - Math.max(24, top)) <= 1);
+    assert.ok(Math.abs(g.nav.y + g.nav.height - g.viewport + Math.max(20, bottom)) <= 1);
     assert.ok(g.header.y + g.header.height <= g.main.y + 1);
     assert.ok(g.main.y + g.main.height <= g.nav.y + 1);
     const surfaces = await page.evaluate(() => [document.documentElement, document.body, document.querySelector("#mobileAppNavigation")].map(node => globalThis.getComputedStyle(node).backgroundColor));

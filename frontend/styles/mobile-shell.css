@@ -177,3 +177,33 @@
     min-height: 0;
   }
 }
+
+/* Central mobile shell: background fills system-bar area, controls remain inside. */
+html[data-ui-layout="mobile"] {
+  --shell-safe-top: max(24px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), env(safe-area-inset-top, 0px));
+  --shell-safe-bottom: max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px));
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-ui-layout="mobile"] {
+    --shell-safe-top: max(12px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), env(safe-area-inset-top, 0px));
+    --shell-safe-bottom: max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px));
+  }
+}
+/* Shared five-tab bar: same geometry on every mobile workspace, including RTL. */
+html[data-ui-layout="mobile"] #mobileAppNavigation:not([hidden]) {
+  --shell-tab-size: max(53px, var(--shell-touch,44px));
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 4px; padding: 5px 10px 4px; direction: ltr;
+  border-top: 1px solid #e6e7e1; border-radius: 16px 16px 0 0;
+  background: var(--shell-surface,#fffefa);
+  block-size: calc(var(--shell-tab-size) + 9px);
+}
+html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab {
+  display: grid; grid-template-rows: 25px auto; place-content: center;
+  justify-items: center; align-items: center; gap: 3px;
+  border-radius: 12px; padding: 4px 1px;
+  color: #15251e; font-size: clamp(10px,3vw,13px); line-height: 1.05;
+}
+html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab .dash-icon {width:24px;height:24px;stroke-width:1.8;transform:none;direction:ltr;flex:none}
+html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab[aria-current="page"] {background:#d5efd2;color:#197b39;font-weight:700}
+html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab[aria-current="page"] .dash-icon {stroke-width:2.1}

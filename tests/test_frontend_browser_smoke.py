@@ -96,7 +96,11 @@ def test_frontend_workflows_execute_without_browser_errors(
         # Keep a finite outer watchdog while allowing slower CI runners to finish.
         timeout = 240 if smoke_script == "frontend_smoke.cjs" else 120
         result = subprocess.run(
-            ["node", os.fspath(ROOT / "scripts" / smoke_script)], cwd=ROOT, env=environment, check=False, timeout=timeout
+            ["node", os.fspath(ROOT / "scripts" / smoke_script)],
+            cwd=ROOT,
+            env=environment,
+            check=False,
+            timeout=timeout,
         )
         assert result.returncode == 0
     except BaseException:
