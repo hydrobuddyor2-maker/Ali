@@ -174,9 +174,10 @@
 }
 
 #nutritionOverview .nutrition-hero .nutrition-icon {
+  --nutrition-accent: #278d46;
+
   width: 39px;
   height: 39px;
-  --nutrition-accent: #278d46;
 }
 
 #nutritionOverview .nutrition-icon .dash-icon {
@@ -296,7 +297,7 @@
   color: var(--nutrition-accent);
 }
 
-#nutritionOverview .nutrition-calculate {
+#nutritionOverview .nutrition-dock .nutrition-calculate {
   background: linear-gradient(120deg, #50b84e, #258944);
   color: #fff;
 }

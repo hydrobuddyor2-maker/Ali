@@ -55,27 +55,12 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     button.append(badge,labels,node("span","nutrition-chevron","›"));
     grid.append(button);
   }
-  function refresh() {
-    if (!shell.isActive("nutrition") && !dialog.open) return;
-    root.querySelectorAll("[data-nutrition-text]").forEach(el => { el.textContent = t(el.dataset.nutritionText); });
-    root.querySelectorAll("[data-nutrition-label]").forEach(el => el.setAttribute("aria-label",t(el.dataset.nutritionLabel)));
-    root.querySelector("[data-nutrition-status]").textContent = t("workspace") + " · " + t(running ? "calculating" : solver.lastResult ? "calculated" : "uncalculated");
-    root.querySelector('[data-nutrition-action="calculate"]').disabled = running;
-    const active = document.activeElement;
-    // A running selection must not lose focus when the live table refreshes.
-    const activeCrop = active?.dataset?.nutritionCrop;
-    sectionRoot.replaceChildren();
-    const first = section("01","waterGroup").grid;
-    const waterSelect = q("waterProfileSelect");
-    const waterName = water.selectedProfile ? waterSelect.selectedOptions[0]?.textContent : "";
-    tile(first,"water","blue","home-water",waterName || t("waterHint"));
-    tile(first,"ro","aqua","home-water",water.osmosisPercent == null ? "—" : String(water.osmosisPercent) + "% RO");
-    const crop = section("02","cropGroup").grid;
+  function renderCrop(crop) {
     for (const [index,key] of cropKeys.entries()) {
       const source = q("cropFilter-" + key);
       const label = node("label","nutrition-choice nutrition-" + ["green","gold","green","purple"][index]);
       const badge = node("span","nutrition-icon");
-      badge.append(icon(["home-leaf","home-modules","home-leaf","home-reports"][index]));
+      badge.append(icon(["home-sprout","home-layers","home-leaf","home-thermal"][index]));
       const content = node("span","nutrition-label");
       const select = node("select");
       select.dataset.nutritionCrop = key;
@@ -94,15 +79,32 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       label.append(badge,content);
       crop.append(label);
     }
+  }
+  function refresh() {
+    if (!shell.isActive("nutrition") && !dialog.open) return;
+    root.querySelectorAll("[data-nutrition-text]").forEach(el => { el.textContent = t(el.dataset.nutritionText); });
+    root.querySelectorAll("[data-nutrition-label]").forEach(el => el.setAttribute("aria-label",t(el.dataset.nutritionLabel)));
+    root.querySelector("[data-nutrition-status]").textContent = t("workspace") + " · " + t(running ? "calculating" : solver.lastResult ? "calculated" : "uncalculated");
+    root.querySelector('[data-nutrition-action="calculate"]').disabled = running;
+    const active = document.activeElement;
+    // A running selection must not lose focus when the live table refreshes.
+    const activeCrop = active?.dataset?.nutritionCrop;
+    sectionRoot.replaceChildren();
+    const first = section("01","waterGroup").grid;
+    const waterSelect = q("waterProfileSelect");
+    const waterName = water.selectedProfile ? waterSelect.selectedOptions[0]?.textContent : "";
+    tile(first,"water","blue","home-drop",waterName || t("waterHint"));
+    tile(first,"ro","aqua","home-drop",water.osmosisPercent == null ? "—" : String(water.osmosisPercent) + "% RO");
+    renderCrop(section("02","cropGroup").grid);
     const formula = section("03","formulaGroup").grid;
     const matching = Array.from(q("profileSelect").options).filter(o => o.value).length;
     tile(formula,"formula","green","icon-recipe",profiles.loadedSolutionName || matching + " " + t("matching"));
-    tile(formula,"fertilizer","gold","icon-editor",solver.allowedFertilizers.length + " / " + solver.fertilizerCount + " " + t("fertilizers"));
+    tile(formula,"fertilizer","gold","home-flask",solver.allowedFertilizers.length + " / " + solver.fertilizerCount + " " + t("fertilizers"));
     const solution = section("04","solutionGroup").grid;
     const setup = (() => { try { return stocks.attachment; } catch { return null; } })();
-    tile(solution,"volume","blue","home-water",q("configLiters").value + " " + q("configVolumeUnitSymbol").textContent);
-    tile(solution,"acid","purple","icon-recipe",setup?.irrigation_acid?.target_ph ?? "—");
-    tile(solution,"temperature","gold","home-leaf",setup?.irrigation_acid?.water_temperature_c == null ? "— °C" : setup.irrigation_acid.water_temperature_c + " °C");
+    tile(solution,"volume","blue","home-drop",q("configLiters").value + " " + q("configVolumeUnitSymbol").textContent);
+    tile(solution,"acid","purple","home-flask",setup?.irrigation_acid?.target_ph ?? "—");
+    tile(solution,"temperature","gold","home-thermal",setup?.irrigation_acid?.water_temperature_c == null ? "— °C" : setup.irrigation_acid.water_temperature_c + " °C");
     const mode = q("stockDeliveryMode");
     tile(solution,"method","aqua","home-modules",setup?.mode ? mode.selectedOptions[0]?.textContent : t("methods"));
     const target = section("05","targets");
@@ -152,15 +154,16 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     } else if (key === "report") {
       if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
       else {
+        const result = solver.lastResult;
         const output = node("pre","nutrition-printable",t("calculating"));
         body.append(output);
         solver.buildPrintableReport().then(text => {
-          if (revision !== reportRevision || !dialog.open) return;
+          if (revision !== reportRevision || !dialog.open || solver.lastResult !== result) return;
           output.textContent = text || t("noResult");
           if (!text) return;
           const copy = node("button","btn btn--outline",t("copy"));
           copy.type = "button";
-          copy.addEventListener("click",() => { if (solver.lastResult) void notifications.copyText(text); });
+          copy.addEventListener("click",() => { if (solver.lastResult === result) void notifications.copyText(text); });
           body.append(copy);
         }).catch(error => {
           if (revision === reportRevision && dialog.open) {

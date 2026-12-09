@@ -31,6 +31,21 @@ async function assertApprovedHomeActions(page) {
   await page.locator("#dashboardMenu form[method='dialog'] button").click();
   await page.locator("#dashboardMenu").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  await modules.locator(".dash-module-card[data-dashboard-route='solver']").click();
+  const nutrition = page.locator("#nutritionOverview");
+  await nutrition.waitFor();
+  assert.equal(await nutrition.locator(".nutrition-target").count(), 12);
+  assert.equal(await nutrition.locator("[data-nutrition-crop]").count(), 4);
+  assert.equal(await page.locator("#mobileAppNavigation [data-dashboard-route='modules']").getAttribute("aria-current"), "page");
+  const dialog = page.locator("#nutritionDetailDialog");
+  for (const [action, control] of [["formula","#profileSelect"],["fertilizer","#solverAllowedFertilizers"],["targets","#solverTargetsTable"],["volume","#configLiters"],["method","#stockDeliveryMode"],["report","#nutritionDetailBody"],["checks","#nutritionDetailBody"]]) {
+    await nutrition.locator('[data-nutrition-action="' + action + '"]').click();
+    await dialog.locator(control).waitFor();
+    await dialog.locator('form[method="dialog"] button').click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  }
+  await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
   await modules.locator(".mobile-module-quick [data-dashboard-route='compare']").click();
 }
 
