@@ -30,6 +30,7 @@ export function createProfilesController({ api, i18n, notifications, actions }) 
   const requests = createLatestRequestGate();
   let selectionRevision = 0;
   let mode = "calculator";
+  let loadedSolutionName = "";
   let recipes = [];
   let nutrientSolutions = [];
   let favoriteRecipes = new Set();
@@ -220,6 +221,7 @@ export function createProfilesController({ api, i18n, notifications, actions }) 
         });
         if (!isCurrent()) return;
         nameInput.value = solution.name || "";
+        loadedSolutionName = solution.name || select.selectedOptions[0]?.textContent || "";
       } else {
         const recipe = await api.fetchRecipeData(filename, t("errors.loadRecipe"));
         if (!isCurrent()) return;
@@ -239,6 +241,7 @@ export function createProfilesController({ api, i18n, notifications, actions }) 
     try {
       if (mode === "solver") {
         actions.resetSolverTargets();
+        loadedSolutionName = "";
         setSetupIncluded(false);
       } else {
         const recipe = await api.fetchDefaultRecipe(t("errors.loadDefaultRecipe"));
@@ -348,6 +351,7 @@ export function createProfilesController({ api, i18n, notifications, actions }) 
     mount,
     refreshLocalized() { setMode(mode); },
     refreshSetupWarning,
+    get loadedSolutionName() { return loadedSolutionName; },
     setMode,
     setProfiles({ recipeProfiles = [], solutions = [] } = {}) {
       recipes = recipeProfiles;

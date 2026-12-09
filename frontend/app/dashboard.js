@@ -428,7 +428,8 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
       return;
     }
     if (menu.open) menu.close();
-    if (route in routes) shell.show(routes[route]);
+    if (route === "solver" && button.closest("#mobileModules")) shell.show("nutrition");
+    else if (route in routes) shell.show(routes[route]);
     else if (route === "reports") shell.show("reports");
     else if (route === "compare") shell.show("solver", { anchor: "solver-comparison" });
     else if (route.startsWith("map")) openMap(route, mobile);

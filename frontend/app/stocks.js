@@ -1028,6 +1028,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       renderSettings();
       qs("#stockIngredients tbody").replaceChildren();
     },
+    get manualSetupNodes() { return [volumeInput.closest(".stock-controls"), qs("#stockDetails")]; },
     get attachment() {
       if (!validDraft()) throw new Error(t("chemistry.invalidInput"));
       return hasSettings ? JSON.parse(JSON.stringify({ ...settings, source_water: getWater() })) : null;

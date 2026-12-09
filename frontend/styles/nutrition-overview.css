@@ -1,0 +1,356 @@
+/* Owner-approved Nutrition V4 overview. Shared navigation and safe areas are owned by mobile-shell.css. */
+#nutritionOverview {
+  --nutrition-ink: #14241c;
+  --nutrition-muted: #42594a;
+
+  color: var(--nutrition-ink);
+  background: var(--shell-surface, #fffefa);
+  direction: ltr;
+  text-align: left;
+  width: min(100%, 65rem);
+  margin-inline: auto;
+  padding: 4px 9px 8px;
+}
+
+#nutritionOverview .nutrition-hero {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  border-radius: 12px;
+  padding: 7px 9px;
+  overflow: hidden;
+  background: linear-gradient(110deg, #e7f5e1, #d7efd0);
+}
+
+#nutritionOverview .nutrition-hero .module-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 57%;
+  height: 100%;
+  z-index: -2;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent, #000 46%);
+}
+
+#nutritionOverview .nutrition-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #e7f5e1 0%, #e7f5e1 43%, #e7f5e188 64%, transparent 85%);
+}
+
+#nutritionOverview h2 {
+  font-size: clamp(17px, 5.6vw, 23px);
+  line-height: 1.05;
+  margin: 0 0 4px;
+  color: var(--nutrition-ink);
+}
+
+#nutritionOverview .nutrition-hero p {
+  font-size: clamp(10px, 2.9vw, 13px);
+  margin: 0;
+  color: var(--nutrition-muted);
+}
+
+#nutritionOverview .nutrition-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 2px;
+  font-size: 12px;
+  color: var(--nutrition-muted);
+}
+
+#nutritionOverview .nutrition-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d5a03a;
+  flex: none;
+}
+
+#nutritionOverview .nutrition-status button {
+  margin-left: auto;
+  min-height: 44px;
+  min-width: 44px;
+  display: grid;
+  place-items: center;
+  background: #edf4e8;
+  color: #277c40;
+  border-radius: 9px;
+}
+
+#nutritionOverview .nutrition-panel {
+  background: #fff;
+  border: 1px solid #dfe9dd;
+  border-radius: 13px;
+  padding: 5px 6px 6px;
+  margin-bottom: 6px;
+  box-shadow: 0 2px 5px #173b2510;
+}
+
+#nutritionOverview .nutrition-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 5px;
+  font-size: clamp(12px, 3.75vw, 16px);
+  color: var(--nutrition-ink);
+  line-height: 1.2;
+}
+
+#nutritionOverview .nutrition-number {
+  background: #e3f3df;
+  color: #277c40;
+  font-size: 10px;
+  border-radius: 6px;
+  padding: 2px 5px;
+}
+
+#nutritionOverview .nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+#nutritionOverview :is(.nutrition-tile, .nutrition-choice) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 0;
+  border: 0;
+  padding: 4px 5px;
+  border-radius: 9px;
+  text-align: left;
+  color: var(--nutrition-ink);
+  box-shadow: 0 1px 3px #173b2510;
+}
+
+#nutritionOverview .nutrition-blue {
+  --nutrition-accent: #208bb6;
+
+  background: linear-gradient(130deg, #e9f8ff, #cdeefa);
+}
+
+#nutritionOverview .nutrition-aqua {
+  --nutrition-accent: #168e87;
+
+  background: linear-gradient(130deg, #e7faf4, #ccf0e9);
+}
+
+#nutritionOverview .nutrition-green {
+  --nutrition-accent: #278d46;
+
+  background: linear-gradient(130deg, #eaf7e4, #d7edcc);
+}
+
+#nutritionOverview .nutrition-gold {
+  --nutrition-accent: #d79222;
+
+  background: linear-gradient(130deg, #fff7e4, #ffebbf);
+}
+
+#nutritionOverview .nutrition-purple {
+  --nutrition-accent: #8b5ac3;
+
+  background: linear-gradient(130deg, #f5edff, #e5d7f8);
+}
+
+#nutritionOverview .nutrition-icon {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  color: #fff;
+  border-radius: 8px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--nutrition-accent) 65%, white), var(--nutrition-accent));
+}
+
+#nutritionOverview .nutrition-hero .nutrition-icon {
+  width: 39px;
+  height: 39px;
+  --nutrition-accent: #278d46;
+}
+
+#nutritionOverview .nutrition-icon .dash-icon {
+  width: 21px;
+  height: 21px;
+  color: inherit;
+}
+
+#nutritionOverview .nutrition-label {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+#nutritionOverview .nutrition-label strong {
+  font-size: clamp(10px, 3.15vw, 13px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+#nutritionOverview .nutrition-label small {
+  font-size: clamp(9px, 2.7vw, 11px);
+  color: var(--nutrition-muted);
+  overflow-wrap: anywhere;
+}
+
+#nutritionOverview .nutrition-label select {
+  min-width: 0;
+  width: 100%;
+  min-height: 28px;
+  padding: 0;
+  color: var(--nutrition-ink);
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+}
+
+#nutritionOverview .nutrition-chevron {
+  margin-left: auto;
+  color: var(--nutrition-muted);
+}
+
+#nutritionOverview .nutrition-unit {
+  font-size: 10px;
+  font-weight: 400;
+}
+
+#nutritionOverview .nutrition-edit {
+  margin-left: auto;
+  color: #228242;
+  background: transparent;
+  min-height: 32px;
+  border: 0;
+  font-weight: 700;
+}
+
+#nutritionOverview .nutrition-targets {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#nutritionOverview .nutrition-target {
+  display: grid;
+  text-align: center;
+  border-radius: 7px;
+  overflow: hidden;
+  min-width: 0;
+  box-shadow: 0 1px 3px #1b3e2220;
+}
+
+#nutritionOverview .nutrition-target-0 { --nutrient-color: #239bcb; }
+
+#nutritionOverview .nutrition-target-1 { --nutrient-color: #64a83a; }
+
+#nutritionOverview .nutrition-target-2 { --nutrient-color: #eaa02a; }
+
+#nutritionOverview .nutrition-target-3 { --nutrient-color: #9061c7; }
+
+#nutritionOverview .nutrition-target-4 { --nutrient-color: #318eac; }
+
+#nutritionOverview .nutrition-target-5 { --nutrient-color: #cf5388; }
+
+#nutritionOverview .nutrition-target b {
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 1px;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--nutrient-color) 70%, white), var(--nutrient-color));
+}
+
+#nutritionOverview .nutrition-target strong {
+  min-height: 17px;
+  font-size: 12px;
+  color: #253b2c;
+  padding: 2px;
+  overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--nutrient-color) 8%, white);
+}
+
+#nutritionOverview .nutrition-dock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 3px 0 5px;
+}
+
+#nutritionOverview .nutrition-dock button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--nutrition-accent);
+}
+
+#nutritionOverview .nutrition-calculate {
+  background: linear-gradient(120deg, #50b84e, #258944);
+  color: #fff;
+}
+
+#nutritionOverview button:focus-visible {
+  outline: 2px solid #278d46;
+  outline-offset: 2px;
+}
+
+html[dir="rtl"] #nutritionOverview .nutrition-text {
+  direction: rtl;
+  text-align: right;
+}
+
+.nutrition-dialog {
+  width: min(94vw, 52rem);
+  max-height: 86dvh;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 14px;
+}
+
+.nutrition-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+#nutritionDetailBody {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+#nutritionDetailBody .nutrition-printable {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 700px) {
+  #nutritionOverview {
+    padding: 12px 22px;
+  }
+
+  #nutritionOverview .nutrition-hero {
+    min-height: 82px;
+  }
+
+  #nutritionOverview .nutrition-panel {
+    padding: 10px;
+  }
+
+  #nutritionOverview :is(.nutrition-tile, .nutrition-choice) {
+    min-height: 58px;
+  }
+}

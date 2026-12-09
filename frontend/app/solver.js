@@ -1030,6 +1030,8 @@ return {
   buildSolutionChemistry: chemistry.options,
   deactivate,
   get allowedFertilizers() { return [...solverAllowedFertilizers]; },
+  get fertilizerCount() { return fertilizerOptions.length; },
+  buildPrintableReport: buildSolverClipboardText,
   get fixedGrams() { return { ...solverFixedGrams }; },
   get phAdjusterNames() { return [...solverAdjusters]; },
   get lastResult() { return lastSolveResult; },

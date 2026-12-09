@@ -7,6 +7,7 @@ const VIEW_CONFIG = {
   stocks: { mode: "calculator", anchor: "stocks" },
   water: { mode: "water", anchor: "water" },
   solver: { mode: "solver", anchor: "profile" },
+  nutrition: { mode: "nutrition", anchor: "nutrition" },
   editor: { mode: "editor", anchor: "editor" },
   tissue: { mode: "tissue", anchor: "tissue" },
   "water-lab": { mode: "water-lab", anchor: "water-lab" },
@@ -23,6 +24,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const shell = home.closest(".app-shell");
   const calculatorMode = qs("#calculatorMode");
   const solverMode = qs("#solverMode");
+  const nutritionOverview = qs("#nutritionOverview");
   const editorMode = qs("#fertilizerEditorMode");
   const waterSection = qs("#waterSection");
   const profileSection = qs("#profileSection");
@@ -184,6 +186,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     mapPage.classList.toggle("is-hidden", mode !== "map");
     calculatorMode.classList.toggle("is-hidden", mode !== "calculator");
     solverMode.classList.toggle("is-hidden", mode !== "solver");
+    nutritionOverview.classList.toggle("is-hidden", mode !== "nutrition");
     editorMode.classList.toggle("is-hidden", mode !== "editor");
     waterSection.classList.toggle("is-hidden", mode !== "water");
     profileSection.classList.toggle("is-hidden", mode !== "calculator" && mode !== "solver");

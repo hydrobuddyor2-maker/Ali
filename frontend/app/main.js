@@ -23,6 +23,7 @@ import { createSettingsController } from "./settings.js";
 import { mountDashboard } from "./dashboard.js";
 import { createShellController } from "./shell.js";
 import { createSolverController } from "./solver.js";
+import { mountNutritionOverview } from "./nutrition_overview.js";
 import { createStocksController } from "./stocks.js";
 import { renderAcidSolverReview } from "./acid_report_view.js";
 import { replaceAcidAdjusters } from "./stock_acid_view.js";
@@ -47,6 +48,7 @@ let profiles;
 let settings;
 let shell;
 let dashboard;
+let nutritionOverview;
 let solver;
 let stocks;
 let water;
@@ -103,7 +105,7 @@ solver = createSolverController({
   onApplyResult: (options) => calculator.applySolverResult(options),
   onFixedAmountsChange: () => profiles?.refreshSetupWarning(),
   onSolved: () => history?.refresh(),
-  isActive: () => shell?.isActive("solver") || false,
+  isActive: () => Boolean(shell?.isActive("solver") || shell?.isActive("nutrition")),
 });
 
 calculator = createCalculatorController({
@@ -434,10 +436,12 @@ shell = createShellController({
   onViewChange(nextView, previousView) {
     dashboard?.onView(nextView, previousView);
     if (previousView === "editor") editor.deactivate();
-    if (previousView === "solver") solver.deactivate();
-    profiles.setMode(nextView === "solver" ? "solver" : "calculator");
+    const nextNutrition = nextView === "solver" || nextView === "nutrition";
+    if ((previousView === "solver" || previousView === "nutrition") && !nextNutrition) solver.deactivate();
+    profiles.setMode(nextNutrition ? "solver" : "calculator");
     if (nextView === "editor") editor.activate();
-    if (nextView === "solver") solver.activate();
+    if (nextNutrition) solver.activate();
+    if (nextView === "nutrition") nutritionOverview?.refresh();
     if (nextView === "fertilizers") calculator.refreshLocalized();
     if (nextView === "tissue") plantTissue?.activate();
     if (nextView === "water-lab") waterLab?.activate();
@@ -458,11 +462,12 @@ function refreshLocalizedUi() {
   water.refreshLocalized();
   waterLab?.refreshLocalized();
   if (shell.isActive("editor")) editor.refreshLocalized();
-  else if (shell.isActive("solver")) solver.refreshLocalized();
+  else if (shell.isActive("solver") || shell.isActive("nutrition")) solver.refreshLocalized();
   else if (shell.isActive("fertilizers")) calculator.refreshLocalized();
   history.refreshLocalized();
   stocks.refreshLocalized();
   renderAcidReview();
+  nutritionOverview?.refresh();
 }
 
 settings = createSettingsController({
@@ -596,6 +601,7 @@ async function init() {
   profiles.setFavorites(preferences);
   profiles.setProfiles({ recipeProfiles: resources.recipes, solutions: resources.solutions });
   profiles.mount();
+  nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications });
   const landAssessment = mountLandAssessment({ i18n });
   dashboard = mountDashboard({ i18n, shell, landAssessment });
   shell.mount({ version: resources.appVersion });
