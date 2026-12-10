@@ -526,16 +526,60 @@
 }
 
 /* Approved overview: preserve live scientific controls and existing panel routes. */
-#waterLab .wl-current-sample {position:static;clip:auto;clip-path:none;width:auto;height:auto;overflow:visible;white-space:normal;margin:0;padding:6px 0;color:#176b91}
-@media screen and (max-width:899px) {
-#waterLab .wl-hero {background-color:#dff5ff;border-radius:14px}
-#waterLab .water-lab-tabs button[aria-current="page"] {background:linear-gradient(#25b9ee,#0794d0);color:white}
-#waterLabOverview .wl-toolbar {order:-2;display:flex;justify-content:flex-end}
-#waterLabOverview .wl-toolbar button {width:auto;min-height:44px}
-#waterLabStats {order:-1}
-#waterLabSummary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#waterLabSummary :is(.wl-quality,.wl-classification,.wl-ions,.wl-stiff) {grid-column:auto;grid-row:auto;min-width:0}
-#waterLabSummary :is(.wl-dial-ec,.wl-dial-ph,.wl-dial-sar,.wl-dial-alk) {display:none}
-#waterLabSummary .wl-metrics {grid-column:1/-1;grid-row:auto}
-#waterLab .wl-overview-actions {order:3}
+#waterLab .wl-current-sample {
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  white-space: normal;
+  margin: 0;
+  padding: 6px 0;
+  color: #176b91;
+}
+
+@media screen and (width <= 899px) {
+  #waterLab .wl-hero {
+    background-color: #dff5ff;
+    border-radius: 14px;
+  }
+
+  #waterLab .water-lab-tabs button[aria-current="page"] {
+    background: linear-gradient(#25b9ee, #0794d0);
+    color: white;
+  }
+
+  #waterLabOverview .wl-toolbar {
+    order: -2;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #waterLabOverview .wl-toolbar button {
+    width: auto;
+    min-height: 44px;
+  }
+
+  #waterLabStats { order: -1; }
+
+  #waterLabSummary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #waterLabSummary :is(.wl-quality, .wl-classification, .wl-ions, .wl-stiff) {
+    grid-column: auto;
+    grid-row: auto;
+    min-width: 0;
+  }
+
+  #waterLabSummary :is(.wl-dial-ec, .wl-dial-ph, .wl-dial-sar, .wl-dial-alk) { display: none; }
+
+  #waterLabSummary .wl-metrics {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+
+  #waterLab .wl-overview-actions { order: 3; }
 }
