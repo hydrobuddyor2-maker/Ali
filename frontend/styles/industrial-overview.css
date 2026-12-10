@@ -4,6 +4,7 @@
   --ink: #15292e;
   --muted: #607077;
   --line: #e0e9ed;
+
   color: var(--ink);
   font-size: 13px;
   min-width: 0;
@@ -213,18 +214,21 @@
   padding: 6px;
   text-align: center;
   background: linear-gradient(155deg, #fff, #effbed);
+
   --accent: #24be17;
   --soft: #9ee693;
 }
 
 #industrialOverview .metric.ph {
   background: linear-gradient(155deg, #fff, #eaf7fd);
+
   --accent: #02aee3;
   --soft: #9bdcf5;
 }
 
 #industrialOverview .metric.flow {
   background: linear-gradient(155deg, #fff, #fff3df);
+
   --accent: #f6a500;
   --soft: #ffdf8c;
 }
@@ -411,6 +415,7 @@
 
 #industrialOverview .tank {
   --tank: #0fccf9;
+
   padding: 6px 5px;
   text-align: start;
   background: linear-gradient(155deg, #fff, #f5fcff);
@@ -418,16 +423,19 @@
 
 #industrialOverview .tank:nth-child(2) {
   --tank: #64df26;
+
   background: linear-gradient(155deg, #fff, #f4fcef);
 }
 
 #industrialOverview .tank:nth-child(3) {
   --tank: #ed9901;
+
   background: linear-gradient(155deg, #fff, #fff8e8);
 }
 
 #industrialOverview .tank:nth-child(4) {
   --tank: #f764b1;
+
   background: linear-gradient(155deg, #fff, #fff2f9);
 }
 
