@@ -145,6 +145,8 @@
   }
 
   #soilTestDialog .sl-tabs button {
+    background:transparent;
+    color:#213126;
     min-height:44px;
     padding:2px;
     font-size:clamp(10px,3vw,13px);
@@ -183,6 +185,7 @@
   }
 
   #soilTestDialog .sl-status button,#soilTestDialog .sl-head button {
+    background:transparent;
     color:#377a49;
     font-weight:700;
     min-height:44px;

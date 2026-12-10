@@ -19,13 +19,16 @@ def member(role=Role.OWNER, subject="alice", workspace="farm-a"):
     return WorkspaceMembership(workspace, subject, role)
 
 
-@pytest.mark.parametrize("role,action,allowed", [
-    (Role.OWNER, Action.MANAGE_MEMBERS, True),
-    (Role.EDITOR, Action.WRITE, True),
-    (Role.EDITOR, Action.MANAGE_MEMBERS, False),
-    (Role.VIEWER, Action.READ, True),
-    (Role.VIEWER, Action.WRITE, False),
-])
+@pytest.mark.parametrize(
+    "role,action,allowed",
+    [
+        (Role.OWNER, Action.MANAGE_MEMBERS, True),
+        (Role.EDITOR, Action.WRITE, True),
+        (Role.EDITOR, Action.MANAGE_MEMBERS, False),
+        (Role.VIEWER, Action.READ, True),
+        (Role.VIEWER, Action.WRITE, False),
+    ],
+)
 def test_role_policy(role, action, allowed):
     if allowed:
         require_access(Principal("alice"), "farm-a", member(role), action)
@@ -76,14 +79,22 @@ def test_sync_revision_and_patch_preserve_other_preferences():
 def test_unsafe_or_invalid_sync_patch_rejected(changes):
     with pytest.raises(ValueError):
         prepare_preference_write(
-            Principal("alice"), member(), PreferenceRevision("farm-a", 0, {}), 0,
-            changes, {"ui_scale": {100}, "theme": {"soil"}},
+            Principal("alice"),
+            member(),
+            PreferenceRevision("farm-a", 0, {}),
+            0,
+            changes,
+            {"ui_scale": {100}, "theme": {"soil"}},
         )
 
 
 def test_viewer_cannot_write_even_valid_patch():
     with pytest.raises(AccessDenied):
         prepare_preference_write(
-            Principal("alice"), member(Role.VIEWER), PreferenceRevision("farm-a", 0, {}), 0,
-            {"locale": "fa"}, {"locale": {"fa"}},
+            Principal("alice"),
+            member(Role.VIEWER),
+            PreferenceRevision("farm-a", 0, {}),
+            0,
+            {"locale": "fa"},
+            {"locale": {"fa"}},
         )

@@ -52,9 +52,7 @@ class PreferenceRevision:
     values: Mapping[str, str | int]
 
 
-SYNC_FIELDS = frozenset(
-    {"theme", "locale", "ui_scale", "volume_unit", "solid_dose_unit", "liquid_dose_unit"}
-)
+SYNC_FIELDS = frozenset({"theme", "locale", "ui_scale", "volume_unit", "solid_dose_unit", "liquid_dose_unit"})
 ROLE_ACTIONS = {
     Role.OWNER: frozenset({Action.READ, Action.WRITE, Action.MANAGE_MEMBERS}),
     Role.EDITOR: frozenset({Action.READ, Action.WRITE}),
@@ -108,9 +106,11 @@ def read_preferences(
 ) -> PreferenceRevision:
     require_access(principal, current.workspace_id, membership, Action.READ)
     # Do not leak new or unrelated fields if a storage migration introduces them.
-    return PreferenceRevision(current.workspace_id, current.revision, {
-        key: value for key, value in current.values.items() if key in SYNC_FIELDS
-    })
+    return PreferenceRevision(
+        current.workspace_id,
+        current.revision,
+        {key: value for key, value in current.values.items() if key in SYNC_FIELDS},
+    )
 
 
 def prepare_preference_write(
