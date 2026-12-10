@@ -32,6 +32,13 @@ async function assertApprovedHomeActions(page) {
   await page.locator("#dashboardMenu form[method='dialog'] button").click();
   await page.locator("#dashboardMenu").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  const navigationTimes = {};
+  async function openModule(route, destination) {
+    const started = Date.now();
+    await modules.locator(`.dash-module-card[data-dashboard-route="${route}"]`).click();
+    await page.locator(destination).waitFor();
+    navigationTimes[route] = Date.now() - started;
+  }
   for (const [route, destination] of [
     ["map", "#mobileAtlas"],
     ["soil", "#soilTestDialog"],
@@ -40,12 +47,11 @@ async function assertApprovedHomeActions(page) {
     ["stocks", "#stockSolutionPanel"],
     ["settings", "#mobileSettings #languageSelect"],
   ]) {
-    await modules.locator(`.dash-module-card[data-dashboard-route="${route}"]`).click();
-    await page.locator(destination).waitFor();
+    await openModule(route, destination);
     await modulesTab.click();
     await modules.waitFor();
   }
-  await modules.locator(".dash-module-card[data-dashboard-route='climate']").click();
+  await openModule("climate", "#climateV4");
   const climate = page.locator("#climateV4");
   await climate.waitFor();
   assert.equal(await climate.locator(".cl-tabs button").count(), 4);
@@ -76,7 +82,9 @@ async function assertApprovedHomeActions(page) {
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
   assert.match(await climate.locator('[data-cl-value="target"]').innerText(), /22–30/);
   await modulesTab.click();
-  await modules.locator(".dash-module-card[data-dashboard-route='solver']").click();
+  await openModule("solver", "#nutritionOverview");
+  assert.equal(Object.keys(navigationTimes).length, 8);
+  console.log("MODULE_NAVIGATION_CLICK_TO_VISIBLE_MS", JSON.stringify(navigationTimes));
   const nutrition = page.locator("#nutritionOverview");
   await nutrition.waitFor();
   assert.equal(await nutrition.locator(".nutrition-target").count(), 12);

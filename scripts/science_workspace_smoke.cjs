@@ -438,21 +438,31 @@ if (require.main === module) (async () => {
       if (width < 760) {
         const tabs = page.locator("#soilTestDialog .sl-tabs button");
         assert.equal(await tabs.count(), 5);
-        await tabs.filter({ hasText: "Overview" }).click();
-        const colors = await tabs.evaluateAll(items => items.map(button => ({ active: button.hasAttribute("aria-current"), background: getComputedStyle(button).backgroundColor, image: getComputedStyle(button).backgroundImage })));
+        await page.locator("#soilTestDialog .sl-tabs [data-sl-go=overview]").click();
+        const colors = await tabs.evaluateAll(items => items.map(button => ({ active: button.hasAttribute("aria-current"), background: globalThis.getComputedStyle(button).backgroundColor, image: globalThis.getComputedStyle(button).backgroundImage })));
         assert.equal(colors.filter(item => item.active).length, 1);
         assert.match(colors[0].image, /gradient/);
         for (const item of colors.slice(1)) {
           assert.equal(item.background, "rgba(0, 0, 0, 0)");
           assert.equal(item.image, "none");
         }
-        assert.equal(await page.locator("#soilTestDialog .sl-status button").evaluate(button => getComputedStyle(button).backgroundColor), "rgba(0, 0, 0, 0)");
+        assert.equal(await page.locator("#soilTestDialog .sl-status button").evaluate(button => globalThis.getComputedStyle(button).backgroundColor), "rgba(0, 0, 0, 0)");
         for (const key of ["texture", "fertility", "history", "analysis", "overview"]) {
           const tab = page.locator(`#soilTestDialog .sl-tabs [data-sl-go="${key}"]`);
           await tab.click();
           assert.equal(await tab.getAttribute("aria-current"), "page");
           assert.equal(await page.locator("#soilTestDialog").getAttribute("data-sl-page"), key);
         }
+        await page.locator("#soilTestDialog .sl-status button").click();
+        await page.locator("#soilReference").waitFor();
+        await page.locator("#soilTestDialog .sl-tabs [data-sl-go=overview]").click();
+        await page.locator("#soilTestDialog .sl-actions [data-sl-go=compare]").click();
+        await page.locator("#soilSavedSample").waitFor();
+        await page.locator("#soilCompareWith").waitFor();
+        await page.locator("#soilTestDialog .sl-tabs [data-sl-go=overview]").click();
+        await page.locator("#soilTestDialog .sl-actions [data-sl-go=report]").click();
+        await page.locator("#soilReportDownload").waitFor();
+        await page.locator("#soilTestDialog .sl-tabs [data-sl-go=overview]").click();
       }
       await page.locator("#openPlantTissue").click();
       assert.equal(await page.locator("#plantTissueDialog").isVisible(), true);
