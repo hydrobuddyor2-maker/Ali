@@ -525,7 +525,10 @@
   #waterLabOverviewEvidence, #waterLabOverviewIndices, #waterLabOverviewCharts { grid-column: 1/-1; }
 }
 
-/* Approved overview: preserve live scientific controls and existing panel routes. */
+/* The laboratory shares its controls and data across viewports. */
+#waterLab .wl-overview-top { display: contents; }
+#waterLab .wl-hero-art, #waterLab #waterLabSettingsOpen > svg { display: none; }
+
 #waterLab .wl-current-sample {
   position: static;
   clip-path: none;
@@ -535,37 +538,141 @@
   white-space: normal;
   margin: 0;
   padding: 6px 0;
-  color: #176b91;
+  color: #536f70;
+}
+
+#waterLab .wl-stiff-plot { position: relative; }
+
+#waterLab .wl-stiff-empty {
+  position: absolute;
+  inset: 45% auto auto 50%;
+  translate: -50% -50%;
+  width: max-content;
+  max-width: 90%;
+  padding: 4px 8px;
+  border: 1px solid #dce8e7;
+  border-radius: 20px;
+  background: #fffffff0;
+  color: #52666a;
+  font-size: clamp(8px, 2.45cqw, 12px);
+  text-align: center;
+  pointer-events: none;
+}
+
+#waterLab .wl-stiff-balance {
+  margin: 3px 0 0;
+  color: #536f70;
+  font-size: clamp(9px, 2.4cqw, 13px);
+  text-align: center;
 }
 
 @media screen and (width <= 899px) {
-  #waterLab .wl-hero {
-    background-color: #dff5ff;
-    border-radius: 14px;
+  #waterLab {
+    --wl-shadow: 0 1px 3px #233f4d14;
+
+    padding-block-start: 4px;
+    background: #fffefa;
   }
 
+  #waterLab[data-active-water-tab="overview"] .wl-workspace > nav.actions { display: none; }
+
+  #waterLab .wl-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 66px;
+    margin: 0 0 6px;
+    padding: 8px;
+    border-radius: 14px;
+    background: linear-gradient(105deg, #edfafc, #ccebed 58%, #9ac380);
+  }
+
+  #waterLab .wl-hero-copy { z-index: 1; }
+
+  #waterLab .wl-hero-art {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: block;
+    width: 43%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  #waterLab .water-lab-tabs {
+    margin-bottom: 0;
+    border: 1px solid #e1ebe5;
+    box-shadow: none;
+  }
+
+  #waterLab .water-lab-tabs button { min-height: 38px; }
+
   #waterLab .water-lab-tabs button[aria-current="page"] {
-    background: linear-gradient(#25b9ee, #0794d0);
+    background: linear-gradient(118deg, #11b8d2, #0084a8);
     color: white;
   }
 
-  #waterLabOverview .wl-toolbar {
-    order: -2;
+  #waterLabOverview { gap: 6px; }
+
+  #waterLab .wl-overview-top {
+    order: -1;
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 36px;
   }
 
-  #waterLabOverview .wl-toolbar button {
-    width: auto;
+  #waterLabOverview .wl-toolbar {
+    margin: 0;
+    flex: none;
+  }
+
+  #waterLab #waterLabSettingsOpen {
+    display: grid;
+    place-items: center;
     min-height: 44px;
+    width: 44px;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: #277e8d;
   }
 
-  #waterLabStats { order: -1; }
+  #waterLab #waterLabSettingsOpen > svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.65;
+  }
+
+  #waterLabSettingsOpenLabel { display: none; }
+
+  #waterLab .wl-current-sample {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: clamp(10px, 2.9cqw, 14px);
+  }
+
+  #waterLab .wl-current-sample::before {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #189aae;
+  }
+
+  #waterLabStats .wl-metric, #waterLabSummary .wl-metric { min-height: 52px; }
 
   #waterLabSummary {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 7px;
   }
 
   #waterLabSummary :is(.wl-quality, .wl-classification, .wl-ions, .wl-stiff) {
@@ -574,6 +681,25 @@
     min-width: 0;
   }
 
+  #waterLab .wl-quality .wl-gauge { max-width: 137px; }
+
+  #waterLab .wl-hazard {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  #waterLab .wl-hazard .wl-pill {
+    grid-column: 3;
+    justify-self: end;
+    min-width: 0;
+  }
+
+  #waterLab .wl-ion-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  #waterLab .wl-ion, #waterLab .wl-ion:nth-last-child(-n+2) { grid-column: auto; }
+  #waterLab .wl-ion :is(span, strong) { padding-block: 2px; }
   #waterLabSummary :is(.wl-dial-ec, .wl-dial-ph, .wl-dial-sar, .wl-dial-alk) { display: none; }
 
   #waterLabSummary .wl-metrics {
@@ -581,5 +707,24 @@
     grid-row: auto;
   }
 
-  #waterLab .wl-overview-actions { order: 3; }
+  #waterLab .wl-overview-actions { order: 2; }
+
+  #waterLab .wl-overview-actions button {
+    min-height: 44px;
+    box-shadow: none;
+  }
+
+  #waterLab #waterLabNew {
+    background: linear-gradient(105deg, #61ad45, #078e42);
+    border-color: transparent;
+  }
+
+  #waterLab #waterLabCompareOpen {
+    background: #c9eaf1;
+    color: #225d69;
+  }
+
+  #waterLab #waterLabViewReport { background: #ece3f7; }
+
+  #waterLabSampleCard { order: 3; }
 }

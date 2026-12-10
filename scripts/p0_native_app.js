@@ -146,6 +146,29 @@ async function exerciseMobileNavigation() {
   const cards = Array.from(q("#mobileModules").querySelectorAll(".dash-module-card"));
   check(cards.length === 8 && cards.every(card => card.getBoundingClientRect().height > 0), "Mobile module grid");
   check(cards.every(card => card.dataset.dashboardRoute && !card.querySelector("img")), "Module routes must not depend on decorative imagery");
+  function openModule(route) {
+    cards.find(card => card.dataset.dashboardRoute === route).click();
+  }
+  openModule("water-lab");
+  const water = q("#waterLab");
+  check(water.getClientRects().length > 0 && !water.querySelector("img, svg image"), "Native Water Laboratory vector workspace");
+  if (platform === "android" && window.matchMedia("(orientation: portrait)").matches) {
+    const header = q("#mobileSharedHeader").getBoundingClientRect();
+    const footer = q("#mobileAppNavigation").getBoundingClientRect();
+    check(header.top >= 27 && window.innerHeight - footer.bottom >= 47, "Native Android system bars overlap the shared controls");
+    check(getComputedStyle(document.body).backgroundColor === getComputedStyle(q("#mobileAppNavigation")).backgroundColor,
+      "Native Android safe area does not match the navigation surface");
+  }
+  q("#waterLabSettingsOpen").click();
+  check(q('#waterLab [data-water-panel="settings"]').getClientRects().length > 0, "Native Water Laboratory settings route");
+  open("modules");
+  openModule("stocks");
+  await until(() => q("#stockSolutionPanel").getClientRects().length > 0, "Native Industrial Automation workspace");
+  check(q("#stockDeliveryMode").getClientRects().length > 0 && q("#updateStocks").getClientRects().length > 0,
+    "Native Industrial Automation controls");
+  open("modules");
+  openModule("settings");
+  check(q("#mobileSettings #languageSelect").getClientRects().length > 0, "Native Settings module route");
   open("map");
   const atlas = q("#atlasMapImage");
   const picker = q("#atlasRecords");

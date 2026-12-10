@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="styles/tissue-mobile.css" />
     <link rel="stylesheet" href="styles/soil-mobile.css" />
     <link rel="stylesheet" href="styles/atlas-mobile.css" />
-    <link rel="stylesheet" href="styles/mobile-shell.css?v=4" />
+    <link rel="stylesheet" href="styles/mobile-shell.css?v=5" />
     <link rel="stylesheet" href="styles/home-approved.css?v=1" />
   </head>
   <body class="compact app-body">
@@ -1435,7 +1435,28 @@
             <button type="button" class="dash-icon-button" data-dashboard-route="profile" data-i18n-aria-label="home.profile"><svg class="dash-icon" aria-hidden="true"><use href="#home-profile"></use></svg></button>
           </div>
         </header>
-        <div class="wl-hero"><span class="wl-hero-icon"><svg class="dash-icon" aria-hidden="true"><use href="#home-drop"/></svg></span><div><h2 id="waterLabTitle" data-i18n="waterLab.title">Water Laboratory</h2><p id="waterLabSubtitle">Water Quality Analysis for Irrigation &amp; Nutrition</p></div></div>
+        <div class="wl-hero">
+          <span class="wl-hero-icon"><svg class="dash-icon" aria-hidden="true"><use href="#home-drop"/></svg></span>
+          <div class="wl-hero-copy"><h2 id="waterLabTitle" data-i18n="waterLab.title">Water Laboratory</h2><p id="waterLabSubtitle">Water quality · Irrigation &amp; nutrition</p></div>
+          <svg class="wl-hero-art" viewBox="0 0 170 78" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="wlPipeShade" x2="0" y2="1">
+                <stop offset="0" stop-color="#779ca3"/>
+                <stop offset="1" stop-color="#345c61"/>
+              </linearGradient>
+              <linearGradient id="wlLeafShade" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#bfdf8a"/>
+                <stop offset="1" stop-color="#74ae65"/>
+              </linearGradient>
+            </defs>
+            <path d="M56 78c-9-9-14-23-14-38 22 1 43 10 54 28 11-19 31-31 60-33-2 17-11 32-26 43Z" fill="url(#wlLeafShade)"/>
+            <path d="M46 44l40 34M63 59l-15-1m27 10-1-12m60-13-24 35" fill="none" stroke="#e1efc9" stroke-width="1"/>
+            <path d="m0 37 124-32L127 16 0 48Z" fill="url(#wlPipeShade)"/>
+            <path d="M117 5h33v11h-7v11h-15V16h-11Z" fill="#254c55"/>
+            <path d="M128 25h15v4h-15Z" fill="#df7853"/>
+            <path d="M135.5 31c-2.6 6.2-7.3 8.8-7.3 14.2a7.3 7.3 0 0 0 14.6 0c0-5.4-4.7-8-7.3-14.2Z" fill="#55afd1" stroke="#d9faff" stroke-width="1.25"/>
+          </svg>
+        </div>
       </div>
       <nav class="water-lab-tabs" aria-labelledby="waterLabTitle">
         <button type="button" data-water-tab="overview">Overview</button>
@@ -1456,8 +1477,15 @@
         <button type="button" data-water-route="settings">Settings</button>
       </div>
       <div id="waterLabOverview" data-water-panel="overview">
-        <p id="waterLabCurrentSample" class="wl-current-sample"></p>
-        <div class="wl-toolbar"><button type="button" id="waterLabSettingsOpen">Laboratory settings</button></div>
+        <div class="wl-overview-top">
+          <p id="waterLabCurrentSample" class="wl-current-sample"></p>
+          <div class="wl-toolbar">
+            <button type="button" id="waterLabSettingsOpen" aria-label="Laboratory settings">
+              <svg class="wl-icon" aria-hidden="true"><use href="#home-gear"/></svg>
+              <span id="waterLabSettingsOpenLabel">Laboratory settings</span>
+            </button>
+          </div>
+        </div>
         <div id="waterLabStats" class="water-lab-grid"></div>
         <div id="waterLabSummary" class="water-lab-grid"></div>
         <div class="wl-overview-side">

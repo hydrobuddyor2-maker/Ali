@@ -184,6 +184,14 @@ html[data-ui-layout="mobile"] {
   --shell-safe-bottom: max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px));
 }
 
+@media screen and (orientation: portrait) {
+  /* Some Android WebViews publish zero while the three-button bar overlays the page. */
+  html[data-ui-layout="mobile"][data-ui-platform="android"] {
+    --shell-safe-top: max(28px, var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+    --shell-safe-bottom: max(48px, var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (orientation: landscape) and (height <= 500px) {
   html[data-ui-layout="mobile"] {
     --shell-safe-top: max(12px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), env(safe-area-inset-top, 0px));

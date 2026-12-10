@@ -120,7 +120,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
   }
   function renderQuality(summary,a) {
     const w=overviewCard(summary,t("caption.qualityTitle"),"quality",t("caption.qualityNote"));
-    w.append(gauge(a?.iwqi));const quality=node("small",a?.iwqi.status==="exact"?tr(a.iwqi.class_lower):a?.iwqi.status==="bounded"?tr(a.iwqi.class_lower)+" / "+tr(a.iwqi.class_upper):a?iwqiText(a.iwqi):tr("noSample"));quality.className="wl-quality-pill";quality.dataset.rated=a?.iwqi.status==="exact"?a.iwqi.class_lower:"unknown";w.append(quality);
+    w.append(gauge(a?.iwqi));const quality=node("small",a?.iwqi.status==="exact"?tr(a.iwqi.class_lower):a?.iwqi.status==="bounded"?tr(a.iwqi.class_lower)+" / "+tr(a.iwqi.class_upper):a?iwqiText(a.iwqi):t("caption.awaitingSample"));quality.className="wl-quality-pill";quality.dataset.rated=a?.iwqi.status==="exact"?a.iwqi.class_lower:"unknown";w.append(quality);
   }
   function renderClassification(summary,a) {
     const c=overviewCard(summary,t("caption.classificationTitle"),"classification",t("caption.usslNote"));
@@ -131,14 +131,20 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     const ionCard=overviewCard(summary,t("caption.mainIons"),"ions");const tiles=node("div");tiles.className="wl-ion-tiles";
     for(const [key,label,color] of [["Ca","Ca²⁺","violet"],["Mg","Mg²⁺","cyan"],["Na","Na⁺","pink"],["K","K⁺","orange"],["HCO3","HCO₃⁻","lime"],["Cl","Cl⁻","teal"],["SO4","SO₄²⁻","blue"],["NO3","NO₃⁻","indigo"],["CO3","CO₃²⁻","teal"]]){const tile=node("div");tile.className="wl-ion wl-"+color;tile.append(node("span",label),node("strong",compact(a?.ions_meq_L?.[key])));tiles.append(tile);}ionCard.append(tiles);
     const stiff=overviewCard(summary,t("caption.stiffTitle"),"stiff",t("caption.missingIonNote"));
-    stiff.append(stiffChart(a?.major_ion_groups, v=>compact(v,1),true));
+    const groups=a?.major_ion_groups;
+    const plot=node("div");plot.className="wl-stiff-plot";
+    plot.append(stiffChart(groups, v=>compact(v,0),true));
+    if(!groups){const missing=node("span",t("caption.noMeasuredData"));missing.className="wl-stiff-empty";plot.append(missing);}
+    const balance=node("p",t("caption.chargeBalance")+" · "+(Number.isFinite(groups?.major_ion_balance_percent)?compact(groups.major_ion_balance_percent,1)+"%":"—"));
+    balance.className="wl-stiff-balance";
+    stiff.append(plot,balance);
   }
   function renderMetrics(summary,a) {
     const metrics=node("div");metrics.className="wl-metrics";summary.append(metrics);
     const measured=key=>report?.measurements.find(r=>r.key===key)?.value;
     const status=key=>{const item=report?.results.find(r=>r.key===key);return item?statusLabel(item.status):"—";};
     const alk=a?.alkalinity_meq_L;
-    metric(metrics,"EC",compact(measured("ECw")),"dS/m","amber","home-climate",status("ECw"));
+    metric(metrics,"EC",compact(measured("ECw")),"dS/m","blue","home-climate",status("ECw"));
     metric(metrics,"pH",compact(measured("pH")),"","purple","home-flask",status("pH"));
     metric(metrics,"SAR",compact(a?.sar),"","green","home-layers",a?.ussl.sodium_class||"—");
     metric(metrics,t("caption.alkalinity"),compact(alk),"meq/L","blue","home-drop","—");
@@ -231,7 +237,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     for(const root of [summary,ions,charts])root.replaceChildren();
     q("ViewReport").disabled=!report;q("AnalysisReport").disabled=!report;
     const a=report?.analytics;
-    q("CurrentSample").textContent=lastInput?lastInput.name||tr("sample"):tr("noSample");
+    q("CurrentSample").textContent=lastInput?lastInput.name||tr("sample"):t("caption.noSelection");
     renderSampleCard();
 
     renderQuality(summary,a);renderClassification(summary,a);renderIonCards(summary,a);renderMetrics(summary,a);
@@ -303,7 +309,10 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     q("TrendGroup").options[2].textContent=t("caption.ionsMg");
     for(const [id,key] of [["New","newTest"],["CompareOpen","compare"],["Compare","compare"],["ViewReport","viewReport"],["SourceLabel","source"],["DateLabel","date"],["CompareLabel","compareWith"],["ReportPdf","pdf"]]) q(id).textContent=tr(key);
     for(const [id,key] of [["Subtitle","caption.subtitle"],["AnalysisTitle","caption.newWaterTest"],["CompareTitle","caption.compareSamples"],["FirstLabel","caption.firstSample"],["ReportTitle","caption.scientificReport"],["AnalysisReport","caption.viewReport"]]) q(id).textContent=t(key);
-    for(const [id,key] of [["SettingsOpen","caption.labSettings"],["SettingsTitle","caption.labSettings"],["DefaultUseLabel","caption.defaultUse"],["PrecisionLabel","caption.precision"],["SettingsSave","caption.saveSettings"],["SampleIdLabel","caption.sampleId"]]) q(id).textContent=t(key);
+    for(const [id,key] of [["SettingsOpenLabel","caption.labSettings"],["SettingsTitle","caption.labSettings"],["DefaultUseLabel","caption.defaultUse"],["PrecisionLabel","caption.precision"],["SettingsSave","caption.saveSettings"],["SampleIdLabel","caption.sampleId"]]) q(id).textContent=t(key);
+    const settingsLabel=t("caption.labSettings");
+    q("SettingsOpen").setAttribute("aria-label",settingsLabel);
+    q("SettingsOpen").title=settingsLabel;
     for(const [id,symbol] of [["New","icon-recipe"],["CompareOpen","home-compare"],["ViewReport","home-reports"]])q(id).prepend(icon(symbol));
   }
   function compareReady() {q("Compare").disabled=q("FirstSample").value===""||q("CompareSample").value===""||q("FirstSample").value===q("CompareSample").value;}

@@ -8,6 +8,17 @@ async function assertWaterLabWorkspace(page) {
   const ions = lab.locator("#waterLabSummary .wl-ion");
   assert.deepEqual(await ions.locator("span").allTextContents(),
     ["Ca²⁺", "Mg²⁺", "Na⁺", "K⁺", "HCO₃⁻", "Cl⁻", "SO₄²⁻", "NO₃⁻", "CO₃²⁻"]);
+  const overview = lab.locator("#waterLabOverview");
+  assert.equal(await overview.locator("img, svg image").count(), 0);
+  assert.equal(await overview.locator(".wl-stiff-empty").isVisible(), true);
+  if (page.viewportSize().width <= 899) {
+    const ionRows = await ions.evaluateAll(tiles =>
+      Array.from(new Set(tiles.map(tile => tile.offsetTop))).map(top => tiles.filter(tile => tile.offsetTop === top).length));
+    assert.deepEqual(ionRows, [3, 3, 3]);
+    assert.equal(await lab.locator(".wl-hero-art").isVisible(), true);
+    assert.equal(await lab.locator("#waterLabHomeRoute").isVisible(), false);
+    assert.equal(await lab.locator("#waterLabSettingsOpen").getAttribute("aria-label"), "Laboratory settings");
+  }
   const carbonate = ions.filter({ hasText: "CO₃²⁻" }).locator("strong");
   assert.equal(await carbonate.textContent(), "—");
   assert.equal(await lab.locator(".wl-reading-dial").count(), 4);
@@ -36,6 +47,7 @@ async function assertWaterLabWorkspace(page) {
   assert.equal(await lab.locator("#waterLabCurrentSample").textContent(), "Water UI acceptance A");
   assert.match(await lab.locator("#waterLabSummary").innerText(),/C3–S1/);
   assert.equal(await lab.locator("#waterLabSummary .wl-stiff polygon").count(),1);
+  assert.equal(await overview.locator(".wl-stiff-empty").count(), 0);
   assert.equal(await lab.locator(".wl-reading-dial circle").count(), 4);
   assert.ok(await lab.locator("#waterLabOverviewEvidence table").count());
   await lab.locator("#waterLabSettingsOpen").click();
