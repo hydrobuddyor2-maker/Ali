@@ -20,6 +20,7 @@ import { createHistoryController } from "./history.js";
 import { createNotifications } from "./notifications.js";
 import { createProfilesController } from "./profiles.js";
 import { createSettingsController } from "./settings.js";
+import { mountSettingsOverview } from "./settings_overview.js";
 import { mountDashboard } from "./dashboard.js";
 import { createShellController } from "./shell.js";
 import { createSolverController } from "./solver.js";
@@ -608,6 +609,7 @@ async function init() {
   const landAssessment = mountLandAssessment({ i18n });
   dashboard = mountDashboard({ i18n, shell, landAssessment });
   shell.mount({ version: resources.appVersion });
+  mountSettingsOverview({ i18n, shell, api, settings });
   history.mount();
   waterLab = mountWaterLab({ api, i18n, onReport: dashboard.onWaterLab,
     onNavigate: detail => shell.show("water-lab", { detail, scroll: false }),

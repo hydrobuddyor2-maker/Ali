@@ -271,5 +271,17 @@ export function createSettingsController({
     render();
   }
 
-  return { mount, render };
+  async function restoreDisplayPreferences(values) {
+    await persistPreferences(values);
+    units.setVolumeUnit(values.volume_unit);
+    units.setSolidDoseUnit(values.solid_dose_unit, true);
+    units.setLiquidDoseUnit(values.liquid_dose_unit, true);
+    applyTheme(values.theme);
+    applyUiScale(values.ui_scale);
+    i18n.setLocale(values.locale);
+    render();
+    onUnitsChange();
+  }
+
+  return { mount, render, restoreDisplayPreferences };
 }

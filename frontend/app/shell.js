@@ -36,6 +36,9 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const liveLastCalc = qs("#liveLastCalc");
   const modulePage = qs("#mobileModules");
   const mapPage = qs("#mobileAtlas");
+  const batchControl = qs("#configLitersStatus");
+  const batchHome = document.createComment("settings-batch-control");
+  batchControl.before(batchHome);
   const mobilePanels = [
     { mode: "settings", workspace: qs("#mobileSettings"), panel: qs(".rail-settings") },
     { mode: "reports", workspace: qs("#mobileReports"), panel: qs(".rail-history") },
@@ -197,6 +200,8 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     tissueSection.classList.toggle("is-hidden", mode !== "tissue");
     waterLabSection.classList.toggle("is-hidden", mode !== "water-lab");
     soilSection.classList.toggle("is-hidden", mode !== "soil");
+    if (mode === "settings") qs("#mobileSettings").append(batchControl);
+    else if (batchControl.parentElement === qs("#mobileSettings")) batchHome.after(batchControl);
     for (const entry of mobilePanels) {
       const active = entry.mode === mode;
       entry.workspace.classList.toggle("is-hidden", !active);
