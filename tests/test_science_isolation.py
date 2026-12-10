@@ -10,11 +10,18 @@ def test_plant_tissue_has_only_opt_in_read_only_context():
     ui = (ROOT / "frontend/app/plant_tissue.js").read_text(encoding="utf-8")
     main = (ROOT / "frontend/app/main.js").read_text(encoding="utf-8")
     html = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
-    assert "tissueApply" not in ui + html
-    assert "onApply" not in ui
+    mobile = (ROOT / "frontend/app/tissue_mobile.js").read_text(encoding="utf-8")
+    assert "tissueApply" not in ui + html + mobile
+    assert "onApply" not in ui + mobile
+    # The only extra dependency is workspace navigation; the nutrition context
+    # remains opt-in and read-only. Check the complete actual wiring.
     assert (
-        "mountPlantTissue({ api, i18n, onNutritionContext: solver.setTissueContext, onDiagnosis: dashboard.onTissue });"
+        "mountPlantTissue({ api, i18n, onNutritionContext: solver.setTissueContext, "
+        'onDiagnosis: dashboard.onTissue, onNavigate: detail => shell.show("tissue", '
+        "{ detail, scroll: false }) });"
     ) in main
+    for forbidden in ("applyNutrientSolution", "runSolve", "/solve", "/soil-test", "/climate/", "setTissueContext"):
+        assert forbidden not in mobile
     assert "linkEnabled.checked = false" in ui
     assert 'id="tissueNutritionEnabled" type="checkbox"' in html
     assert 'id="tissueNutritionEnabled" type="checkbox" checked' not in html

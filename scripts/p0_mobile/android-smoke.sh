@@ -200,7 +200,12 @@ exercise_system_back() {
   echo "Sending Android cancelled edge motion: page ($mode)"
   local mid_y="$((screen_height / 2))"
   # Real OS input, with the same downTime throughout the gesture.
-  timeout 20 adb shell "CLASSPATH=/data/local/tmp/agrinest-cancel-gesture.jar app_process /system/bin CancelledEdgeGesture 1 $((screen_width / 2)) $mid_y" | tee "$out/cancel-input-$mode.txt"
+  # The real injector waits for native progress evidence before sending CANCEL.
+  if ! timeout 45 adb shell "CLASSPATH=/data/local/tmp/agrinest-cancel-gesture.jar app_process /system/bin CancelledEdgeGesture 1 $((screen_width / 2)) $mid_y" | tee "$out/cancel-input-$mode.txt"; then
+    timeout 15 adb logcat -d -s AgrinestNavigation:D > "$out/cancel-injector-failed-$mode.txt" || true
+    cat "$out/cancel-injector-failed-$mode.txt"
+    return 1
+  fi
   tr -d '\r' < "$out/cancel-input-$mode.txt" | grep -qx NATIVE_TOUCH_CANCEL_INJECTED
   if ! wait_report "back-cancel-passed-$mode"; then
     timeout 15 adb logcat -d -s AgrinestNavigation:D > "$out/predictive-cancel-failed-$mode.txt" || true
