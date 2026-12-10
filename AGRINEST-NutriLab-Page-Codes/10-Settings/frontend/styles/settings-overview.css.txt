@@ -15,6 +15,7 @@
   --ink: #14242d;
   --muted: #5c6c76;
   --line: #dbe5ea;
+
   display: grid;
   gap: 8px;
   width: 100%;
@@ -253,6 +254,7 @@
 
 #settingsOverview .card {
   --accent: #159d46;
+
   padding: 7px;
 }
 
