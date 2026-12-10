@@ -69,7 +69,10 @@ async function verifyWaterLab(page) {
   await page.locator("#waterLabSamples").selectOption("0");
   await page.locator("#waterLabDelete").click();
   assert.equal(await page.locator("#waterLabSamples option").count(), 1);
-  await page.locator("#waterLabNutritionRoute").click();
+  assert.equal(await page.locator("#waterLab [data-shell-view='water'], #waterLab [data-dashboard-route='water']").count(), 0);
+  await page.locator("#waterLab .wl-desktop-rail [data-dashboard-route='home']").click();
+  await page.locator("#homeDashboard .home-v7-rail [data-dashboard-route='solver']").click();
+  await page.locator("[data-shell-view='water']").click();
   assert.equal(await nutritionCalcium.inputValue(), originalCalcium);
 }
 

@@ -15,7 +15,8 @@ async function assertApprovedHomeActions(page) {
   await page.locator('#climateDialog form[method="dialog"] button').click();
   await page.locator("#climateDialog").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
-  await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+  const modulesTab = page.locator('#mobileAppNavigation [data-dashboard-route="modules"]');
+  await modulesTab.click();
   const modules = page.locator("#mobileModules");
   const cards = modules.locator(".dash-module-card:visible");
   assert.deepEqual(await cards.evaluateAll(items => items.map(button => button.dataset.dashboardRoute)),
@@ -31,6 +32,19 @@ async function assertApprovedHomeActions(page) {
   await page.locator("#dashboardMenu form[method='dialog'] button").click();
   await page.locator("#dashboardMenu").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+  for (const [route, destination] of [
+    ["map", "#mobileAtlas"],
+    ["soil", "#soilTestDialog"],
+    ["water-lab", "#waterLabOverview"],
+    ["tissue", "#plantTissueDialog"],
+    ["stocks", "#stockSolutionPanel"],
+    ["settings", "#mobileSettings #languageSelect"],
+  ]) {
+    await modules.locator(`.dash-module-card[data-dashboard-route="${route}"]`).click();
+    await page.locator(destination).waitFor();
+    await modulesTab.click();
+    await modules.waitFor();
+  }
   await modules.locator(".dash-module-card[data-dashboard-route='climate']").click();
   const climate = page.locator("#climateV4");
   await climate.waitFor();
@@ -61,7 +75,7 @@ async function assertApprovedHomeActions(page) {
   await page.locator("#climateDialog").waitFor({state:"hidden"});
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
   assert.match(await climate.locator('[data-cl-value="target"]').innerText(), /22–30/);
-  await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+  await modulesTab.click();
   await modules.locator(".dash-module-card[data-dashboard-route='solver']").click();
   const nutrition = page.locator("#nutritionOverview");
   await nutrition.waitFor();
@@ -76,7 +90,7 @@ async function assertApprovedHomeActions(page) {
     await dialog.waitFor({ state: "hidden" });
     await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
   }
-  await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+  await modulesTab.click();
   await modules.locator(".mobile-module-quick [data-dashboard-route='compare']").click();
 }
 

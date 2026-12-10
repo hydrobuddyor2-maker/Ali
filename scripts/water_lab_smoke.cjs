@@ -5,7 +5,11 @@ async function assertWaterLabWorkspace(page) {
   const lab = page.locator("#waterLab");
   const tab = name => lab.locator(`[data-water-tab="${name}"]`);
   await lab.locator("#waterLabOverview").waitFor();
-  assert.equal(await lab.locator(".wl-ion").count(), 8);
+  const ions = lab.locator("#waterLabSummary .wl-ion");
+  assert.deepEqual(await ions.locator("span").allTextContents(),
+    ["Ca²⁺", "Mg²⁺", "Na⁺", "K⁺", "HCO₃⁻", "Cl⁻", "SO₄²⁻", "NO₃⁻", "CO₃²⁻"]);
+  const carbonate = ions.filter({ hasText: "CO₃²⁻" }).locator("strong");
+  assert.equal(await carbonate.textContent(), "—");
   assert.equal(await lab.locator(".wl-reading-dial").count(), 4);
   assert.equal(await lab.locator(".wl-reading-dial circle").count(), 0);
   assert.equal(await lab.locator("#waterLabSummary .wl-stiff polygon").count(), 0);
@@ -28,6 +32,8 @@ async function assertWaterLabWorkspace(page) {
   await lab.locator("#waterLabSave:not([disabled])").waitFor();
   await lab.locator("#waterLabSave").click();
   await tab("overview").click();
+  assert.equal(await carbonate.textContent(), "0.00");
+  assert.equal(await lab.locator("#waterLabCurrentSample").textContent(), "Water UI acceptance A");
   assert.match(await lab.locator("#waterLabSummary").innerText(),/C3–S1/);
   assert.equal(await lab.locator("#waterLabSummary .wl-stiff polygon").count(),1);
   assert.equal(await lab.locator(".wl-reading-dial circle").count(), 4);
@@ -36,6 +42,7 @@ async function assertWaterLabWorkspace(page) {
   await lab.locator("#waterLabPrecision").selectOption("3");
   await lab.locator("#waterLabSettingsSave").click();
   await lab.locator("#waterLabOverview").waitFor();
+  assert.equal(await carbonate.textContent(), "0.000");
   await lab.locator("#waterLabViewReport").click();
   await lab.locator("#waterLabReportPdf:not([disabled])").waitFor();
   const [download] = await Promise.all([page.waitForEvent("download"),lab.locator("#waterLabReportPdf").click()]);
