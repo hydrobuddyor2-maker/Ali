@@ -426,7 +426,12 @@ if (require.main === module) (async () => {
       await page.locator("#openWaterTest").click();
       assert.equal(await page.locator("#waterLab").isVisible(), true);
       assert.equal(await page.locator("#soilTestDialog").isVisible(), false);
-      await page.locator("#waterLabSoilRoute").click();
+      if (width < 760) {
+        await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+        await page.locator('#mobileModules .dash-module-card[data-dashboard-route="soil"]').click();
+      } else {
+        await page.locator("#waterLabSoilRoute").click();
+      }
       assert.equal(await page.locator("#waterLab").isVisible(), false);
       assert.equal(await page.locator("#soilTestDialog").isVisible(), true);
       assert.equal(await page.locator("#plantTissueDialog").isVisible(), false);
