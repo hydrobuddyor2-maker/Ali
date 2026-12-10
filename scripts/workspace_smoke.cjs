@@ -32,14 +32,15 @@ async function assertAdaptivePresentation(page) {
   await page.goForward();
   await page.locator("#waterLab[data-active-water-tab=analysis]").waitFor();
   assert.equal(await input.inputValue(), "Navigation draft");
-  await page.locator("#waterLabNutritionRoute").click();
-  await page.locator("#waterSection:not(.is-hidden)").waitFor({ state: "visible" });
+  const soilPage = page.locator("#soilTestDialog");
+  await page.locator("#waterLabSoilRoute").click();
+  await soilPage.waitFor({ state: "visible" });
   await page.locator("#openClimate").click();
   await page.locator("#climateDialog[open]").waitFor();
   await page.waitForFunction(() => globalThis.history.state?.agrinestWorkspace?.dialog?.id === "climateDialog");
   await page.goBack();
   await page.locator("#climateDialog").waitFor({ state: "hidden" });
-  await page.locator("#waterSection:not(.is-hidden)").waitFor();
+  await soilPage.waitFor();
   await page.goForward();
   await page.locator("#climateDialog[open]").waitFor();
   // Held keys must be consumed rather than falling through to host history.
@@ -63,7 +64,7 @@ async function assertAdaptivePresentation(page) {
   await page.locator("#workspaceBack").click();
   await page.locator("#waterLab[data-active-water-tab=analysis]").waitFor();
   await page.keyboard.press("Alt+ArrowRight");
-  await page.locator("#waterSection:not(.is-hidden)").waitFor();
+  await soilPage.waitFor();
   // Exercise the same cancelable event used by the real Android back adapter.
   await page.locator("#openClimate").click();
   await page.waitForFunction(() => globalThis.history.state?.agrinestWorkspace?.dialog?.id === "climateDialog");
@@ -71,7 +72,7 @@ async function assertAdaptivePresentation(page) {
     document.dispatchEvent(new globalThis.CustomEvent("agrinest:native-back", { cancelable: true }))));
   assert.deepEqual(rapidBack, [false, false]);
   await page.locator("#climateDialog").waitFor({ state: "hidden" });
-  await page.locator("#waterSection:not(.is-hidden)").waitFor();
+  await soilPage.waitFor();
   assert.equal(await page.evaluate(() => document.dispatchEvent(new globalThis.CustomEvent("agrinest:native-back", { cancelable: true }))), false);
   await page.locator("#waterLab[data-active-water-tab=analysis]").waitFor();
   assert.equal(await input.inputValue(), "Navigation draft");
@@ -80,7 +81,7 @@ async function assertAdaptivePresentation(page) {
   const rapidForward = await page.evaluate(() => [0, 1].map(() =>
     document.dispatchEvent(new globalThis.CustomEvent("agrinest:native-forward", { cancelable: true }))));
   assert.deepEqual(rapidForward, [false, false]);
-  await page.locator("#waterSection:not(.is-hidden)").waitFor();
+  await soilPage.waitFor();
   assert.equal(await page.locator("#climateDialog").isVisible(), false);
   assert.match(await page.locator("#contextToolsClimate").innerText(), /VPD/);
   // Side-button event contract; physical mouse hardware is not emulated.
@@ -109,7 +110,7 @@ async function assertAdaptivePresentation(page) {
   });
   assert.ok(scrollState.top > 0, "Water form must have a scrollable surface: " + JSON.stringify(scrollState));
   assert.equal(await sideButton(4), false);
-  await page.locator("#waterSection:not(.is-hidden)").waitFor();
+  await soilPage.waitFor();
   assert.equal(await sideButton(3), false);
   await page.locator("#waterLab[data-active-water-tab=analysis]").waitFor();
   await page.waitForFunction(({ top, surface }) => {
@@ -117,7 +118,7 @@ async function assertAdaptivePresentation(page) {
     return Math.abs(node.scrollTop - top) <= 2;
   }, scrollState);
   assert.equal(await sideButton(4), false);
-  await page.locator("#waterSection:not(.is-hidden)").waitFor();
+  await soilPage.waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator("[data-shell-view='solver']").click();
   const presentation = await page.locator("#profileSection").evaluate(element => ({
