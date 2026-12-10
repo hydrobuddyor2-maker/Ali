@@ -129,7 +129,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
   }
   function renderIonCards(summary,a) {
     const ionCard=overviewCard(summary,t("caption.mainIons"),"ions");const tiles=node("div");tiles.className="wl-ion-tiles";
-    for(const [key,label,color] of [["Ca","Ca²⁺","violet"],["Mg","Mg²⁺","cyan"],["Na","Na⁺","pink"],["K","K⁺","orange"],["HCO3","HCO₃⁻","lime"],["Cl","Cl⁻","teal"],["SO4","SO₄²⁻","blue"],["NO3","NO₃⁻","indigo"]]){const tile=node("div");tile.className="wl-ion wl-"+color;tile.append(node("span",label),node("strong",compact(a?.ions_meq_L[key])));tiles.append(tile);}ionCard.append(tiles);
+    for(const [key,label,color] of [["Ca","Ca²⁺","violet"],["Mg","Mg²⁺","cyan"],["Na","Na⁺","pink"],["K","K⁺","orange"],["HCO3","HCO₃⁻","lime"],["Cl","Cl⁻","teal"],["SO4","SO₄²⁻","blue"],["NO3","NO₃⁻","indigo"],["CO3","CO₃²⁻","teal"]]){const tile=node("div");tile.className="wl-ion wl-"+color;tile.append(node("span",label),node("strong",compact(a?.ions_meq_L?.[key])));tiles.append(tile);}ionCard.append(tiles);
     const stiff=overviewCard(summary,t("caption.stiffTitle"),"stiff",t("caption.missingIonNote"));
     stiff.append(stiffChart(a?.major_ion_groups, v=>compact(v,1),true));
   }
