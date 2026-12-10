@@ -231,7 +231,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     for(const root of [summary,ions,charts])root.replaceChildren();
     q("ViewReport").disabled=!report;q("AnalysisReport").disabled=!report;
     const a=report?.analytics;
-    q("CurrentSample").textContent=lastInput?lastInput.name||tr("sample"):"";
+    q("CurrentSample").textContent=lastInput?lastInput.name||tr("sample"):tr("noSample");
     renderSampleCard();
 
     renderQuality(summary,a);renderClassification(summary,a);renderIonCards(summary,a);renderMetrics(summary,a);
