@@ -108,12 +108,13 @@ root.querySelector('#ia-devices').innerHTML=[['Main pump','pump'],['Injection pu
     if (node.matches("input, select, button, textarea")) node.focus({preventScroll: true});
   }
   function showRoute(key, channel) {
-    if (key === "climate") { onNavigate("climate"); return; }
+    if (key === "climate" || key === "recipe") { onNavigate(key === "recipe" ? "nutrition" : "climate"); return; }
     const node = lookup(routes[key]);
     const hidden = node?.closest("[hidden]");
     if (!node || hidden) {
       setText("#ia-routeNotice", tr("Complete a valid stock plan first."));
-      showNode(lookup("stockContext"));
+      const context = lookup("stockDetails");
+      if (context) showNode(context);
       return;
     }
     if (node.id === "stockSessionMode" && [...node.options].some(option => option.value === key)) {

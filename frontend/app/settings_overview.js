@@ -133,6 +133,9 @@ const panels={General:general,Devices:devices,Connectivity:connectivity,System:s
     refreshValues();
     $(".tabs").innerHTML = tabs.map(name => '<button type="button" role="tab" aria-selected="' + (name === tab) + '" data-tab="' + name + '">' + name + '</button>').join("");
     $("#st-panel").innerHTML = panels[tab]();
+    $("#st-status").textContent = "";
+    $(".hero h1").textContent = tr("Settings");
+    $(".hero p").textContent = tr("System, devices, users & preferences");
     localize();
   }
   function expose(node) {
@@ -243,14 +246,41 @@ const panels={General:general,Devices:devices,Connectivity:connectivity,System:s
     project: ["Project source", () => "AGRINEST NutriLab · Ali / main."],
     support: ["Report an issue", () => "Use the project issue tracker. No report has been submitted."]
   };
+  const projectUrl = "https://github.com/hydrobuddyor2-maker/Ali";
+  const documentation = {
+    docs: projectUrl + "/blob/main/README.md",
+    licenses: projectUrl + "/blob/main/LICENSE",
+    security: projectUrl + "/blob/main/SECURITY.md",
+    project: projectUrl,
+    support: projectUrl + "/issues",
+    update: projectUrl + "/releases"
+  };
   function open(key) {
-    if (controls[key]) { expose(q(controls[key])); return; }
+    if (controls[key]) { if (!expose(q(controls[key]))) note("Settings", "The selected control is unavailable in this workspace."); return; }
+    if (["online", "cloudproviders", "consent"].includes(key)) {
+      navigate("climate");
+      window.requestAnimationFrame(() => q("climateV4").querySelector('[data-cl-action="online"]')?.click());
+      return;
+    }
+    if (key === "bank") {
+      note("Fertilizer & Formula Bank", "Choose the original editor or nutrient formula workflow.", [["Fertilizer bank", () => navigate("editor")], ["Formula bank", () => navigate("nutrition")]]);
+      return;
+    }
     if (destinations[key]) { navigate(...destinations[key]); return; }
     if (["backup", "restore", "autobackup"].includes(key)) { backupPage(key); return; }
     if (key === "health" || key === "diagnostics") { void health(); return; }
     if (info[key]) {
       const [title, message] = info[key];
       note(title, message());
+      const href = documentation[key];
+      if (href) {
+        const link = document.createElement("a");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open resource";
+        body.append(link);
+      }
     }
   }
   root.addEventListener("click", event => {
