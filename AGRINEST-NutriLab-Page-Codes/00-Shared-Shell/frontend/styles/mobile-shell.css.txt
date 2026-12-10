@@ -9,7 +9,7 @@
     --shell-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
     --shell-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
     --shell-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
-    --shell-surface: #fffefa;
+    --shell-surface: #fff;
     --shell-touch: max(44px, calc(44px / var(--app-ui-scale, 1)));
 
     /* Font metrics and translated captions must not resize the shared chrome. */
@@ -184,6 +184,14 @@ html[data-ui-layout="mobile"] {
   --shell-safe-bottom: max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px));
 }
 
+@media screen and (orientation: portrait) {
+  /* Some Android WebViews publish zero while the three-button bar overlays the page. */
+  html[data-ui-layout="mobile"][data-ui-platform="android"] {
+    --shell-safe-top: max(28px, var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+    --shell-safe-bottom: max(48px, var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (orientation: landscape) and (height <= 500px) {
   html[data-ui-layout="mobile"] {
     --shell-safe-top: max(12px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), env(safe-area-inset-top, 0px));
@@ -197,11 +205,11 @@ html[data-ui-layout="mobile"] #mobileAppNavigation:not([hidden]) {
 
   grid-template-columns: repeat(5,minmax(0,1fr));
   gap: 4px;
-  padding: 5px 10px 4px;
+  padding: 5px clamp(8px, 2.5vw, 14px) 4px;
   direction: ltr;
   border-top: 1px solid #e6e7e1;
   border-radius: 16px 16px 0 0;
-  background: var(--shell-surface,#fffefa);
+  background: var(--shell-surface, #fff);
   block-size: calc(var(--shell-tab-size) + 9px);
 }
 
@@ -214,6 +222,9 @@ html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab {
   border-radius: 12px;
   padding: 4px 1px;
   color: #15251e;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   font-size: clamp(10px,3vw,13px);
   line-height: 1.05;
 }
@@ -228,11 +239,24 @@ html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab .dash-icon {
 }
 
 html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab[aria-current="page"] {
-  background: #d5efd2;
+  background: #d5edd8;
   color: #197b39;
   font-weight: 700;
 }
 
 html[data-ui-layout="mobile"] #mobileAppNavigation .dash-tab[aria-current="page"] .dash-icon {
   stroke-width: 2.1;
+}
+
+/* A single shared SVG brand and action strip, with no page-local replacements. */
+html[data-ui-layout="mobile"] #mobileSharedHeader .agrinest-original-logo {
+  display: block;
+  width: min(100%, 185px);
+  height: auto;
+  max-height: 43px;
+}
+
+html[data-ui-layout="mobile"] #mobileSharedHeader .dash-icon-button:last-child {
+  background: #e5f3e6;
+  color: #197b39;
 }

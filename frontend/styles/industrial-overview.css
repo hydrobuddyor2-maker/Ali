@@ -662,8 +662,19 @@
   }
 }
 
-html[data-ui-layout="mobile"]:has(.app-shell[data-workspace="stocks"]) {
-  --shell-surface: #fff;
+/* Stock routes use the calculator workspace; its panel owns the gutter only once. */
+html[data-ui-layout="mobile"] #calculatorMode.is-stock-view #stockSolutionPanel {
+  padding: 0 clamp(10px, 3vw, 16px) 10px;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-ui-layout="mobile"] #industrialOverview .main {
+  padding-inline: 0;
 }
 
 #industrialOverview .ia-symbol-definitions {

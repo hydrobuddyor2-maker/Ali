@@ -919,3 +919,11 @@ html[lang="en"] #waterLabTitle { text-transform:capitalize; }
     margin-inline:auto;
   }
 }
+
+/* Shared shell owns safe areas and the bottom toolbar; this view owns one gutter. */
+html[data-ui-layout="mobile"] #waterLab {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding-inline: clamp(10px, 3vw, 16px);
+}
