@@ -6,6 +6,7 @@ import { createLatestRequestGate } from "../request_gate.js";
 import { renderStockRoleAndInventory, manualECReportLines, renderManualECObservations } from "./stock_inventory_view.js";
 import { createInjectionDraftView } from "./injection_draft_view.js";
 import { createSensorMonitorView } from "./sensor_monitor_view.js";
+import { mountIndustrialOverview } from "./industrial_overview.js";
 import { stockMassBalanceLines } from "./stock_mass_balance_view.js";
 import { renderExplicitChemistryPoints, explicitChemistryPointsValid, stockNumericDraftValid, temperatureFields, chemistryFields } from "./stock_explicit_chemistry_view.js";
 
@@ -383,7 +384,7 @@ function injectionInput(labelText, id, onInput, initial = null) {
   return label;
 }
 
-export function createStocksController({ api, i18n, units, notifications, getRecipe, getWater, getTargets = () => null, onApplyAcidDoses, onReviewAcidReport, onDisplayResult, onSettingsChange, onClose }) {
+export function createStocksController({ api, i18n, units, notifications, getRecipe, getWater, getTargets = () => null, onApplyAcidDoses, onReviewAcidReport, onDisplayResult, onSettingsChange, onClose, onNavigate }) {
   const t = (key, params, options) => i18n.t(key, params, options);
   const requests = createLatestRequestGate();
   const injectionRequests = createLatestRequestGate();
@@ -426,7 +427,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   const chemistryToggleLabel = document.createElement("label");
   const previewPanel = document.createElement("section");
   previewPanel.id = "stockSeparationPreview";
-  const sensorMonitor = createSensorMonitorView({ api, textElement, t, getLocale: i18n.getLocale });
+  let industrialOverview;
+  const sensorMonitor = createSensorMonitorView({ api, textElement, t, getLocale: i18n.getLocale, onObservation: result => industrialOverview?.updateObservation(result) });
   const acidReceiptView = createAcidReceiptView({ api, t, textElement, getRecipe, getPlan: () => plan, isCurrent: () => current, requests, getChemistryEnabled: () => chemistryEnabled });
   const renderInjectionControls = createInjectionDraftView({ api, t, notifications, injectionPanel, injectionRequests,
     getPlan: () => plan, isCurrent: () => current, getRecipe, getSettings: () => settings,
@@ -443,6 +445,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     injectionPanel.replaceChildren();
     previewPanel.replaceChildren();
     current = false;
+    industrialOverview?.updatePlan(null);
     acidReceiptView.clear();
     printButton.disabled = copyButton.disabled = true;
     qs("#stockOutput").hidden = true;
@@ -729,6 +732,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       }
     }
     renderInjectionControls(null, { preserveDraft: preserveInjectionDraft });
+    industrialOverview?.updatePlan(current ? plan : null);
     displayResult();
   }
 
@@ -885,6 +889,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     qs("#stockBatchDose").after(preparationSummary);
     qs("#stockOutput").append(injectionPanel);
     qs("#stockOutput").before(sensorMonitor.panel);
+    industrialOverview = mountIndustrialOverview({ panel, i18n, onNavigate });
     chemistryToggle.addEventListener("change", () => {
       const wasCurrent = current;
       chemistryEnabled = chemistryToggle.checked;
@@ -1002,7 +1007,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     refreshBatch,
     onBatchVolumeChange() { batchRefreshPending = opened; },
     setActive(value) { active = value; if (!value) sensorMonitor.stop(); refreshBatch(); displayResult(); },
-    refreshLocalized() { renderSettings(); renderPlan({ preserveInjectionDraft: true }); },
+    refreshLocalized() { renderSettings(); renderPlan({ preserveInjectionDraft: true }); industrialOverview?.refreshLocalized(); },
     async open() {
       opened = true;
       sensorMonitor.refresh();

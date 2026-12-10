@@ -14,7 +14,7 @@ export function monitorResponseAge(observedAge, elapsed, maximumAge) {
 }
 
 // Read-only monitoring. Values, units, freshness and continuity come from HortiCalc.
-export function createSensorMonitorView({ api, textElement, t, getLocale }) {
+export function createSensorMonitorView({ api, textElement, t, getLocale, onObservation = () => {} }) {
   const panel = document.createElement("details");
   panel.id = "stockSensorMonitor";
   const select = document.createElement("select");
@@ -67,6 +67,7 @@ export function createSensorMonitorView({ api, textElement, t, getLocale }) {
       });
     }
     output.replaceChildren();
+    onObservation(null);
     status.textContent = message;
     start.disabled = busy;
     stop.disabled = true;
@@ -155,6 +156,7 @@ export function createSensorMonitorView({ api, textElement, t, getLocale }) {
     if (!equipmentProfileCurrent(item.profile)) { halt(t("monitor.changed")); return; }
     busy = true;
     output.replaceChildren();
+    onObservation(null);
     globalThis.clearTimeout(expiry);
     status.textContent = gatewayReader ? t("monitor.readingBle") : t("monitor.readingWired");
     try {
@@ -172,6 +174,7 @@ export function createSensorMonitorView({ api, textElement, t, getLocale }) {
       if (diagnostic) halt(t("monitor.signedFault"));
       render(result);
       if (!diagnostic) {
+        onObservation(result);
         const description = gatewayReader ? t("monitor.signedRead")
           : result.timestamped ? t("monitor.plcRead") : t("monitor.hostRead");
         status.textContent = result.observation_status === "partial_or_invalid"

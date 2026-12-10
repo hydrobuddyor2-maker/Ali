@@ -180,6 +180,7 @@ stocks = createStocksController({
       .catch((error) => notifications.reportError(error, i18n.t("errors.saveFailed")));
   },
   onClose: () => shell.show("fertilizers"),
+  onNavigate: view => shell.show(view),
 });
 
 async function openSolverStocks() {

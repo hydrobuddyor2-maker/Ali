@@ -25,6 +25,15 @@ async function assertStockWorkflow(page, assertNoPageOverflow) {
   await page.locator("[data-shell-view='stocks']").click();
   assert.equal((await athenaPlan).status(), 200);
   await page.locator('#stockIngredients select[data-material="Athena Bloom A (US label)"]').waitFor();
+  await page.locator("#industrialOverview").waitFor();
+  assert.equal(await page.locator("#industrialOverview .method").count(), 4);
+  assert.equal(await page.locator("#industrialStopDock button").isDisabled(), true);
+  assert.deepEqual(await page.locator("#industrialOverview .dial strong").allTextContents(), ["—", "—", "—"]);
+  await page.locator('#industrialOverview .tools [data-open="monitor"]').click();
+  assert.equal(await page.locator("#stockSensorMonitor").evaluate(node => node.open), true);
+  await page.locator("#stockSensorMonitor summary").click();
+  await page.locator('#industrialOverview .section-head [data-open="tanks"]').click();
+  assert.equal(await page.locator("#stockDetails").evaluate(node => node.open), true);
   await page.locator("#stockDeliveryMode").selectOption("multi");
   await page.locator("#stockTankCount").selectOption("12");
   assert.equal(await page.locator("#stockDetails").evaluate((details) => details.open), true);
