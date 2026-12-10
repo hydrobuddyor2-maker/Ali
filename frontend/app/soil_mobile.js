@@ -86,7 +86,7 @@ export function mountSoilMobile({i18n,getState,format}){
   let offset=0;["sand","silt","clay"].forEach((k,i)=>{const ring=ui.querySelector('[data-sl-ring="'+i+'"]');const v=report?.derived_metrics?.texture_usda&&Number.isFinite(find(k)?.value)?find(k).value:0;ring.setAttribute("stroke-dasharray",v+" 100");ring.setAttribute("stroke-dashoffset",-offset);offset+=v});
  }
  function updateDetails(report,schema){
-  for(const [el,kind] of [[texture,"texture"],[fertility,"fertility"],[physical,"physical"]]){el.replaceChildren();if(report){if(kind==="texture")renderSoilTexture(el,report,{t:local,fa:i18n.getLocale()==="fa",displayNumber:format,name:k=>schema?.measurements?.[k]?.name_en||k});else renderSoilAssessment(el,report,local,format,k=>schema?.measurements?.[k]?.name_en||k,kind)}if(!el.children.length){const p=node("p","");p.textContent=text(23);el.append(p)}}
+  for(const [el,kind] of [[texture,"texture"],[fertility,"fertility"],[physical,"physical"]]){if(!el.hasAttribute("data-sl-visible"))continue;el.replaceChildren();if(report){if(kind==="texture")renderSoilTexture(el,report,{t:local,fa:i18n.getLocale()==="fa",displayNumber:format,name:k=>schema?.measurements?.[k]?.name_en||k});else renderSoilAssessment(el,report,local,format,k=>schema?.measurements?.[k]?.name_en||k,kind)}if(!el.children.length){const p=node("p","");p.textContent=text(23);el.append(p)}}
  }
  function update(){const {report,input,stats,schema}=getState();const rows=report?.laboratory_report?.rows||[];const find=k=>rows.find(r=>r.key===k);const f=report?.fertility_screen;
   ui.querySelectorAll("[data-sl-label]").forEach(e=>e.textContent=text(Number(e.dataset.slLabel)));
@@ -96,7 +96,10 @@ export function mountSoilMobile({i18n,getState,format}){
   for(const k of ["samples","fields","coverage","score"])set(k,values[k],["coverage","score"].includes(k)?"%":"");
   for(const k of [...nutrients,"pH","EC","OM","sand","silt","clay"]){const r=find(k);const valid=r&&(!nutrients.includes(k)||r.unit==="mg/kg_dry_soil");set(k,valid?r.value:null,["OM","sand","silt","clay"].includes(k)?"%":"")}
   ui.querySelector("[data-sl-assessed]").textContent=(Number.isFinite(f?.assessed_count)?format(f.assessed_count):"—")+" / 6";
-  ui.querySelector("[data-sl-arc]").setAttribute("stroke-dasharray",(Number.isFinite(f?.score_percent)?f.score_percent:0)+" 100");
+  const arc=ui.querySelector("[data-sl-arc]");
+  const score=Number.isFinite(f?.score_percent)?f.score_percent:0;
+  arc.setAttribute("stroke-dasharray",score+" 100");
+  arc.setAttribute("visibility",score>0?"visible":"hidden");
   ui.querySelector("[data-sl-fertility]").textContent=Number.isFinite(f?.score_percent)?format(f.score_percent)+"%":text(21);
   ui.querySelector("[data-sl-class]").textContent=report?.derived_metrics?.texture_usda?local(report.derived_metrics.texture_usda):text(22);
   updateRings(report,find);

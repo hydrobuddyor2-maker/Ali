@@ -441,7 +441,10 @@ shell = createShellController({
     if (previousView === "editor") editor.deactivate();
     const nextNutrition = nextView === "solver" || nextView === "nutrition";
     if ((previousView === "solver" || previousView === "nutrition") && !nextNutrition) solver.deactivate();
-    profiles.setMode(nextNutrition ? "solver" : "calculator");
+    // Rebuild profile/filter options only when their actual mode changes.
+    if (nextNutrition !== (previousView === "solver" || previousView === "nutrition")) {
+      profiles.setMode(nextNutrition ? "solver" : "calculator");
+    }
     if (nextView === "editor") editor.activate();
     if (nextNutrition) solver.activate();
     if (nextView === "nutrition") nutritionOverview?.refresh();

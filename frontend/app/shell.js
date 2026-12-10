@@ -215,11 +215,11 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     }
   }
 
-  function scrollToAnchor(anchor) {
+  function scrollToAnchor(anchor, { instant = false } = {}) {
     const target = Array.from(qsa("[data-panel-anchor]")).find(element => element.dataset.panelAnchor === anchor);
     if (!target) return;
     const scroller = document.documentElement.dataset.uiLayout === "mobile" ? shell : target.closest(".workspace");
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    const behavior = instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     if (scroller && window.getComputedStyle(scroller).overflowY !== "visible") {
       const top = scroller.scrollTop
         + target.getBoundingClientRect().top
@@ -293,7 +293,9 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       resetScrollPosition();
     } else if (scroll) {
       window.setTimeout(() => {
-        if (currentView === nextView && currentAnchor === nextAnchor && currentDetail === nextDetail) scrollToAnchor(nextAnchor);
+        if (currentView === nextView && currentAnchor === nextAnchor && currentDetail === nextDetail) {
+          scrollToAnchor(nextAnchor, { instant: nextView !== previousView && document.documentElement.dataset.uiLayout === "mobile" });
+        }
       }, 0);
     }
   }

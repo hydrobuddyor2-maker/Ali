@@ -435,6 +435,25 @@ if (require.main === module) (async () => {
       assert.equal(await page.locator("#waterLab").isVisible(), false);
       assert.equal(await page.locator("#soilTestDialog").isVisible(), true);
       assert.equal(await page.locator("#plantTissueDialog").isVisible(), false);
+      if (width < 760) {
+        const tabs = page.locator("#soilTestDialog .sl-tabs button");
+        assert.equal(await tabs.count(), 5);
+        await tabs.filter({ hasText: "Overview" }).click();
+        const colors = await tabs.evaluateAll(items => items.map(button => ({ active: button.hasAttribute("aria-current"), background: getComputedStyle(button).backgroundColor, image: getComputedStyle(button).backgroundImage })));
+        assert.equal(colors.filter(item => item.active).length, 1);
+        assert.match(colors[0].image, /gradient/);
+        for (const item of colors.slice(1)) {
+          assert.equal(item.background, "rgba(0, 0, 0, 0)");
+          assert.equal(item.image, "none");
+        }
+        assert.equal(await page.locator("#soilTestDialog .sl-status button").evaluate(button => getComputedStyle(button).backgroundColor), "rgba(0, 0, 0, 0)");
+        for (const key of ["texture", "fertility", "history", "analysis", "overview"]) {
+          const tab = page.locator(`#soilTestDialog .sl-tabs [data-sl-go="${key}"]`);
+          await tab.click();
+          assert.equal(await tab.getAttribute("aria-current"), "page");
+          assert.equal(await page.locator("#soilTestDialog").getAttribute("data-sl-page"), key);
+        }
+      }
       await page.locator("#openPlantTissue").click();
       assert.equal(await page.locator("#plantTissueDialog").isVisible(), true);
       assert.equal(await page.locator("#soilTestDialog").isVisible(), false);
