@@ -665,3 +665,11 @@
 html[data-ui-layout="mobile"]:has(.app-shell[data-workspace="stocks"]) {
   --shell-surface: #fff;
 }
+
+#industrialOverview .ia-symbol-definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
