@@ -412,6 +412,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   const flowLabel = document.createElement("label");
   const deliveryControls = document.createElement("div");
   const temperatureControls = document.createElement("div");
+  const acidControls = document.createElement("div");
+  for (const controls of [deliveryControls, temperatureControls, acidControls]) controls.className = "stock-form-section";
   let settings = defaultStockSettings();
   let plan = null;
   let current = false;
@@ -503,8 +505,11 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     if (!variableTemperature) temperatureControls.append(textElement("p", t("stock.prepareAt25"), "hint"));
     for (const [scope, labelKey] of [["carrier_temperature", "stock.carrierTemperature"], ["final_temperature", "stock.finalTemperature"]]) {
       const fields = scope === "carrier_temperature" ? chemistryFields.filter(([key]) => key !== "measured_ph") : chemistryFields;
+      const section = document.createElement("fieldset");
+      section.className = "stock-liquid-fields";
+      section.append(textElement("legend", t(labelKey)));
       for (const [key, translation] of [...liquidTemperatureFields, ...fields]) {
-        const label = textElement("label", `${t(labelKey)} · ${t(translation)}`);
+        const label = textElement("label", t(translation));
         const input = document.createElement("input");
         input.type = "text";
         input.className = "input-field";
@@ -523,12 +528,13 @@ export function createStocksController({ api, i18n, units, notifications, getRec
           changed();
         });
         label.append(input);
-        temperatureControls.append(label);
+        section.append(label);
       }
-      temperatureControls.append(allocationControl(t(labelKey), settings[scope]?.chemistry_evidence, (choice) => {
+      section.append(allocationControl(t(labelKey), settings[scope]?.chemistry_evidence, (choice) => {
         const existing = settings[scope] || {};
         settings[scope] = { ...existing, chemistry_evidence: { ...existing.chemistry_evidence, ...choice } };
       }));
+      temperatureControls.append(section);
     }
   }
 
@@ -558,7 +564,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     const tankControls = qs("#stockTankSettings");
     tankControls.replaceChildren();
     tankControls.hidden = direct || (!variableTemperature && !independentInput.checked && !settings.mode);
-    renderStockAcidControls({ direct, settings, container: temperatureControls, changed, t, textElement });
+    acidControls.replaceChildren();
+    renderStockAcidControls({ direct, settings, container: acidControls, changed, t, textElement });
     renderExplicitChemistryPoints({ parent: temperatureControls, settings, t, changed, rerender: renderSettings });
     for (const [id, tank] of Object.entries(settings.tanks)) {
       for (const [key, translation] of [["liters", "stock.volume"], ["factor", "stock.factor"], ...liquidTemperatureFields, ...chemistryFields, ["preparation_water_mass_kg", "stock.preparationWaterMass"], ["preparation_water_liters", "stock.preparationWaterVolume"], ["injection_flow_l_per_h", "stock.injectorFlow"]]) {
@@ -899,7 +906,9 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     flowControl.id = "stockFinalFlow";
     flowControl.type = "text";
     flowControl.inputMode = "decimal";
-    addCButton.before(deliveryControls, temperatureControls);
+    const stockControls = addCButton.closest(".stock-controls");
+    stockControls.before(deliveryControls);
+    stockControls.after(temperatureControls, acidControls);
     qs("#stockFindings").after(previewPanel);
     const preparationSummary = document.createElement("section");
     preparationSummary.id = "stockPreparationSummary";
@@ -1056,7 +1065,11 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       renderSettings();
       qs("#stockIngredients tbody").replaceChildren();
     },
-    get manualSetupNodes() { return [volumeInput.closest(".stock-controls"), qs("#stockDetails")]; },
+    manualSetupNodes(action) {
+      if (action === "acid") return [acidControls];
+      if (action === "temperature") return [temperatureControls];
+      return [deliveryControls, volumeInput.closest(".stock-controls"), qs("#stockDetails")];
+    },
     get attachment() {
       if (!validDraft()) throw new Error(t("chemistry.invalidInput"));
       return hasSettings ? JSON.parse(JSON.stringify({ ...settings, source_water: getWater() })) : null;

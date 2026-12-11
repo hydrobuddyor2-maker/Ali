@@ -1,3 +1,5 @@
+import { localDay } from "./dashboard_data.js";
+import { bindCropSuggestions } from "./crop_suggestions.js";
 import { workspaceHelp } from "./workspace_help.js";
 import { renderAtlasSoilHistory } from "./soil_atlas_history.js";
 import { SOIL_SAMPLE_CHANGE } from "./soil_lab_samples.js";
@@ -38,8 +40,9 @@ export function mountLandAssessment({ i18n }) {
   }
   function dates() {
     const now=new Date();
-    q("landEnd").value=now.toISOString().slice(0,10);
-    q("landStart").value=new Date(now.getTime()-30*86400000).toISOString().slice(0,10);
+    q("landEnd").value=localDay(now);
+    now.setDate(now.getDate()-30);
+    q("landStart").value=localDay(now);
   }
   function filtered(data) {
     const limit=parseAssayInput(q("landMaxCloud").value);
@@ -154,6 +157,7 @@ export function mountLandAssessment({ i18n }) {
     explicitAtlasSelection = r.id;
     revision++;record=r;clearMap();eopf=null;sentinel=null;
     const f=r.field;[f.name,f.crop,f.use,f.notes].forEach((v,i)=>{q(meta[i]).value=v;});
+    refreshCropBank();
     coords.forEach((id,i)=>{q(id).value=f.box[i];});
     q("landAreaOutput").textContent=f.area_ha.toFixed(3)+" ha";
     const [west, south, east, north] = f.box;
@@ -167,9 +171,11 @@ export function mountLandAssessment({ i18n }) {
     render();status(t("restored"));
   }
   const landDialog = q("landAssessmentDialog");
+  const refreshCropBank = bindCropSuggestions(q("landCrop"), i18n);
   const landNav = landDialog.querySelector(".mobile-workspace-links");
   const landPages = { field: ["landName", "landLon"], layers: ["landLayer"], scenes: ["landStart"], soil: ["landProperty"], archive: ["landRecords"] };
-  const pageLabels = { field: "land.field", layers: "home.layers", scenes: "land.satellite", soil: "land.soilLayers", archive: "land.archive" };
+  const locationPanel = q("landLon").closest("fieldset");
+  const pageLabels = { field: "land.field", layers: "home.layers", scenes: "land.sceneCount", soil: "land.atlasSoilMaps", archive: "land.atlasArchive" };
   let landPage = "field";
   for (const [page, ids] of Object.entries(landPages)) {
     for (const id of ids) q(id).closest("fieldset").dataset.landPane = page;
@@ -178,11 +184,14 @@ export function mountLandAssessment({ i18n }) {
     landPage = Object.prototype.hasOwnProperty.call(landPages, page) ? page : "field";
     const focused = landDialog.dataset.landFocused === "true";
     for (const panel of landDialog.querySelectorAll("[data-land-pane]")) {
-      panel.toggleAttribute("data-detail-hidden", focused && panel.dataset.landPane !== landPage);
+      const visible = panel.dataset.landPane === landPage || (landPage === "layers" && panel === locationPanel);
+      panel.toggleAttribute("data-detail-hidden", focused && !visible);
     }
     for (const button of landNav.querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.dataset.landPage === landPage));
     }
+    q("landFieldActions").toggleAttribute("data-detail-hidden", focused && !["field", "layers", "archive"].includes(landPage));
+    q("landScope").toggleAttribute("data-detail-hidden", focused && !["scenes", "soil"].includes(landPage));
     q("landSoilHistory").toggleAttribute("data-detail-hidden", focused && !["soil", "archive"].includes(landPage));
     q("landOutput").toggleAttribute("data-detail-hidden", focused && landPage === "field");
     workspaceHelp(landNav, "land." + landPage, i18n.getLocale());
@@ -212,7 +221,9 @@ export function mountLandAssessment({ i18n }) {
     const request = ++openRequest;
     explicitAtlasSelection = undefined;
     dialog.dataset.landFocused = String(Boolean(target) || document.documentElement.dataset.uiLayout === "mobile");
-    const page = target === "landOutput" ? "archive" : q(target)?.closest("[data-land-pane]")?.dataset.landPane;
+    const page = layer || target === "landWorld"
+      ? "layers"
+      : target === "landOutput" ? "archive" : q(target)?.closest("[data-land-pane]")?.dataset.landPane;
     selectLandPage(page || "field");
     if (!dialog.open) dialog.showModal();
     if (newField) q("landReset").click();
@@ -226,7 +237,7 @@ export function mountLandAssessment({ i18n }) {
       if (target) {
         const element = q(target);
         if (!element.matches("input, select")) element.tabIndex = -1;
-        element.focus();
+        element.focus({ preventScroll: true });
       }
     } catch {
       if (dialog.open && request === openRequest) fail(new Error("storageFailed"));
@@ -308,7 +319,7 @@ export function mountLandAssessment({ i18n }) {
   });
   q("landReset").addEventListener("click",()=>{
     clearMap();for(const id of [...coords,"landName","landCrop","landNotes","landLon","landLat"])q(id).value="";
-    q("landUse").value="open";q("landRadius").value="500";dates();q("landAreaOutput").textContent="";resetResults();
+    q("landUse").value="open";q("landRadius").value="500";dates();q("landAreaOutput").textContent="";refreshCropBank();resetResults();
   });
   i18n.onLocaleChange(render);
   return { open, atlasSelection: () => explicitAtlasSelection };

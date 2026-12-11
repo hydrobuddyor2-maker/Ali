@@ -686,6 +686,10 @@ html[data-ui-layout="mobile"] #stockSolutionPanel :is(legend, label, .hint) {
   overflow-wrap: anywhere;
 }
 
+html[data-ui-layout="mobile"] .app-shell[data-workspace-detail="overview"] #stockSolutionPanel:not([data-industrial-detail]) > :not(#industrialOverview, #industrialStopDock) {
+  display: none;
+}
+
 html[data-ui-layout="mobile"] #industrialOverview .main {
   padding-inline: 0;
 }

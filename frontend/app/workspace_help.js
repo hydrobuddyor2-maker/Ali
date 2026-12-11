@@ -42,12 +42,12 @@ const guidance = {
     "先填写地块名称、用途和位置或边界，再请求地图。"
   ],
   "land.layers": [
-    "Choose a historical map year and layer. This is not a current satellite photograph.",
-    "سال و لایه نقشه تاریخی را انتخاب کنید؛ این تصویر ماهواره‌ای امروز نیست.",
-    "Historisches Kartenjahr und Ebene auswählen; kein aktuelles Satellitenfoto.",
-    "Elija año y capa histórica; no es una imagen satelital actual.",
-    "Kies historisch kaartjaar en laag; geen actuele satellietfoto.",
-    "选择历史地图年份和图层；不是当前卫星照片。"
+    "Set the field location or boundaries, choose the map year and layer, then load the historical map.",
+    "موقعیت یا حدود قطعه را مشخص کنید، سال و لایه را انتخاب کنید و سپس نقشهٔ تاریخی را بارگیری کنید.",
+    "Lage oder Grenzen der Fläche festlegen, Kartenjahr und Ebene wählen und die historische Karte laden.",
+    "Defina la ubicación o los límites de la parcela, elija el año y la capa y cargue el mapa histórico.",
+    "Stel de ligging of grenzen van het perceel in, kies jaar en laag en laad de historische kaart.",
+    "设置地块位置或边界，选择年份和图层，然后加载历史地图。"
   ],
   "land.scenes": [
     "Choose dates, search scenes and select an index. Check cloud coverage and data quality before interpretation.",

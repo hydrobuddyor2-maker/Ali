@@ -145,3 +145,26 @@
   font-weight: bold;
 }
 #stockSessionFeedback { overflow-x: auto; }
+
+.stock-form-section,
+.stock-liquid-fields {
+  display: grid;
+  gap: 0.55rem;
+  min-inline-size: 0;
+  margin-block: 0.55rem;
+}
+
+.stock-liquid-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  padding: 0.65rem;
+}
+
+.stock-form-section label:not(.stock-checkbox) {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.stock-form-section :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  min-inline-size: 0;
+}

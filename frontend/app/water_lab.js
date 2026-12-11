@@ -1,3 +1,4 @@
+import { bindFormDraft } from "./form_draft.js";
 import { workspaceHelp } from "./workspace_help.js";
 import { reportDial, reportVisuals } from "./report_visuals.js";
 import { createLatestRequestGate } from "../request_gate.js";
@@ -28,6 +29,8 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
   let opening = false;
   let report;
   let lastInput;
+  let sampleDraft;
+  let measurementGroup = null;
   let tab = "overview";
   let comparisonVersion = 0;
   let samples = storageGet(SAMPLE_KEY, []);
@@ -398,6 +401,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     }
     samples = next;
     sampleOptions(selected);
+    sampleDraft?.save();
     q("Status").textContent = i18n.t("tissue.saved");
   }
 
@@ -527,9 +531,36 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     localizedTabs();sampleOptions(q("Samples").value);
     workspaceHelp(q("").querySelector(".water-lab-tabs"), "water." + (tab === "compare" ? "history" : tab), i18n.getLocale());
     for(const heading of q("Measurements").querySelectorAll("[data-water-group]")) heading.querySelector("button").textContent=tr(heading.dataset.waterGroup);
+    refreshMeasurementGroups();
     for (const [key, field] of fields) field.label.textContent = fieldLabel(key);
     for (const select of [q("Use"),q("DefaultUse")])for (const option of select.options) option.textContent = t(option.value);
     updateProgress();if (report) render(); else renderPanels();
+  }
+
+  function refreshMeasurementGroups() {
+    const groupButtons = q("MeasurementGroups");
+    const headings = Array.from(q("Measurements").querySelectorAll("[data-water-group]"));
+    const choices = [[null, i18n.t("common.all")], ...headings.map(heading => [heading.dataset.waterGroup, tr(heading.dataset.waterGroup)])];
+    groupButtons.replaceChildren(...choices.map(([key, label]) => {
+      const button = node("button", label);
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(key === measurementGroup));
+      button.addEventListener("click", () => {
+        measurementGroup = key;
+        // Keep collapsed sections collapsed when returning to All. A
+        // direct group selection opens just that section for data entry.
+        if (key !== null) {
+          const toggle = headings.find(heading => heading.dataset.waterGroup === key)?.firstElementChild;
+          if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
+        }
+        for (const row of q("Measurements").tBodies[0].rows) {
+          row.toggleAttribute("data-wl-filtered", key !== null && row.dataset.wlMeasurementGroup !== key);
+        }
+        Array.from(groupButtons.children).forEach((control, index) =>
+          control.setAttribute("aria-pressed", String(choices[index][0] === key)));
+      });
+      return button;
+    }));
   }
 
   async function activate() {
@@ -543,13 +574,14 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
       const groups={basic:["ECw","pH","TDS","temperature","turbidity","suspended_solids"],cation:["Ca","Mg","Na","K"],anion:["Cl","SO4","S","NO3","NO3_N","NH4","NH4_N","PO4","P"],hardness:["HCO3","CO3","CaCO3","KH","hardness","SAR"],micro:["B","Fe","Mn","Cu","Zn","Mo","SiO2"]};
       const used=new Set(Object.values(groups).flat());groups.other=Object.keys(schema.measurements).filter(k=>!used.has(k));
       for(const [group,keys] of Object.entries(groups)) {
-        const heading=tbody.insertRow();heading.className="water-lab-group";
+        const heading=tbody.insertRow();heading.className="water-lab-group";heading.dataset.wlMeasurementGroup=group;
         const th=node("th");th.colSpan=3;th.dataset.waterGroup=group;heading.append(th);
         const toggle=node("button",tr(group));toggle.type="button";toggle.className="wl-group-toggle";toggle.setAttribute("aria-expanded","true");th.append(toggle);
         toggle.addEventListener("click",()=>{const expanded=toggle.getAttribute("aria-expanded")==="true";toggle.setAttribute("aria-expanded",String(!expanded));for(let row=heading.nextElementSibling;row&&!row.classList.contains("water-lab-group");row=row.nextElementSibling)row.hidden=expanded;});
       for (const key of keys) {
         const unit=schema.measurements[key];if(!unit)continue;
         const row = tbody.insertRow();
+        row.dataset.wlMeasurementGroup = group;
         const label = node("label");
         const input = node("input");
         input.id = "waterLabMeasure-" + key;
@@ -567,6 +599,13 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
       q("DefaultUse").replaceChildren(...Array.from(q("Use").options,o=>o.cloneNode(true)));
       q("DefaultUse").value=q("Use").value;
       q("Precision").value=String(settings.precision);
+      sampleDraft = bindFormDraft("horticalc.waterLab.sampleDraft.v1", q("Form"), {
+        id: q("SampleId"), name: q("Name"), source: q("Source"), date: q("Date"), use: q("Use"),
+        ...Object.fromEntries(Array.from(fields, ([key, field]) => [key, field.input])),
+      }, { onFailure: () => { q("Status").textContent = i18n.t("errors.saveFailed"); } });
+      const rememberedId = q("SampleId").value;
+      activeId = samples.some(sample => sample.id === rememberedId) ? rememberedId : null;
+      q("SampleId").value = activeId || "—";
       q("Interpret").disabled = false;
       q("Status").textContent = "";
       refreshLocalized();
@@ -618,6 +657,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     activeId=null;q("SampleId").textContent="—";
     sampleOptions();
     invalidate();
+    sampleDraft?.save();
     if (!schema && !opening) void activate();
   });
   q("HistorySearch").addEventListener("input", renderHistory);
@@ -642,6 +682,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
     q("Source").value=sample.source||"";q("Date").value=sample.date||"";
     q("Use").value = sample.use;
     for (const [key, { input }] of fields) input.value = sample.measurements[key] ?? "";
+    sampleDraft?.save();
     q("Form").requestSubmit();
   });
   q("Delete").addEventListener("click", () => {

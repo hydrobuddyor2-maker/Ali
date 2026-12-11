@@ -24,17 +24,20 @@ function sync(runtime, populate) {
 
 async function start() {
   const started = globalThis.performance.now();
-  console.info("P0_RUNTIME: load interpreter");
-  const { loadPyodide } = await import(asset("pyodide/pyodide.mjs"));
-  const runtime = await loadPyodide({ indexURL: asset("pyodide/") });
-  console.info("P0_RUNTIME: load scientific libraries");
-  const [, manifest, archiveBytes] = await Promise.all([
-    runtime.loadPackage(["numpy", "scipy", "pyyaml", "micropip", "cryptography"]),
-    fetch(asset("runtime-wheels.json")).then((response) => {
+  console.info("P0_RUNTIME: load interpreter and bundled assets");
+  const interpreter = import(asset("pyodide/pyodide.mjs")).then(({ loadPyodide }) =>
+    loadPyodide({ indexURL: asset("pyodide/") }));
+  const [runtime, manifest, archiveBytes] = await Promise.all([
+    interpreter.then(async runtime => {
+      console.info("P0_RUNTIME: load scientific libraries");
+      await runtime.loadPackage(["numpy", "scipy", "pyyaml", "micropip", "cryptography"]);
+      return runtime;
+    }),
+    fetch(asset("runtime-wheels.json")).then(response => {
       if (!response.ok) throw new Error("Missing packaged API dependencies");
       return response.json();
     }),
-    fetch(asset("product.zip")).then((response) => {
+    fetch(asset("product.zip")).then(response => {
       if (!response.ok) throw new Error("Missing packaged product source");
       return response.arrayBuffer();
     }),

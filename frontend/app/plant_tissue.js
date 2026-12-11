@@ -1,3 +1,5 @@
+import { bindFormDraft, draftFields } from "./form_draft.js";
+import { storageGet } from "./storage.js";
 import { mountTissueMobile } from "./tissue_mobile.js";
 import { referenceBars, reportVisuals } from "./report_visuals.js";
 import { renderTissueVisuals, tissueSampleSummary, tissueChartModel } from "./tissue_visuals.js";
@@ -10,6 +12,7 @@ const trace = ["Fe", "Mn", "Zn", "B", "Cu", "Mo", "Na", "Cl"];
 const commercial = ["N_NO3", "N_NH4", "P", "K", "Mg", "Ca", "S", "Fe", "Mn", "Zn", "B", "Cu", "Si", "Mo", "Na", "Cl"];
 const storageKey = "horticalc.tissue.profiles.v1";
 const diagnosisStorageKey = "horticalc.tissue.diagnoses.v1";
+const assayDraftKey = "horticalc.tissue.assayDraft.v1";
 
 // Session-only opt-in: diagnosis supplies optimizer priorities; WUE supplies temporary, unapproved targets.
 export function tissueNutritionContext(enabled, mode, result, input, priority) {
@@ -46,6 +49,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   let opening = false;
   let resultInput = null;
   let mobileView;
+  let assayDraft;
   const farmerReport = createFarmerReportActions({ prefix: "tissue", root: q("tissueDiagnosisReport"), i18n, pdfEnabled: true, onPdfError: errorMessage });
   q("tissueHistoryElement").replaceChildren(...[...macro, ...trace].map(key => option(key, key)));
   function refreshOverview() {
@@ -428,6 +432,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
     options();
     wueOptions();
     drawRows();
+    assayDraft?.save();
   }
   function changeMode() {
     q("tissueScope").hidden = mode.value !== "tissue";
@@ -531,6 +536,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
       q("tissueSampleMatch").checked = input.sample_matches_reference === true;
       q("tissueSprayed").checked = input.possible_spray_contamination === true;
       inputs.forEach((field, key) => { field.value = input.composition[key] == null ? "" : String(input.composition[key]); });
+      assayDraft?.save();
       await calculate();
     } catch (error) { invalidate(); errorMessage(error); }
   }
@@ -610,7 +616,18 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
       savedDiagnoses = history;
       savedDiagnosisOptions();
       options();
-      drawRows();
+      const draft = storageGet(assayDraftKey, null);
+      if (draft && Array.from(mode.options).some(option => option.value === draft.tissueMode)) {
+        mode.value = draft.tissueMode;
+        changeMode();
+      } else drawRows();
+      assayDraft = bindFormDraft(assayDraftKey, q("plantTissueDialog"), () => ({
+        ...draftFields(["tissueMode", "tissueDiagnosisReference", "tissueDiagnosisName", "tissueLabSampleId",
+          "tissueSampleDate", "tissueSampleGroup", "tissueCultivar", "tissueName", "tissueWue",
+          "tissueDose", "tissueVolume", "tissueVolumeUnit", "tissueDoseUnit", "tissueBasis", "tissueDensity"]),
+        ...Object.fromEntries(Array.from(inputs, ([key, input]) => ["assay:" + key, input])),
+      }), { onFailure: () => status(i18n.t("errors.saveFailed")) });
+      showReference(false);
       opened = true;
       q("tissueCalculate").disabled = false;
       refreshOverview();
@@ -693,7 +710,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
     onChoose(kind, record, index) {
       const nextMode = kind === "diagnostic" ? "diagnosis" : "tissue";
       if (mode.value !== nextMode) { mode.value = nextMode; changeMode(); }
-      if (kind === "diagnostic") { diagnosisSelect.value = record.id; showReference(); }
+      if (kind === "diagnostic") { diagnosisSelect.value = record.id; showReference(); assayDraft?.save(); }
       else if (kind === "profiles") { profile.value = index < factory.length ? "f:" + index : "u:" + (index-factory.length); choose(); }
       else { if (![...wueSelect.options].some(o=>o.value===record.id)) { profile.value=""; choose(); } wueSelect.value=record.id; wueSelect.dispatchEvent(new Event("change",{bubbles:true})); }
     },

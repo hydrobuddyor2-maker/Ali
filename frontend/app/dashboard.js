@@ -116,6 +116,7 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
     stamp.title = [measured?.zone_id, measured?.station_id, reading?.source].filter(Boolean).join(" · ");
     stamp.hidden = !Number.isFinite(timestamp.getTime());
     if (!stamp.hidden) {
+      stamp.dateTime = timestamp.toISOString();
       stamp.textContent = t("lastReading") + " · " + new Intl.DateTimeFormat(i18n.getLocale(), {
         dateStyle: "short", timeStyle: "short",
       }).format(timestamp);
@@ -441,11 +442,12 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
     if (menu.open) menu.close();
     // Reports must open the existing saved-record workspaces, not the
     // generic lab overview. The same shell owns Back and Forward.
-    if (button.closest("#mobileReports") && ["water-lab", "tissue"].includes(route)) {
+    if (button.closest("#mobileReports") && ["water-lab", "tissue", "soil"].includes(route)) {
       shell.show(route, { detail: "history" });
     } else if (route === "solver" && button.closest("#mobileModules")) shell.show("nutrition");
+    else if (route === "stocks" && mobile) shell.show("stocks", { detail: "overview" });
     else if (route === "soil" && button.closest("#mobileAtlas")) {
-      shell.show("soil");
+      shell.show("soil", { detail: "analysis" });
       if (mapRecord) void onAtlasSoil(mapRecord.id);
     } else if (route in routes) shell.show(routes[route]);
     else if (route === "reports") shell.show("reports");

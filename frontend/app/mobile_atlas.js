@@ -180,7 +180,7 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
   function openDetails(route, options = {}) {
     const field = selectedField();
     const targets = {
-      "map-layers": field ? "landLayer" : "landLon", "map-center": "landLon", "map-add": "landName",
+      "map-layers": "landLayer", "map-center": "landLon", "map-add": "landName",
       "map-details": "landName", "map-report": field ? "landOutput" : "landRecords"
     };
     const target = options.target || targets[route];
@@ -205,7 +205,7 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
 
   function selectLayer(value) {
     if (!selectedField()) {
-      openDetails("map-layers", { layer: value });
+      openDetails("map-layers", { layer: value, target: "landLon" });
       return;
     }
     layer = value;

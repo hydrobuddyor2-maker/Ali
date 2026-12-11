@@ -569,3 +569,10 @@
 #soilTestDialog .sl-nutrients [data-sl-measure="S"] {
   --tone: #b65480;
 }
+
+html[data-ui-layout="mobile"] #soilTestDialog .sl-head button {
+  flex: none;
+  max-inline-size: 50%;
+  overflow-wrap: normal;
+  word-break: normal;
+}

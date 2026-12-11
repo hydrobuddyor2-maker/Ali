@@ -40,7 +40,10 @@ async function assertMobileHomeLayout(page) {
       for (const locale of supportedLocales) {
         setLocale(locale, { persist: false });
         await document.fonts.ready;
-        const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const bottom = selector => rect(selector).bottom;
+        const title = rect(".dash-site-picker");
+        const growth = rect(".dash-growth");
         const links = [...document.querySelectorAll("#mobileSharedHeader, #mobileSharedHeader .dash-icon-button, .app-shell, #mobileAppNavigation, .dash-tile,.dash-quick-button,.dash-tab")];
         layouts.push({
           links: links.map((node) => {
@@ -49,6 +52,7 @@ async function assertMobileHomeLayout(page) {
           }),
           alertVisible: bottom(".dash-alert") <= document.querySelector(".dash-bottom").getBoundingClientRect().top + 1,
           noScroll: document.body.scrollHeight <= document.body.clientHeight + 1,
+          headerFits: title.right <= growth.left && growth.bottom <= rect("#dashboardMap").top + 1,
         });
       }
       return layouts;
@@ -60,6 +64,7 @@ async function assertMobileHomeLayout(page) {
   for (const layout of mobileHomeLayouts) {
     assert.equal(layout.alertVisible, true);
     assert.equal(layout.noScroll, true);
+    assert.equal(layout.headerFits, true);
     assert.deepEqual(layout.links, mobileHomeLayouts[0].links);
   }
   const navigation = page.locator("#mobileAppNavigation");

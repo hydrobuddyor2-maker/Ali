@@ -224,6 +224,24 @@ function updateSolverTargetScaleDisplay() {
   tissueContextView.renderTargetScale(solverTargetScaleValue, solverTargetScaleDownButton, solverTargetScaleUpButton, solverTargetScaleFactor);
 }
 
+const targetDraftKey = "horticalc.solver.targetDraft.v1";
+
+function persistTargetDraft() {
+  if (!storageSet(targetDraftKey, solverTargetValues)) {
+    notifications.setSolverApplyStatus(t("errors.saveFailed"));
+  }
+}
+
+function restoreTargetDraft() {
+  const saved = storageGet(targetDraftKey, null);
+  for (const field of solverTargetDefinitions) {
+    const value = saved?.[field.key];
+    if (!Number.isFinite(value) || value < 0) continue;
+    solverTargetValues[field.key] = value;
+    solverTargetBaseValues[field.key] = value;
+  }
+}
+
 function applySolverTargetScaleFactor(nextFactor) {
   if (tissueContextView.wueDraft()) return;
   solverTargetScaleFactor = applyScaledValues(
@@ -235,6 +253,7 @@ function applySolverTargetScaleFactor(nextFactor) {
       else delete solverTargetValues[field.key];
     },
   );
+  persistTargetDraft();
   updateSolverTargetScaleDisplay();
   renderSolverTargetsTable();
   renderSolverResults(null);
@@ -326,6 +345,7 @@ function renderSolverTargetsTable() {
             solverTargetValues[field.key] = value;
             solverTargetBaseValues[field.key] = value / solverTargetScaleFactor;
           }
+          persistTargetDraft();
         }
         editNutrientValues();
       },
@@ -653,6 +673,7 @@ async function runSolve({ allowAutoApply = true, stockSettings } = {}) {
     if (allowAutoApply && solverAutoApplyEnabled() && resultCanApply(data)) {
       onApplyResult({ switchToCalculator: false });
     }
+    return data;
   } catch (error) {
     if (solveRequests.isCurrent(version)) notifications.reportError(error, t("errors.solveFailed"));
   }
@@ -724,6 +745,7 @@ function applyNutrientSolution(solution) {
       solverTargetValues[field.key] = targets[field.key];
     }
   });
+  persistTargetDraft();
   updateSolverTargetScaleDisplay();
   if (solution && Object.prototype.hasOwnProperty.call(solution, "solver_config")) {
     applyConfig(solution.solver_config || {});
@@ -744,6 +766,7 @@ function resetSolverTargets() {
     delete solverTargetValues[field.key];
     delete solverTargetBaseValues[field.key];
   });
+  persistTargetDraft();
   updateSolverTargetScaleDisplay();
   renderSolverTargetsTable();
   renderSolverResults(null);
@@ -966,6 +989,7 @@ function mount({ configDefinitions = [], config = {} } = {}) {
   if (mounted) return;
   mounted = true;
   restoreSolverAutoApplyPreference();
+  restoreTargetDraft();
   inventory.mount();
   if (autoRecommendInput) autoRecommendInput.checked = storageGet(AUTO_RECOMMEND_KEY, false) === true;
   recommendButton.addEventListener("click", () => recommendFromBank());

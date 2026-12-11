@@ -78,20 +78,8 @@
     grid-row: 1;
   }
 
-  :where(html[data-ui-layout="mobile"]) .dash-site-name {
-    grid-column: 1;
-    grid-row: 2;
-    min-height: 0.8rem;
-  }
-
   :where(html[data-ui-layout="mobile"]) .dash-growth {
     grid-column: 2;
-    grid-row: 1 / 3;
-  }
-
-  :where(html[data-ui-layout="mobile"]) .dash-site-time:not([hidden]) {
-    grid-column: 1 / -1;
-    margin: 0;
   }
 
   :where(html[data-ui-layout="mobile"]) .dash-header .dash-icon-button {
@@ -311,22 +299,10 @@
 
   :where(html[data-ui-layout="mobile"]) .nutrilab-dashboard .dash-site {
     grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
-    grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr);
     align-items: center;
   }
 
-  :where(html[data-ui-layout="mobile"]) .nutrilab-dashboard .dash-site-time:not([hidden]) {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: end;
-    padding: 0;
-    background: transparent;
-    font-size: calc(var(--home-caption) * 0.72);
-    white-space: nowrap;
-  }
-
   :where(html[data-ui-layout="mobile"]) .nutrilab-dashboard .dash-growth {
-    grid-row: 1;
     justify-self: end;
     padding: 0.12rem 0.32rem;
     font-size: var(--home-caption);
@@ -696,7 +672,10 @@
 
   :where(html[data-ui-layout="mobile"]) #mobileSettings .rail-settings-controls > label {
     display: grid;
-    grid-template-rows: 2.4em minmax(2.75rem, auto);
+    grid-template-rows: minmax(2.4em, auto) minmax(2.75rem, auto);
+    align-content: space-between;
+    gap: 0.35rem;
+    overflow-wrap: break-word;
     min-width: 0;
     padding: 0.45rem;
     border-radius: 0.65rem;

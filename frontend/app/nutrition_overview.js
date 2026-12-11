@@ -153,7 +153,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     else if (key === "targets") transfer(q("solverTargetsTable").closest(".solver-panel"));
     else if (key === "volume") transfer(q("configLitersStatus"));
     else if (["acid","temperature","method"].includes(key)) {
-      for (const element of stocks.manualSetupNodes) transfer(element);
+      for (const element of stocks.manualSetupNodes(key)) transfer(element);
     } else if (key === "report") {
       if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
       else {
@@ -170,12 +170,21 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
           const download = node("button","btn btn--outline",i18n.t("tissue.manualDownload"));
           download.type = "button";
           download.addEventListener("click", () => { if (solver.lastResult === result) downloadFarmerText(text, "nutrition"); });
-          body.append(copy, download);
+          const comparison = node("button", "btn btn--outline", t("comparison"));
+          comparison.type = "button";
+          comparison.addEventListener("click", () => {
+            dialog.close();
+            restore();
+            shell.show("solver", { anchor: "solver-comparison" });
+          });
+          const commands = node("div", "nutrition-report-actions");
+          commands.append(download, copy, comparison);
+          body.insertBefore(commands, output);
           if (solver.canReviewLabResult) {
             const review = node("button","btn btn--outline",i18n.t("tissue.industrialReview"));
             review.type = "button";
             review.addEventListener("click", () => { if (solver.lastResult === result) { dialog.close(); restore(); void onLabIndustrialReview(); } });
-            body.append(review);
+            commands.append(review);
           }
         }).catch(error => {
           if (revision === reportRevision && dialog.open) {
@@ -225,9 +234,10 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       if (running) return;
       running = true;
       refresh();
-      try { await solver.runSolve({ allowAutoApply:false }); }
+      let result;
+      try { result = await solver.runSolve({ allowAutoApply:false }); }
       finally { running = false; refresh(); }
-      if (solver.lastResult && shell.isActive("nutrition")) shell.show("solver",{ anchor:"solver-comparison" });
+      if (result && result === solver.lastResult && shell.isActive("nutrition")) open("report");
     } else open(key);
   });
   function queueRefresh() {

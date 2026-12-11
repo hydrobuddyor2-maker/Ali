@@ -27,6 +27,7 @@ export function createCalculatorController({
   getSolverRecipe, getStockSettings = () => null, onRecipeApplied = () => {},
   onResultStateChange = () => {},
   saveSnapshot = async () => {},
+  stageSnapshot = () => {},
 }) {
 const fertilizerSelectTableWrap = qs("#fertilizerSelectTableWrap");
 const calculatorTableWrap = qs("#calculatorTableWrap");
@@ -408,6 +409,17 @@ function renderCalculatorTable() {
   });
 }
 
+let draftPersistenceEnabled = false;
+
+function persistCalculatorDraft() {
+  if (!draftPersistenceEnabled) return;
+  try {
+    stageSnapshot(buildSolutionSnapshot());
+  } catch (error) {
+    notifications.setCopyCalculatorStatus(t("errors.saveFailed") + " · " + (error.message || ""));
+  }
+}
+
 function scheduleRecalculate() {
   const requestVersion = calculationRequests.reserve();
   setCalculatorResultCurrent(false);
@@ -415,9 +427,10 @@ function scheduleRecalculate() {
     clearTimeout(recalculateTimer);
   }
   if (water.osmosisPercent === null || !chemistry.valid() || hasInvalidDose()) return;
+  persistCalculatorDraft();
   recalculateTimer = setTimeout(async () => {
     try {
-      await calculateAndRender(null, requestVersion);
+      if (await calculateAndRender(null, requestVersion) && draftPersistenceEnabled) await saveSnapshot(buildSolutionSnapshot());
     } catch (error) {
       notifications.reportError(error, t("errors.calculateFailed"));
     }
@@ -705,6 +718,7 @@ return {
   refreshLocalized,
   scaleBatch,
   scheduleRecalculate,
+  enableDraftPersistence() { draftPersistenceEnabled = true; },
   setFertilizers,
 };
 }

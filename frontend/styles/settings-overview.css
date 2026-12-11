@@ -1,4 +1,9 @@
 /* Approved settings cards; the shared application shell owns the safe areas and navigation. */
+#mobileSettings .rail-settings-controls #configLitersStatus {
+  width: 100%;
+  margin: 0;
+}
+
 #mobileSettings {
   min-width: 0;
 }

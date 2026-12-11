@@ -36,6 +36,7 @@ import { createBrowserSnapshotStore, migrateStoredSelections } from "./browser_c
 import { createUnitService } from "./units.js";
 import { createWaterController } from "./water.js";
 import { mountWaterLab } from "./water_lab.js";
+import { mountSolarCalendar } from "./solar_calendar.js";
 
 const notifications = createNotifications(i18n);
 const snapshotStore = createBrowserSnapshotStore({
@@ -121,6 +122,7 @@ calculator = createCalculatorController({
   getSolverUrea: () => solver.ureaAsNh4,
   getSolverRecipe: () => solver.resultRecipe,
   saveSnapshot: snapshotStore.save,
+  stageSnapshot: snapshotStore.stage,
   getStockSettings: () => stocks?.attachment || null,
   onRecipeApplied(recipe) {
     stocks?.load(recipe.stock_solution || null);
@@ -178,8 +180,14 @@ stocks = createStocksController({
   onSettingsChange: ({ valid = true } = {}) => {
     solver.invalidateRecommendation();
     if (!valid || water.osmosisPercent === null) return;
-    Promise.resolve().then(() => snapshotStore.save(calculator.buildSolutionSnapshot()))
-      .catch((error) => notifications.reportError(error, i18n.t("errors.saveFailed")));
+    try {
+      const snapshot = calculator.buildSolutionSnapshot();
+      snapshotStore.stage(snapshot);
+      void snapshotStore.save(snapshot)
+        .catch(error => notifications.reportError(error, i18n.t("errors.saveFailed")));
+    } catch (error) {
+      notifications.reportError(error, i18n.t("errors.saveFailed"));
+    }
   },
   onClose: () => shell.show("fertilizers"),
   onNavigate: view => shell.show(view),
@@ -474,6 +482,7 @@ shell = createShellController({
   onDetailChange(view, detail) {
     if (view === "water-lab") waterLab?.renderTab(detail);
     if (view === "tissue") plantTissue?.renderTab(detail);
+    if (view === "soil") scienceModules?.renderSoilTab(detail);
     if (view === "stocks" && detail === "lab-review") stocks.openLabReview(labIndustrialReview);
     else if (view === "stocks" && stocks.isLabReview) {
       stocks.close();
@@ -559,22 +568,13 @@ async function loadStartupResources() {
   };
 }
 
-async function loadInitialWater(preferences, errors) {
+async function fetchInitialWater(preferences) {
   const preferred = preferences.last_water_profile || "default.yml";
   try {
-    const profile = await water.loadProfile(preferred);
-    water.setSelectedProfile(preferred.endsWith(".yml") ? preferred : `${preferred}.yml`);
-    water.applyProfile(profile);
+    return { filename: preferred.endsWith(".yml") ? preferred : preferred + ".yml",
+      profile: await water.loadProfile(preferred) };
   } catch {
-    try {
-      const profile = await water.loadProfile("default");
-      water.setSelectedProfile("default.yml");
-      water.applyProfile(profile);
-    } catch (defaultError) {
-      errors.push({ error: defaultError, message: i18n.t("errors.loadWaterProfile") });
-      notifications.reportError(defaultError, i18n.t("errors.loadWaterProfile"));
-      water.renderTable();
-    }
+    return { filename: "default.yml", profile: await water.loadProfile("default") };
   }
 }
 
@@ -604,7 +604,21 @@ function finishStartupDashboard() {
 async function init() {
   notifications.setApiStatus(i18n.t("status.loadingData"), "loading");
   showStartupDashboard();
-  const [preferences, resources] = await Promise.all([api.loadPreferences(), loadStartupResources()]);
+  const preferencesRequest = api.loadPreferences();
+  const resourcesRequest = loadStartupResources();
+  const snapshotRequest = snapshotStore.restore().then(
+    snapshot => ({ snapshot }),
+    error => ({ error }),
+  );
+  // A fresh or reset workspace can fetch its defaults while the banks load.
+  const defaultsRequest = snapshotRequest.then(result => {
+    if (result.snapshot) return null;
+    return Promise.allSettled([
+      preferencesRequest.then(fetchInitialWater),
+      api.fetchDefaultRecipe(i18n.t("errors.loadDefaultRecipe")),
+    ]);
+  });
+  const [preferences, resources] = await Promise.all([preferencesRequest, resourcesRequest]);
   resources.errors.forEach(({ error, message }) => notifications.reportError(error, message));
 
   i18n.configureSupportedLocales(resources.preferenceOptions.locales);
@@ -640,7 +654,7 @@ async function init() {
     onNavigate: detail => shell.show("water-lab", { detail, scroll: false }),
     onBack: () => shell.back(),
   });
-  scienceModules = mountScienceModules({ api, i18n, onNutritionContext: solver.setSoilContext, onClimateReading: dashboard.onReading, onClimateProfiles: dashboard.onClimateProfiles, onSoilReport: dashboard.onSoil });
+  scienceModules = mountScienceModules({ api, i18n, onNutritionContext: solver.setSoilContext, onClimateReading: dashboard.onReading, onClimateProfiles: dashboard.onClimateProfiles, onSoilReport: dashboard.onSoil, onSoilNavigate: (detail, options) => shell.show("soil", { detail, ...options }) });
   plantTissue = mountPlantTissue({ api, i18n, onNutritionContext: solver.setTissueContext, onDiagnosis: dashboard.onTissue, onNavigate: detail => shell.show("tissue", { detail, scroll: false }) });
   const migrationMessage = i18n.t("catalogue.migrationFailed");
   const reportMigrationError = (error) => {
@@ -651,10 +665,8 @@ async function init() {
   catch (error) { reportMigrationError(error); }
   solver.setAllowedContext("global");
 
-  let snapshot = null;
-  try {
-    snapshot = await snapshotStore.restore();
-  } catch (error) {
+  const { snapshot, error } = await snapshotRequest;
+  if (error) {
     reportMigrationError(error);
     if (!window.confirm(i18n.t("catalogue.recoverSnapshot"))) {
       notifications.finishStartup(resources.errors);
@@ -683,8 +695,16 @@ async function init() {
       ph_adjuster_names: snapshot.ph_adjuster_names,
     }, { applyLiters: false });
   } else {
-    const defaultRecipe = api.fetchDefaultRecipe(i18n.t("errors.loadDefaultRecipe"));
-    const [, recipe] = await Promise.allSettled([loadInitialWater(preferences, resources.errors), defaultRecipe]);
+    const [source, recipe] = await defaultsRequest;
+    if (source.status === "fulfilled") {
+      water.setSelectedProfile(source.value.filename);
+      water.applyProfile(source.value.profile);
+    } else {
+      const message = i18n.t("errors.loadWaterProfile");
+      resources.errors.push({ error: source.reason, message });
+      notifications.reportError(source.reason, message);
+      water.renderTable();
+    }
     if (recipe.status === "fulfilled") {
       calculator.applyRecipe(recipe.value, { applyLiters: false });
     } else {
@@ -698,6 +718,8 @@ async function init() {
 
   // Inputs and controllers are ready. The initial result can arrive while the
   // user navigates. The calculator already discards results for edited inputs.
+  mountSolarCalendar(i18n);
+  calculator.enableDraftPersistence();
   finishStartupDashboard();
   try {
     await calculator.calculateAndRender();

@@ -25,23 +25,87 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    text-align: center;
+    text-align: start;
   }
 
   html[data-ui-layout="mobile"] #mobileSharedHeader .dash-header-actions {
-    gap: 4px;
+    gap: 2px;
   }
 
   html[data-ui-layout="mobile"] #mobileSharedHeader .dash-icon-button {
-    border-radius: 0.72rem;
+    isolation: isolate;
+    border: 0;
     color: #23322a;
-    box-shadow: 0 1px 5px #21372820;
+    background: transparent;
+    box-shadow: none;
   }
 
-  html[data-ui-layout="mobile"] #mobileSharedHeader [data-dashboard-route="profile"] {
-    border-radius: 50%;
+  /* Draw the compact buttons within the full shared touch area. */
+  html[data-ui-layout="mobile"] #mobileSharedHeader .dash-icon-button::before {
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    border: 1px solid #e5e9df;
+    border-radius: 0.6rem;
+    background: #fffefb;
+    box-shadow: 0 1px 4px #21372822;
+    content: "";
+  }
+
+  html[data-ui-layout="mobile"] #mobileSharedHeader .dash-icon-button[data-dashboard-route="profile"] {
     color: #27703f;
+    background: transparent;
+  }
+
+  html[data-ui-layout="mobile"] #mobileSharedHeader [data-dashboard-route="profile"]::before {
+    inset: 3px;
+    border-radius: 50%;
     background: #e5efdf;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard .dash-site {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+    align-content: center;
+    column-gap: 0.55rem;
+    padding-inline: 0.25rem;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard :is(.dash-site-picker, .dash-site-name) {
+    min-width: 0;
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard :is(#dashboardTitle, .dash-site-name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard .dash-site-chevron {
+    flex: none;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard .dash-growth {
+    justify-self: end;
+    max-width: 100%;
+    padding: 0.32rem 0.56rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard .dash-growth .dash-icon {
+    flex: none;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard .dash-growth strong {
+    font-size: 1.15em;
+  }
+
+  html[data-ui-layout="mobile"] #homeDashboard .dash-climate-time {
+    padding-inline: 0.25rem;
+    font-size: clamp(0.56rem, 2.45vw, 0.69rem);
+    line-height: 1.1;
   }
 
   html[data-ui-layout="mobile"] #mobileAppNavigation {
@@ -162,6 +226,10 @@
 }
 
 @media screen and (orientation: portrait) and (height >= 540px) {
+  html[data-ui-layout="mobile"] #homeDashboard .dash-climate:has(.dash-climate-time:not([hidden])) {
+    grid-template-rows: minmax(0, 158fr) minmax(0, 114fr) auto;
+  }
+
   html[data-ui-layout="mobile"] #homeDashboard .dash-dial {
     width: 100%;
     height: 100%;

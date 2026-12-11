@@ -113,17 +113,25 @@ function snapshotObject(value) {
 }
 
 export function createBrowserSnapshotStore({ convert, migrateStock, storage = globalThis.localStorage }) {
+  const draftKey = LAST_SOLUTION_CALCULATED_KEY + ".draft.v1";
   let queue = Promise.resolve();
   let blocked = false;
   let initialized = false;
+  function stage(snapshot) {
+    if (!initialized || blocked) return;
+    storage.setItem(draftKey, JSON.stringify(snapshotObject(snapshot)));
+  }
+
   function save(snapshot) {
-    const copy = JSON.parse(JSON.stringify(snapshot));
+    const serialized = JSON.stringify(snapshot);
+    const copy = JSON.parse(serialized);
     const operation = queue.then(async () => {
       if (blocked || (!initialized && storage.getItem(LAST_SOLUTION_CALCULATED_KEY) !== null)) {
         throw new Error("Saved snapshot requires recovery before replacement");
       }
       const result = await convert(copy);
       storage.setItem(LAST_SOLUTION_CALCULATED_KEY, JSON.stringify(snapshotObject(result.stable)));
+      if (storage.getItem(draftKey) === serialized) storage.removeItem(draftKey);
       initialized = true;
     });
     // Keep write order, even after an individual failed save.
@@ -133,7 +141,9 @@ export function createBrowserSnapshotStore({ convert, migrateStock, storage = gl
   async function restore() {
     await queue;
     blocked = true;
-    const raw = storage.getItem(LAST_SOLUTION_CALCULATED_KEY);
+    const settled = storage.getItem(LAST_SOLUTION_CALCULATED_KEY);
+    const draft = storage.getItem(draftKey);
+    const raw = draft ?? settled;
     if (raw === null) {
       initialized = true;
       blocked = false;
@@ -149,8 +159,9 @@ export function createBrowserSnapshotStore({ convert, migrateStock, storage = gl
     const restored = snapshotObject(result.restored);
     // Never partially commit stock migration before catalogue conversion succeeds.
     if (legacyStock) archiveRaw(LAST_SOLUTION_CALCULATED_KEY + "_stock_backup", raw, storage);
-    if (JSON.stringify(original) !== JSON.stringify(stable)) {
+    if (draft !== null || JSON.stringify(original) !== JSON.stringify(stable)) {
       backupAndReplace(LAST_SOLUTION_CALCULATED_KEY, stable, storage);
+      if (draft !== null) storage.removeItem(draftKey);
     }
     initialized = true;
     blocked = false;
@@ -161,9 +172,11 @@ export function createBrowserSnapshotStore({ convert, migrateStock, storage = gl
     if (!blocked) throw new Error("No failed snapshot recovery");
     const raw = storage.getItem(LAST_SOLUTION_CALCULATED_KEY);
     archiveRaw("horticalc.catalogue_recovery::" + LAST_SOLUTION_CALCULATED_KEY, raw, storage);
+    archiveRaw("horticalc.catalogue_recovery::" + draftKey, storage.getItem(draftKey), storage);
+    storage.removeItem(draftKey);
     storage.removeItem(LAST_SOLUTION_CALCULATED_KEY);
     initialized = true;
     blocked = false;
   }
-  return { save, restore, recover };
+  return { stage, save, restore, recover };
 }

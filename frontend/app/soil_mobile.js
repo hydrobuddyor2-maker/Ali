@@ -13,7 +13,7 @@ de:["Übersicht","Analyse","Textur","Fruchtbarkeit","Verlauf","Referenz & Einste
 es:["Resumen","Análisis","Textura","Fertilidad","Historial","Referencia y ajustes","Sin muestra seleccionada","Muestras","Parcelas","pH de muestra","Cobertura","Fertilidad","Textura del suelo","Nutrientes principales","Detalles","Materia orgánica","Suelo físico y raíces","Compactación · profundidad · infiltración","Nuevo análisis","Comparar","Informe","Datos insuficientes","Sin clasificar","Sin datos","Elegir","Cerrar","Buscar","Arena","Limo","Arcilla"],
 nl:["Overzicht","Analyse","Textuur","Vruchtbaarheid","Historie","Referentie en instellingen","Geen monster geselecteerd","Monsters","Velden","Monster-pH","Dekking","Vruchtbaarheid","Bodemtextuur","Hoofdvoedingsstoffen","Details","Organische stof","Bodemfysica en wortelzone","Verdichting · worteldiepte · infiltratie","Nieuwe bodemtest","Vergelijken","Rapport","Onvoldoende gegevens","Niet geclassificeerd","Geen gegevens","Kiezen","Sluiten","Zoeken","Zand","Silt","Klei"],
 zh:["概览","分析","质地","肥力","历史","参考与设置","未选择样本","样本","地块","样本 pH","覆盖率","肥力筛查","土壤质地","主要养分","详情","有机质","土壤物理与根区","压实 · 根深 · 入渗","新土壤检测","比较","查看报告","数据不足","未分类","无数据","选择","关闭","搜索","砂粒","粉粒","黏粒"]};
-export function mountSoilMobile({i18n,getState,format}){
+export function mountSoilMobile({i18n,getState,format,onNavigate}){
  const root=document.getElementById("soilTestDialog");
  const q=id=>document.getElementById(id);
  const text=n=>(labels[i18n.getLocale()]||labels.en)[n];
@@ -57,11 +57,9 @@ export function mountSoilMobile({i18n,getState,format}){
  const physical=node("section","sl-mobile-detail");physical.dataset.slPane="physical";root.append(physical);
  const picker=document.createElement("dialog");picker.id="soilBankPicker";picker.className="sl-picker";root.append(picker);
  const mobile=()=>document.documentElement.dataset.uiLayout==="mobile";
- function show(key,measure){root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ function show(key){root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   root.querySelectorAll("[data-sl-pane]").forEach(e=>{e.toggleAttribute("data-sl-visible",e.dataset.slPane.split(" ").includes(key))});
   const rows=q("soilMeasurements")?.tBodies[0]?.rows||[];for(const row of rows){const input=row.querySelector("input");const k=input?.getAttribute("aria-label");row.toggleAttribute("data-sl-physical",["bulk_density","penetration_resistance","infiltration_rate","aggregate_stability"].includes(k));}
-  if(measure){const input=[...rows].map(r=>r.querySelector("input")).find(x=>x?.getAttribute("aria-label")===measure);input?.focus();input?.scrollIntoView({block:"center"})}
-  else ui.scrollIntoView({block:"start"});
   update();
  }
  function choices(id){const el=q(id);if(el.tagName==="SELECT")return [...el.options].filter(x=>!x.disabled).map(x=>[x.value,x.textContent]);
@@ -82,7 +80,20 @@ export function mountSoilMobile({i18n,getState,format}){
  picker.addEventListener("agrinest:dialog-replay",e=>{e.preventDefault();openPicker(e.detail)});
  const addChoice=(id)=>{const el=q(id);if(!el||el.dataset.slPicker)return;const b=node("button","sl-choice");b.type="button";b.dataset.slLabel="24";b.textContent=text(24);b.onclick=()=>openPicker(id);el.after(b);el.dataset.slPicker="1"};
  ["soilReference","soilCrop","soilStage","soilAtlasField","soilSavedSample","soilCompareWith"].forEach(addChoice);
- root.addEventListener("click",e=>{const b=e.target.closest("[data-sl-go]");if(b&&mobile())show(b.dataset.slGo,b.dataset.slMeasure)});
+ root.addEventListener("click", event => {
+  const button = event.target.closest("[data-sl-go]");
+  if (!button || !mobile()) return;
+  const measure = button.dataset.slMeasure;
+  onNavigate(button.dataset.slGo, { scroll: !measure });
+  if (!measure) return;
+  const input = Array.from(q("soilMeasurements").querySelectorAll("input"))
+    .find(field => field.getAttribute("aria-label") === measure);
+  if (input) window.requestAnimationFrame(() => {
+    if (root.dataset.slPage !== button.dataset.slGo || !input.getClientRects().length) return;
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+ });
  function updateRings(report,find){
   let offset=0;["sand","silt","clay"].forEach((k,i)=>{const ring=ui.querySelector('[data-sl-ring="'+i+'"]');const v=report?.derived_metrics?.texture_usda&&Number.isFinite(find(k)?.value)?find(k).value:0;ring.setAttribute("stroke-dasharray",v+" 100");ring.setAttribute("stroke-dashoffset",-offset);offset+=v});
  }

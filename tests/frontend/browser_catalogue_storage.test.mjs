@@ -71,6 +71,23 @@ test("snapshot store backs up migration and serializes writes without changing r
   assert.equal(storage.getItem("horticalc.catalogue_v1_backup::" + key), original);
 });
 
+test("a newer browser draft survives closing before catalogue conversion finishes", async () => {
+  const storage = memoryStorage();
+  const convert = async value => ({ stable: value, restored: value });
+  const store = createBrowserSnapshotStore({ storage, convert });
+  assert.equal(await store.restore(), null);
+  const old = { liters: 10 };
+  const next = { liters: 42 };
+  store.stage(old);
+  const saving = store.save(old);
+  store.stage(next);
+  await saving;
+
+  const reopened = createBrowserSnapshotStore({ storage, convert });
+  assert.deepEqual(await reopened.restore(), next);
+  assert.deepEqual(JSON.parse(storage.getItem(LAST_SOLUTION_CALCULATED_KEY)), next);
+});
+
 test("failed conversion preserves the browser snapshot", async () => {
   const key = LAST_SOLUTION_CALCULATED_KEY;
   const original = '{"liters":1000}';

@@ -1,3 +1,4 @@
+import { bindFormDraft, draftFields } from "./form_draft.js";
 import { bindClimateOverview, renderClimateOverview, revealClimateControl, renderReferences, mountEquipment, selectClimateDetail } from "./climate_overview.js";
 import { climateText } from "./climate_v4_messages.js";
 import { mountTargetPicker, selectedClimateReference } from "./climate_target_picker.js";
@@ -99,6 +100,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   let equipmentControls;
   let targetPicker;
   let lightPicker;
+  let readingDraft;
   const refreshOverview = () => renderClimateOverview(report, dayReport, i18n, selectedClimateReference(referenceBank));
 
   function formatNumber(value, digits = 3) {
@@ -156,10 +158,12 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     for (const { input } of inputs.values()) input.value = "";
     q("climateTargetReference").value = "";
     q("climateTimestamp").value = localTime(new Date());
+    q("climateHistoryDate").value = q("climateTimestamp").value.slice(0, 10);
     clearReport();
+    clearHistory();
+    readingDraft?.save();
   }
   reset();
-  q("climateHistoryDate").value = q("climateTimestamp").value.slice(0, 10);
 
   function payload() {
     const timestamp = readingTime(q("climateTimestamp").value);
@@ -374,6 +378,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       q("climateStatus").textContent = t(save ? (data.inserted ? "readingSaved" : "alreadySaved") : "done");
       if (save) {
         q("climateHistoryDate").value = data.reading.timestamp.slice(0, 10);
+        readingDraft?.save();
         void loadHistory();
       }
     } catch (error) {
@@ -400,6 +405,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       option.value = key;
       q("climateExpertCrop").append(option);
     }
+    readingDraft?.restore("climateExpertCrop");
     targetPicker?.refresh();
     refreshOverview();
   }).catch(error => { q("climateStatus").textContent = error.message; });
@@ -443,6 +449,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   for (const id of ["climateZone", "climateStation"]) q(id).addEventListener("input", () => {
     clearReport();
     if (q("climateHistory").open) void loadHistory();
+    else clearHistory();
   });
   for (const id of ["climateTimestamp", "climateTargetReference"]) q(id).addEventListener("input", clearReport);
   q("climateCalculate").addEventListener("click", () => calculate(false));
@@ -489,6 +496,12 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   }
   targetPicker = mountTargetPicker({i18n,getBank:()=>referenceBank,onChange:refreshOverview});
   equipmentControls = mountEquipment(() => { clearReport(); scheduleManualCalculation(); });
+  readingDraft = bindFormDraft("horticalc.climate.readingDraft.v1", q("climateDialog"), {
+    ...draftFields(["climateZone", "climateStation", "climateTimestamp", "climateTargetReference",
+      "climateExpertCrop", "climateExpertPeriod", "climateHistoryDate"]),
+    ...Object.fromEntries(Array.from(inputs, ([key, field]) => [key, field.input])),
+    ...Object.fromEntries(Array.from(q("climateEquipmentFields").querySelectorAll("select"), field => [field.id, field])),
+  }, { onFailure: () => { q("climateStatus").textContent = i18n.t("errors.saveFailed"); } });
   for (const {input} of inputs.values()) input.addEventListener("input", scheduleManualCalculation);
   for (const id of ["climateZone", "climateStation", "climateTimestamp", "climateTargetReference", "climateExpertCrop", "climateExpertPeriod"]) {
     q(id).addEventListener("change", scheduleManualCalculation);

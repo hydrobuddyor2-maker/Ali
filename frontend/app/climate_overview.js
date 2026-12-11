@@ -62,12 +62,28 @@ function renderGauge(air) {
   pointer.setAttribute("cy",String(82-64*Math.sin(angle)));
   q("clGaugeRange").textContent = format(low)+"–"+format(high)+" kPa";
 }
+function renderOverviewNotes(current, dewpointMargin, hasTarget) {
+  const notes = [];
+  if (!current) notes.push(t("noMeasurements"));
+  else if (Number.isFinite(dewpointMargin)) notes.push(t(dewpointMargin > 0 ? "aboveDew" : "condensation"));
+  if (!hasTarget) notes.push(t("noTarget"));
+  notes.push(t("noLive"));
+  q("clNotes").replaceChildren(...notes.map(note => {
+    const item = document.createElement("li");
+    item.textContent = note;
+    return item;
+  }));
+}
+
 export function renderClimateOverview(report, day, i18n, selected) {
   const root = q("climateV4");
   if (!root) return;
   root.querySelectorAll("[data-cl-text]").forEach(el=>{el.textContent=t(el.dataset.clText);});
   root.querySelector('[data-cl-action="vpd"]').setAttribute("aria-label",t("vpd"));
-  const reading = report?.reading || {}, physics = report?.physics || {};
+  const entries = Array.isArray(day?.entries) ? day.entries : [];
+  const latestSaved = entries.at(-1);
+  const current = report || latestSaved;
+  const reading = current?.reading || {}, physics = current?.physics || {};
   for (const key of ["zone_id","air_temp_c","rh_percent","co2_ppm","ppfd_umol_m2_s","leaf_temp_c"]) display(key,reading[key]);
   display("crop",selected ? i18n.t("science.lightCrop_"+selected.crop) : null);
   display("period",selected ? i18n.t(selected.period==="day"?"science.expertDay":"science.expertNight") : null);
@@ -76,16 +92,11 @@ export function renderClimateOverview(report, day, i18n, selected) {
   const valid = Array.isArray(band) && band.length===2 && band.every(Number.isFinite) && band[1]>band[0];
   const tempRange=selected?.profile?.[selected.period+"_air_temp_c"];
   display("target",valid ? band.map(format).join("–")+" kPa" : tempRange ? format(tempRange.min)+"–"+format(tempRange.max)+" °C" : null);
-  q("clSource").textContent = report ? t(report.stored?"saved":"manual")+" · "+(reading.timestamp||"—") : t("noReading");
+  q("clSource").textContent = current ? t(!report || report.stored ? "saved" : "manual") + " · " + (reading.timestamp || "—") : t("noReading");
   q("clTargetNote").textContent = t(valid?"documentedTarget":"noTarget");
   renderGauge(physics.air_vpd_kpa);
-  const notes = [];
-  if (!report) notes.push(t("noMeasurements"));
-  else if (Number.isFinite(physics.leaf_dewpoint_margin_c)) notes.push(t(physics.leaf_dewpoint_margin_c>0?"aboveDew":"condensation"));
-  if (!valid) notes.push(t("noTarget"));
-  notes.push(t("noLive"));
-  q("clNotes").replaceChildren(...notes.map(note=>{const li=document.createElement("li");li.textContent=note;return li;}));
-  renderTrend(Array.isArray(day?.entries)?day.entries:[]);
+  renderOverviewNotes(current, physics.leaf_dewpoint_margin_c, valid);
+  renderTrend(entries);
 }
 export const detailRoutes = {
   context: "climateZone", readings: "climateFields", calculate: "climateCalculate",
@@ -108,9 +119,7 @@ export function revealClimateControl(action) {
   revealFrame = window.requestAnimationFrame(() => {
     if (!dialog.open || !target.getClientRects().length) return;
     if (!target.matches("button, input, select")) target.tabIndex = -1;
-    const menuHeight = q("climateDetailLinks").getBoundingClientRect().height;
-    const top = dialog.scrollTop + target.getBoundingClientRect().top - dialog.getBoundingClientRect().top - menuHeight - 12;
-    dialog.scrollTo({ top, behavior: "instant" });
+    dialog.scrollTo({ top: 0, behavior: "instant" });
     target.focus({ preventScroll: true });
   });
 }
@@ -137,28 +146,37 @@ export function selectClimateDetail(action) {
   workspaceHelp(nav, "climate." + group, locale());
   const dialog = q("climateDialog");
   const focused = dialog.dataset.clFocused === "true";
-  const reading = group === "readings";
   const history = normalized === "history";
   const report = normalized === "report";
   const overview = dialog.querySelector(".climate-overview");
   const measurement = q("climateFields").closest("fieldset");
   const actions = q("climateCalculate").parentElement;
   const mode = q("climateOfflineMode").parentElement;
-  const visible = new Set([overview, measurement, actions, q("climateStatus"), q("climateResult"), mode, q("climateModeNotice")]);
-  if (!reading) {
-    visible.clear();
-    if (history) visible.add(overview);
-    if (report) { visible.add(actions); visible.add(q("climateResult")); visible.add(q("climateStatus")); }
-    if (normalized === "online") { visible.add(mode); visible.add(q("climateModeNotice")); }
-    const target = q(detailRoutes[normalized]);
-    if (target?.parentElement === dialog) visible.add(target);
-  }
+  const targetFields = q("climatePresetPicker").closest("details");
+  const results = [actions, q("climateStatus"), q("climateResult")];
+  const views = {
+    context: [overview],
+    readings: [measurement, ...results],
+    calculate: [measurement, ...results],
+    targets: [measurement],
+    history: [overview],
+    report: results,
+    online: [mode, q("climateModeNotice")],
+  };
+  const visible = new Set(views[normalized] || []);
+  const target = q(detailRoutes[normalized]);
+  if (target?.parentElement === dialog) visible.add(target);
   for (const child of dialog.children) {
     if (child.matches("header, nav, .workspace-detail-help")) continue;
     child.toggleAttribute("data-detail-hidden", focused && !visible.has(child));
   }
   for (const child of overview.children) {
-    child.toggleAttribute("data-detail-hidden", focused && (history ? child.id === "climateOverviewMetrics" : child.id === "climateHistory"));
+    const pane = history ? child.id === "climateHistory" : child.classList.contains("climate-zone-panel");
+    child.toggleAttribute("data-detail-hidden", focused && !pane);
+  }
+  for (const child of measurement.children) {
+    if (child.tagName === "LEGEND") continue;
+    child.toggleAttribute("data-detail-hidden", focused && ((normalized === "targets") !== (child === targetFields)));
   }
   for (const id of ["climateCalculate", "climateSave", "climateReset"]) {
     q(id).toggleAttribute("data-detail-hidden", focused && report);

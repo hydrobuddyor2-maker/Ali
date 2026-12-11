@@ -57,7 +57,13 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const historyKey = "agrinestWorkspace";
   const waterTabs = new Set(["overview", "analysis", "ions", "charts", "history", "compare", "report", "settings"]);
   const tissueTabs = new Set(["overview", "analysis", "diagnosis", "history"]);
-  const normalizeDetail = (view, detail) => view === "water-lab" ? (waterTabs.has(detail) ? detail : "overview") : view === "tissue" ? (tissueTabs.has(detail) ? detail : "overview") : view === "stocks" && detail === "lab-review" ? detail : null;
+  const soilTabs = new Set(["overview", "analysis", "texture", "fertility", "history", "reference", "compare", "report", "fields", "physical"]);
+  const workspaceTabs = new Map([["water-lab", waterTabs], ["tissue", tissueTabs], ["soil", soilTabs]]);
+  function normalizeDetail(view, detail) {
+    const tabs = workspaceTabs.get(view);
+    if (tabs) return tabs.has(detail) ? detail : "overview";
+    return view === "stocks" && ["overview", "lab-review"].includes(detail) ? detail : null;
+  }
   const openDialog = () => {
     const dialogs = qsa("dialog[open]");
     return dialogs[dialogs.length - 1];
@@ -200,8 +206,9 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     tissueSection.classList.toggle("is-hidden", mode !== "tissue");
     waterLabSection.classList.toggle("is-hidden", mode !== "water-lab");
     soilSection.classList.toggle("is-hidden", mode !== "soil");
-    if (mode === "settings") qs("#mobileSettings").append(batchControl);
-    else if (batchControl.parentElement === qs("#mobileSettings")) batchHome.after(batchControl);
+    const settingsControls = mobilePanels[0].panel.querySelector(".rail-settings-controls");
+    if (mode === "settings") settingsControls.prepend(batchControl);
+    else if (batchControl.parentElement === settingsControls) batchHome.after(batchControl);
     for (const entry of mobilePanels) {
       const active = entry.mode === mode;
       entry.workspace.classList.toggle("is-hidden", !active);

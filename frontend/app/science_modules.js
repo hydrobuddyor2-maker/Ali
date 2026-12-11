@@ -1,3 +1,5 @@
+import { bindFormDraft, draftFields } from "./form_draft.js";
+import { bindCropSuggestions } from "./crop_suggestions.js";
 import { mountSoilMobile } from "./soil_mobile.js";
 import { renderSoilVisuals, orderedSoilRows, renderSoilAssessment } from "./soil_lab_visuals.js";
 import { createFarmerReportActions, farmerReportText } from "./farmer_report.js";
@@ -10,7 +12,7 @@ import { soilAdvice } from "../i18n/soil_advice.js";
 
 import { mountClimateWorkspace } from "./climate_workspace.js";
 
-export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, onClimateReading, onClimateProfiles, onSoilReport = () => {} }) {
+export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, onClimateReading, onClimateProfiles, onSoilReport = () => {}, onSoilNavigate }) {
   const q = (id) => document.getElementById(id);
   const t = (key) => i18n.t("science." + key);
   const soilRows = new Map();
@@ -187,6 +189,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     q("soilReference").value = "iran_lab_general";
     for (const { input, method } of soilRows.values()) { input.value = ""; method.value = "unknown"; }
     invalidate();
+    soilDraft?.save();
   }
   function sampleOptions(selected = "") {
     const select = q("soilSavedSample");
@@ -268,6 +271,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
         row.input.value = String(measurement.value);
         row.method.value = measurement.method;
       }
+      soilDraft?.save();
       q("soilCalculate").click();
     } catch (error) { q("soilStatus").textContent = error.message; }
   });
@@ -310,6 +314,8 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     select.value = id || "";
   }
   q("soilAtlasRefresh").addEventListener("click", () => { void refreshAtlasFields(); });
+  let soilDraft;
+  const refreshSoilCrops = bindCropSuggestions(q("soilCrop"), i18n, () => Object.keys(soilSchema?.crops || {}));
   async function activateSoil() {
     void refreshAtlasFields();
     if (soilSchema || opening) return;
@@ -317,6 +323,12 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     try {
       soilSchema = await api.getJson("/soil-test/schema", t("invalid"));
       drawSoil();
+      refreshSoilCrops();
+      soilDraft = bindFormDraft("horticalc.soil.sampleDraft.v1", q("soilTestDialog"), {
+        ...draftFields(["soilCrop", "soilStage", "soilReference", "soilSampleName", "soilDepthStart", "soilDepthEnd", ...Object.values(metadataFields)]),
+        ...Object.fromEntries(Array.from(soilRows, ([key, { input }]) => ["measure:" + key, input])),
+        ...Object.fromEntries(Array.from(soilRows, ([key, { method }]) => ["method:" + key, method])),
+      }, { onFailure: () => { q("soilStatus").textContent = i18n.t("errors.saveFailed"); } });
       try {
         savedSamples = readSoilSamples();
       } catch (error) { q("soilStatus").textContent = t("invalid") + ": " + error.message; }
@@ -384,7 +396,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     if (soilReport) renderSoil(soilReport);
     refreshMobile();
   });
-  soilMobile = mountSoilMobile({i18n,format:displayNumber,getState:()=>({report:soilReport,input:soilInput,schema:soilSchema,stats:soilSampleStats(savedSamples,atlasRecords)})});
+  soilMobile = mountSoilMobile({i18n,format:displayNumber,onNavigate:onSoilNavigate,getState:()=>({report:soilReport,input:soilInput,schema:soilSchema,stats:soilSampleStats(savedSamples,atlasRecords)})});
   syncNutrition();
-  return { activateSoil, selectAtlasField: refreshAtlasFields };
+  return { activateSoil, renderSoilTab: soilMobile.show, selectAtlasField: refreshAtlasFields };
 }

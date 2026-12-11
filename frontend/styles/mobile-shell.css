@@ -172,7 +172,7 @@
 
 @media screen and (orientation: portrait) and (height >= 540px) {
   html[data-ui-layout="mobile"] #homeDashboard:not(.is-hidden) {
-    grid-template-rows: minmax(0, 6fr) minmax(0, 60fr) minmax(0, 13.8fr) minmax(0, 10.7fr) minmax(0, 6fr);
+    grid-template-rows: minmax(var(--shell-touch), 6fr) minmax(0, 60fr) minmax(0, 13.8fr) minmax(0, 10.7fr) minmax(0, 6fr);
     height: 100%;
     min-height: 0;
   }
@@ -246,4 +246,14 @@ html[data-ui-layout="mobile"] #mobileSharedHeader .agrinest-original-logo {
 html[data-ui-layout="mobile"] #mobileSharedHeader .dash-icon-button:last-child {
   background: #e5f3e6;
   color: #197b39;
+}
+
+@media screen {
+  html[data-ui-layout="mobile"] #workspaceBack:not([hidden]) {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 44px;
+    margin: 4px clamp(9px, 2.5vw, 16px);
+    padding-inline: 0.75rem;
+  }
 }

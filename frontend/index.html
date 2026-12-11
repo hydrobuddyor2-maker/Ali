@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="styles/themes.css?v=layout17" />
     <link rel="stylesheet" href="styles/shell.css?v=layout17" />
     <link rel="stylesheet" href="styles/components.css?v=layout17" />
-    <link rel="stylesheet" href="styles/responsive.css?v=layout17" />
+    <link rel="stylesheet" href="styles/responsive.css?v=layout18" />
     <link rel="stylesheet" href="styles/stocks.css" />
     <link rel="stylesheet" href="styles/settings-overview.css" />
     <link rel="stylesheet" href="styles/industrial-overview.css" />
@@ -25,13 +25,14 @@
       <link rel="stylesheet" href="styles/water-lab-v5.css" />
     <link rel="stylesheet" href="styles/modules-v6.css?v=vector3" />
     <link rel="stylesheet" href="styles/nutrition-overview.css?v=4" />
-    <link rel="stylesheet" href="styles/climate-v4.css?v=1" />
+    <link rel="stylesheet" href="styles/climate-v4.css?v=2" />
     <link rel="stylesheet" href="styles/tissue-lab.css" />
     <link rel="stylesheet" href="styles/tissue-mobile.css" />
     <link rel="stylesheet" href="styles/soil-mobile.css" />
     <link rel="stylesheet" href="styles/atlas-mobile.css" />
-    <link rel="stylesheet" href="styles/mobile-shell.css?v=5" />
-    <link rel="stylesheet" href="styles/home-approved.css?v=1" />
+    <link rel="stylesheet" href="styles/mobile-shell.css?v=7" />
+    <link rel="stylesheet" href="styles/home-approved.css?v=2" />
+    <link rel="stylesheet" href="styles/detail-workspaces.css?v=3" />
   </head>
   <body class="compact app-body">
     <div id="appStartup" role="status" aria-live="polite"><svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><path fill="#249d36" d="M23 39C5 39 3 26 3 13c14 0 22 10 20 26Z"/><path fill="#47b72e" d="M25 39C21 18 32 6 46 4c0 20-6 34-21 35Z"/><path d="M12 21 24 40 36 16" stroke="#fff" stroke-width="1.8" fill="none"/></svg><strong>AGRINEST NutriLab</strong></div>
@@ -390,10 +391,12 @@
           </div>
         </header>
         <header class="dash-site">
-          <button type="button" class="dash-site-picker" data-dashboard-route="map" data-i18n-aria-label="home.greenhouse" aria-label="My greenhouse"><span id="dashboardTitle" data-i18n="home.greenhouse">My greenhouse</span><svg class="dash-icon dash-site-chevron" aria-hidden="true"><use href="#home-chevron"></use></svg></button>
-          <span id="dashboardSiteName" class="dash-site-name">—</span>
+          <button type="button" class="dash-site-picker" data-dashboard-route="map" aria-labelledby="dashboardTitle" aria-describedby="dashboardSiteName">
+            <span id="dashboardTitle" data-i18n="home.greenhouse">My greenhouse</span>
+            <svg class="dash-icon dash-site-chevron" aria-hidden="true"><use href="#home-chevron"></use></svg>
+            <span id="dashboardSiteName" class="dash-site-name">—</span>
+          </button>
           <button type="button" class="dash-growth" data-dashboard-route="field-log"><svg class="dash-icon" aria-hidden="true"><use href="#home-sprout"></use></svg><span data-i18n="home.growthDay">Growth day</span><strong id="dashboardGrowthDay">—</strong></button>
-          <span id="dashboardClimateTime" class="dash-site-time" hidden></span>
         </header>
         <div class="dash-main-grid">
           <div class="home-v7-map-panel"><div class="home-v7-map-title"><div><h3><svg class="dash-icon" aria-hidden="true"><use href="#home-layers"/></svg><span data-i18n="home.fieldAtlas">Field Atlas</span></h3><small data-i18n="home.atlasDescription">Satellite map &amp; parcels</small></div><button type="button" data-dashboard-route="map" data-i18n="home.map">Map</button></div><div class="dash-photo" id="dashboardMap" data-map-kind="example">
@@ -440,6 +443,7 @@
               </svg>
               <div id="dashboardVpdRange" class="dash-vpd-range" dir="ltr"></div>
             </article>
+            <time id="dashboardClimateTime" class="dash-climate-time" hidden></time>
           </div>
           <div class="home-v7-labs"><button type="button" data-dashboard-route="soil"><strong data-i18n="home.soilLab">Soil Laboratory</strong><small data-i18n="home.soilDescription">Soil fertility & texture</small><span class="home-v7-lab-metric" id="dashboardSoilMetric" dir="ltr">pH — · EC —</span><svg class="dash-icon" aria-hidden="true"><use href="#home-chevron"/></svg></button><button type="button" data-dashboard-route="water-lab"><strong data-i18n="waterLab.title">Water Laboratory</strong><small data-i18n="home.waterDescription">Water quality & irrigation</small><span class="home-v7-lab-metric" id="dashboardWaterLabMetric" dir="ltr">EC — · pH —</span><svg class="dash-icon" aria-hidden="true"><use href="#home-chevron"/></svg></button><button type="button" data-dashboard-route="tissue"><strong data-i18n="home.tissueLab">Plant Tissue Lab</strong><small data-i18n="home.tissueDescription">Leaf & tissue diagnostics</small><span class="home-v7-lab-metric" id="dashboardTissueMetric" dir="ltr">N — · K —</span><svg class="dash-icon" aria-hidden="true"><use href="#home-chevron"/></svg></button></div>
           <div class="dash-pair dash-summaries">
@@ -1572,6 +1576,7 @@
           <p id="waterLabPhNote"></p>
         </section>
         <p class="wl-help" data-i18n="waterLab.inputHelp">Leave unreported values blank. Enter measured zero, Trace, or a detection limit such as &lt;0.1. Use EC referenced to 25 °C.</p>
+        <div id="waterLabMeasurementGroups" class="wl-measure-groups" role="group" data-i18n-aria-label="waterLab.title"></div>
         <div class="table-wrap">
           <table id="waterLabMeasurements">
             <thead><tr><th data-i18n="tissue.element">Parameter</th><th data-i18n="science.value">Value</th><th data-i18n="waterLab.unit">Unit</th></tr></thead>
@@ -1696,14 +1701,17 @@
     </main>
 
     <dialog id="landAssessmentDialog" class="solver-history-dialog science-dialog" aria-labelledby="landAssessmentTitle">
-      <h2 id="landAssessmentTitle" data-i18n="land.title">Satellite land assessment</h2>
+      <header class="detail-dialog-heading">
+        <h2 id="landAssessmentTitle" data-i18n="land.title">Satellite land assessment</h2>
+        <form method="dialog"><button data-i18n="tissue.close">Close</button></form>
+      </header>
       <nav class="mobile-workspace-links" aria-labelledby="landAssessmentTitle">
         <button type="button" class="btn" data-workspace-jump="landName" data-i18n="land.field">Field details</button>
         <button type="button" class="btn" data-workspace-jump="landLayer" data-i18n="home.layers">Layers</button>
         <button type="button" class="btn" data-workspace-jump="landRecords" data-i18n="land.records">Saved records</button>
       </nav>
       <p id="landStatus" role="status" aria-live="polite"></p>
-      <p data-i18n="land.scope">SoilGrids is a 250 m prediction, not a laboratory measurement.</p>
+      <p id="landScope" data-i18n="land.scope">SoilGrids is a 250 m prediction, not a laboratory measurement.</p>
       <fieldset class="land-panel">
         <legend data-i18n="land.field">Field details</legend>
         <div class="land-grid">
@@ -1785,7 +1793,6 @@
         <legend data-i18n="land.archive">Offline field and report archive</legend>
         <label><span data-i18n="land.records">Saved records</span><select id="landRecords"></select></label>
         <div class="land-actions">
-          <button type="button" id="landSaveField" data-i18n="land.saveField">Save field offline</button>
           <button type="button" id="landRestore" data-i18n="land.restore">Open saved data offline</button>
           <button type="button" id="landDelete" data-i18n="land.delete">Delete saved data</button>
           <button type="button" id="landExport" disabled data-i18n="science.export">Export report (JSON)</button>
@@ -1793,13 +1800,15 @@
         </div>
         <label><span data-i18n="land.import">Import saved JSON report</span><input id="landImport" type="file" accept=".json,application/json" /></label>
       </fieldset>
+      <div id="landFieldActions" class="land-actions">
+        <button type="button" id="landSaveField" data-i18n="land.saveField">Save field offline</button>
+      </div>
       <section id="landSoilHistory" aria-live="polite"></section>
       <div id="landOutput" aria-live="polite"></div>
-      <form method="dialog"><button data-i18n="tissue.close">Close</button></form>
     </dialog>
 
     <dialog id="climateDialog" class="solver-history-dialog science-dialog climate-workspace" aria-labelledby="climateTitle">
-      <header class="climate-heading">
+      <header class="climate-heading detail-dialog-heading">
         <h2 id="climateTitle" data-i18n="contextTools.climate">Climate</h2>
         <form method="dialog"><button data-i18n="tissue.close">Close</button></form>
       </header>
@@ -1915,7 +1924,7 @@
 
     <nav hidden inert id="mobileAppNavigation" class="dash-bottom" data-i18n-aria-label="workflow.menu" aria-label="Main menu"><button type="button" class="dash-tab" data-dashboard-route="home" aria-current="page"><svg class="dash-icon" aria-hidden="true"><use href="#home-home"></use></svg><span data-i18n="home.navHome">Home</span></button><button type="button" class="dash-tab" data-dashboard-route="modules" ><svg class="dash-icon" aria-hidden="true"><use href="#home-modules"></use></svg><span data-i18n="home.modules">Modules</span></button><button type="button" class="dash-tab" data-dashboard-route="map" ><svg class="dash-icon" aria-hidden="true"><use href="#home-satellite"></use></svg><span data-i18n="home.map">Map</span></button><button type="button" class="dash-tab" data-dashboard-route="reports" ><svg class="dash-icon" aria-hidden="true"><use href="#home-reports"></use></svg><span data-i18n="home.reports">Reports</span></button><button type="button" class="dash-tab" data-dashboard-route="profile" ><svg class="dash-icon" aria-hidden="true"><use href="#home-profile"></use></svg><span data-i18n="home.profile">Profile</span></button></nav>
     <dialog id="nutritionDetailDialog" class="science-dialog nutrition-dialog" aria-labelledby="nutritionDetailTitle">
-      <header><h2 id="nutritionDetailTitle"></h2><form method="dialog"><button type="submit" class="btn btn--outline" data-i18n="tissue.close">Close</button></form></header>
+      <header class="detail-dialog-heading"><h2 id="nutritionDetailTitle"></h2><form method="dialog"><button type="submit" autofocus class="btn btn--outline" data-i18n="tissue.close">Close</button></form></header>
       <div id="nutritionDetailBody"></div>
     </dialog>
     <dialog id="dashboardFieldLog" class="dash-menu science-dialog" aria-labelledby="dashboardFieldLogTitle">
@@ -1935,6 +1944,6 @@
     </dialog>
     <script src="vendor/geotiff.js"></script>
     <script src="vendor/proj4.js"></script>
-    <script type="module" src="app/main.js?v=4"></script>
+    <script type="module" src="app/main.js?v=7"></script>
 </body>
 </html>

@@ -1,0 +1,199 @@
+.nutrition-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+#nutritionDetailBody .nutrition-printable {
+  margin: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  background: var(--app-panel);
+  font: inherit;
+  line-height: 1.55;
+  text-align: start;
+}
+
+@media screen {
+  html[data-ui-layout="mobile"] :is(#climateDialog, #landAssessmentDialog, #nutritionDetailDialog, #settingsActionDialog, #soilBankPicker, .tm-picker) {
+    inline-size: min(100% - 1rem, 34rem);
+    padding: clamp(0.6rem, 2.7vw, 0.9rem);
+    border: 1px solid var(--app-border);
+    border-radius: 0.9rem;
+    background: var(--app-surface, #fffefa);
+  }
+
+  html[data-ui-layout="mobile"] :is(#climateDialog, #landAssessmentDialog, #nutritionDetailDialog) .detail-dialog-heading {
+    min-inline-size: 0;
+    padding-block: 0.25rem 0.45rem;
+    border-block-end: 1px solid var(--app-border);
+  }
+
+  html[data-ui-layout="mobile"] :is(#climateDialog, #landAssessmentDialog, #nutritionDetailDialog) .detail-dialog-heading h2 {
+    font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-ui-layout="mobile"] :is(#climateDetailLinks, #landAssessmentDialog .mobile-workspace-links) button {
+    min-inline-size: 0;
+    font-size: clamp(0.73rem, 2.8vw, 0.88rem);
+    line-height: 1.2;
+    overflow-wrap: break-word;
+  }
+
+  html[data-ui-layout="mobile"] :is(.stock-form-section, .land-panel, .climate-card, #waterLab .wl-sample-info, #soilTestDialog fieldset, #plantTissueDialog fieldset, #mobileSettings .rail-settings) {
+    min-inline-size: 0;
+    padding: clamp(0.55rem, 2.5vw, 0.9rem);
+    border: 1px solid var(--app-border);
+    border-radius: 0.75rem;
+  }
+
+  html[data-ui-layout="mobile"] :is(.stock-form-section, .land-panel, .climate-card, #waterLab .wl-sample-info, #soilTestDialog fieldset, #plantTissueDialog fieldset, #mobileSettings .rail-settings) label {
+    min-inline-size: 0;
+    line-height: 1.35;
+  }
+
+  html[data-ui-layout="mobile"] :is(.stock-form-section, .land-panel, .climate-card, #waterLab .wl-sample-info, #soilTestDialog fieldset, #plantTissueDialog fieldset, #mobileSettings .rail-settings) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  html[data-ui-layout="mobile"] :is(#waterLab .wl-section-heading, #soilTestDialog .sl-head, #plantTissueDialog .tm-head, #industrialOverview .section-head) :is(h3, h4) {
+    min-inline-size: 0;
+    line-height: 1.2;
+    overflow-wrap: break-word;
+  }
+
+  html[data-ui-layout="mobile"] :is(#waterLab .wl-section-heading, #soilTestDialog .sl-head, #plantTissueDialog .tm-head, #industrialOverview .section-head) button {
+    min-inline-size: min(4rem, 36%);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+
+  html[data-ui-layout="mobile"][data-booting][data-startup-preview] #appStartup {
+    inset: calc(var(--shell-safe-top) + var(--shell-header-size) - 3px) 0 auto;
+    width: 100%;
+    max-width: 100%;
+    height: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: linear-gradient(90deg, #dbeed8, #459a54, #dbeed8);
+  }
+
+  html[data-ui-layout="mobile"][data-startup-preview] #appStartup strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+#waterLabMeasurementGroups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-block: 0.55rem;
+}
+
+#waterLabMeasurementGroups button {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.65rem;
+  background: var(--app-panel);
+  color: inherit;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+#waterLabMeasurementGroups button[aria-pressed="true"] {
+  border-color: #276f8d;
+  background: #e1f3f9;
+  color: #164f66;
+}
+
+#waterLabMeasurements [data-wl-filtered] {
+  display: none;
+}
+
+html[data-ui-layout="mobile"][dir="rtl"] :is(#mobileAtlasTitle, #soilTestDialog .sl-hero h2, #waterLab #waterLabTitle, #nutritionOverview #nutritionTitle) {
+  line-height: 1.5;
+}
+
+html[data-ui-layout="mobile"] #mobileAtlas .mobile-atlas-stats span {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+
+.solar-date-trigger {
+  display: none;
+}
+
+html[lang="fa"] .solar-date-trigger {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-block-size: 44px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.65rem;
+  background: var(--app-panel);
+  color: var(--app-heading-text);
+  font: inherit;
+}
+
+.solar-calendar {
+  direction: rtl;
+  inline-size: min(94vw, 25rem);
+  max-inline-size: 100%;
+  background: var(--app-surface, #fffefa);
+}
+
+.solar-calendar :is(header, nav) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-block-end: 0.55rem;
+}
+
+.solar-calendar header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.solar-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.18rem;
+}
+
+.solar-calendar-days :is(span, button) {
+  min-inline-size: 0;
+  padding-inline: 0;
+  text-align: center;
+}
+
+.solar-calendar :is(nav, .solar-calendar-days) button {
+  min-block-size: 44px;
+}
+
+.solar-calendar-days button[aria-pressed="true"] {
+  border: 2px solid #26633c;
+  background: #e0f1dc;
+  color: #163d25;
+}
+
+.solar-calendar-days button[aria-current="date"] {
+  text-decoration: underline;
+}

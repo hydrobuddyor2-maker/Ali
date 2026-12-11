@@ -607,9 +607,6 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
 
 #climateDialog #climateDetailLinks {
   display: grid;
-  position: sticky;
-  top: 0;
-  z-index: 3;
   gap: 0.4rem;
   padding: 0.45rem;
   border: 1px solid var(--app-border, #e1e7dd);
@@ -648,7 +645,17 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
 }
 
 @media (width <= 600px) {
-  #climateDetailLinks .cl-detail-actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  #climateDetailLinks .cl-detail-actions:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
   }
+
+  #climateDetailLinks .cl-detail-actions button {
+    flex: 1 1 auto;
+  }
+}
+
+#climateEquipmentFields > p {
+  grid-column: 1 / -1;
+  margin-block: 0.65rem 0.15rem;
 }

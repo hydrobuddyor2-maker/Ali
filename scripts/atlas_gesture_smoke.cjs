@@ -121,6 +121,11 @@ async function assertAtlasMapWithoutField(page) {
   await page.locator("#landAssessmentDialog[open]").waitFor();
   await page.waitForFunction(() => document.activeElement?.id === "landLon"
     && document.querySelector("#landLayer").value === "map");
+  const dialog = page.locator("#landAssessmentDialog");
+  assert.equal(await dialog.locator('[data-land-page="layers"]').getAttribute("aria-pressed"), "true");
+  assert.equal(await dialog.locator("#landLon").isVisible(), true);
+  assert.equal(await dialog.locator("#landLayer").isVisible(), true);
+  assert.equal(await dialog.locator("#landWorld").isVisible(), true);
   await page.keyboard.press("Escape");
   await page.locator("#landAssessmentDialog").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
