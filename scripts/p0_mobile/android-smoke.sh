@@ -123,11 +123,51 @@ jar cf "$injector_dir/gesture.jar" -C "$injector_dir/dex" classes.dex
 adb push "$injector_dir/gesture.jar" /data/local/tmp/agrinest-cancel-gesture.jar
 # Verify both clean install and actual package replacement, including the
 # reported installer result. A package merely appearing is not a pass.
+aapt="$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -1)"
+apksigner="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -1)"
+apk_version() {
+  "$aapt" dump badging "$1" | sed -nE "s/^package: name='org\.agrinest\.horticalc' versionCode='([0-9]+)'.*/\1/p"
+}
+apk_cert() {
+  "$apksigner" verify --print-certs "$1" | sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\1/p'
+}
+assert_installed_version() {
+  adb shell dumpsys package "$id" | tr -d '\r' | grep -Eq "^[[:space:]]*versionCode=$1([[:space:]]|$)"
+}
+product_version="$(apk_version "$product_apk")"
+[[ "$product_version" =~ ^[0-9]+$ ]]
+if [[ -n "${AGRINEST_ANDROID_BASELINE_APK:-}" ]]; then
+  baseline="$AGRINEST_ANDROID_BASELINE_APK"
+  baseline_version="$(apk_version "$baseline")"
+  [[ "$baseline_version" =~ ^[0-9]+$ ]]
+  (( product_version > baseline_version ))
+  cert="$(apk_cert "$product_apk")"
+  [[ "$cert" =~ ^[0-9a-fA-F]{64}$ && "$cert" == "$(apk_cert "$baseline")" ]]
+  adb install "$baseline" | tee "$out/install-baseline.txt"
+  grep -qx Success "$out/install-baseline.txt"
+  assert_installed_version "$baseline_version"
+  # A private marker and the UID must survive replacement without uninstall.
+  baseline_uid="$(adb shell run-as "$id" id -u | tr -d '\r')"
+  adb shell "run-as $id sh -c 'printf agrinest-update-marker > files-update-marker'"
+  adb install -r "$product_apk" | tee "$out/install-cross-version.txt"
+  grep -qx Success "$out/install-cross-version.txt"
+  assert_installed_version "$product_version"
+  [[ "$(adb shell run-as "$id" id -u | tr -d '\r')" == "$baseline_uid" ]]
+  [[ "$(adb shell run-as "$id" cat files-update-marker | tr -d '\r')" == "agrinest-update-marker" ]]
+  adb shell run-as "$id" rm files-update-marker
+  printf 'PASS: versionCode %s -> %s; signature, UID and private data preserved\n' "$baseline_version" "$product_version" > "$out/cross-version-update.txt"
+  # Also retain the original independent clean install test.
+  adb uninstall "$id" | grep -qx Success
+else
+  printf '%s\n' 'NOT TESTED: no previous approved APK configured' > "$out/cross-version-update.txt"
+fi
 adb install "$product_apk" | tee "$out/install-clean.txt"
 grep -qx Success "$out/install-clean.txt"
 adb shell pm path "$id" | tr -d '\r' | grep -q '^package:'
+assert_installed_version "$product_version"
 adb install -r "$apk" | tee "$out/install-update.txt"
 grep -qx Success "$out/install-update.txt"
+assert_installed_version "$product_version"
 adb shell pm path "$id" | tr -d '\r' | grep -q '^package:'
 adb shell dumpsys package "$id" > "$out/installed-package.txt"
 # Start the real network probe in the app process, not the adb shell domain.

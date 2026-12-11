@@ -81,6 +81,31 @@ The debug APK can be installed directly. The unsigned AAB is for a separate
 release signing step. Updating an installed Android app in place requires
 the same signing key as the installed copy.
 
+Hosted CI creates an ephemeral debug signing certificate unless the owner
+configures a persistent key. These ephemeral APKs are clean-install test
+artifacts, not compatible updates across independent builds. The signing key
+cannot be recovered from an APK or its public certificate. Never uninstall an
+existing app with user records merely to hide an installer error; first export
+and verify a backup using the available application tools.
+
+For the private debug update channel, configure the existing Android debug
+keystore (standard Android debug alias and passwords) as the repository Actions
+secret `AGRINEST_ANDROID_DEBUG_KEYSTORE_B64` (base64 of the keystore bytes).
+Configure `AGRINEST_ANDROID_CERT_SHA256` as a repository Actions variable with
+the expected 64-character public certificate fingerprint. Never commit the
+keystore or share it in chat. The workflow verifies the certificate and removes
+the temporary keystore before uploading artifacts. A new key requires a new
+initial installation; it cannot replace a copy signed by a different key.
+
+After the first approved build with that key, configure repository variable
+`AGRINEST_ANDROID_BASELINE_RUN_ID` with its Actions run ID while the artifact
+is available. Subsequent runs download the prior APK and require a matching
+certificate, increasing versionCode, successful Android package replacement,
+and preservation of the UID and private marker. The original clean install
+and WebView acceptance tests remain mandatory. Without a baseline the report
+explicitly says cross-version updates were not tested. Emulator acceptance
+cannot establish Samsung Package Installer dialog behavior on a physical phone.
+
 For a paired iPhone registered with your Apple development team, sign in
 to Xcode on the Mac and use the existing device build and install path:
 

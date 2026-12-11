@@ -54,6 +54,15 @@ if [[ -n "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ]]; then
   test -x "$apksigner" && test -x "$aapt"
   "$apksigner" verify --verbose --print-certs "$output/HortiCalc-android-debug.apk" > "$output/android-signing.txt"
   "$aapt" dump badging "$output/HortiCalc-android-debug.apk" > "$output/android-package.txt"
+  expected_cert="${AGRINEST_ANDROID_CERT_SHA256:-}"
+  if [[ -n "${AGRINEST_ANDROID_DEBUG_KEYSTORE:-}" ]]; then
+    [[ "$expected_cert" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "A persistent signing key requires the expected public certificate SHA-256" >&2; exit 1; }
+    actual_cert="$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\1/p' "$output/android-signing.txt")"
+    [[ "${actual_cert,,}" == "${expected_cert,,}" ]] || { echo "Unexpected Android signing certificate" >&2; exit 1; }
+    printf '%s\n' 'persistent-key; cross-version update acceptance requires a previous APK' > "$output/android-update-channel.txt"
+  else
+    printf '%s\n' 'ephemeral-debug-key; clean install only; not a verified cross-build update' > "$output/android-update-channel.txt"
+  fi
   grep -F "package: name='org.agrinest.horticalc' versionCode='$version_code'" "$output/android-package.txt"
   grep -F "application-label:'NutriLab'" "$output/android-package.txt"
   grep -F "application-label-fa:'نورتی لب'" "$output/android-package.txt"

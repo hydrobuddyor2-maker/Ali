@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   bundle:
@@ -127,6 +128,42 @@ jobs:
         with:
           name: p0-fixture
           path: p0-platform
+      - name: Configure persistent Android update signing (if owner configured)
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.AGRINEST_ANDROID_DEBUG_KEYSTORE_B64 }}
+          EXPECTED_CERT: ${{ vars.AGRINEST_ANDROID_CERT_SHA256 }}
+          BASELINE_RUN: ${{ vars.AGRINEST_ANDROID_BASELINE_RUN_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" ]]; then
+            [[ -z "$EXPECTED_CERT" && -z "$BASELINE_RUN" ]] || { echo "Android signing configuration incomplete" >&2; exit 1; }
+            echo "::warning::Ephemeral debug signer; this package is for clean installation only."
+            exit 0
+          fi
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Configure expected Android signing certificate fingerprint" >&2; exit 1; }
+          umask 077
+          key="$RUNNER_TEMP/agrinest-android-update.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key"
+          test -s "$key"
+          {
+            echo "AGRINEST_ANDROID_DEBUG_KEYSTORE=$key"
+            echo "AGRINEST_ANDROID_CERT_SHA256=${EXPECTED_CERT,,}"
+          } >> "$GITHUB_ENV"
+      - name: Download previous approved Android APK for update acceptance
+        if: vars.AGRINEST_ANDROID_BASELINE_RUN_ID != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE_RUN: ${{ vars.AGRINEST_ANDROID_BASELINE_RUN_ID }}
+        run: |
+          set -euo pipefail
+          [[ "$BASELINE_RUN" =~ ^[0-9]+$ ]]
+          test "$BASELINE_RUN" != "$GITHUB_RUN_ID"
+          gh run download "$BASELINE_RUN" --repo "$GITHUB_REPOSITORY" --name horticalc-android --dir "$RUNNER_TEMP/agrinest-baseline"
+          baseline="$RUNNER_TEMP/agrinest-baseline/packages/HortiCalc-android-debug.apk"
+          test -s "$baseline"
+          echo "AGRINEST_ANDROID_BASELINE_APK=$baseline" >> "$GITHUB_ENV"
       - name: Build original UI and engine as actual Android packages
         shell: bash
         run: |
@@ -165,6 +202,10 @@ jobs:
           bash scripts/p0_mobile/inject-smoke.sh android p0-platform/android p0-platform/fixture.json
           (cd p0-platform/android/android && ./gradlew --no-daemon assembleDebug)
           bash scripts/p0_mobile/android-smoke.sh p0-platform/android/android/app/build/outputs/apk/debug/app-debug.apk p0-platform/android-results p0-platform/packages/HortiCalc-android-debug.apk
+      - name: Remove temporary private Android signing key
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/agrinest-android-update.keystore"
       - name: Save actual Android packages and test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
