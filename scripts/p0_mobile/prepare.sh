@@ -67,6 +67,7 @@ with info.open("wb") as stream:
 PY
 else
   npx cap add android
+  cp -R "$root/scripts/p0_mobile/android-res/." android/app/src/main/res/
   java_dir=android/app/src/main/java/org/agrinest/horticalc
   cp "$root/scripts/p0_mobile/AgrinestBle.java" "$java_dir/AgrinestBle.java"
   python3 - "$java_dir/MainActivity.java" <<'PY'
@@ -190,6 +191,14 @@ xml.write(styles, encoding="utf-8", xml_declaration=True)
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 source = manifest.read_text(encoding="utf-8")
 assert source.count("</manifest>") == 1
+for original, branded in {
+    "@mipmap/ic_launcher": "@mipmap/nutrilab_launcher",
+    "@mipmap/ic_launcher_round": "@mipmap/nutrilab_launcher",
+    "@string/app_name": "@string/nutrilab_launcher_name",
+    "@string/title_activity_main": "@string/nutrilab_launcher_name",
+}.items():
+    assert source.count(f'"{original}"') == 1, f"Missing Android launcher resource: {original}"
+    source = source.replace(f'"{original}"', f'"{branded}"')
 # AndroidX dispatches committed system gestures through the existing callback.
 # Opt in explicitly; do not install a second gesture/back dispatcher.
 source, count = re.subn(
