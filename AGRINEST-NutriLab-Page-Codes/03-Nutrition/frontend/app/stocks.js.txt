@@ -1,3 +1,4 @@
+import { downloadFarmerText } from "./farmer_report.js";
 import { renderTankPreparationVisual } from "./industrial_visuals.js";
 import { acidAccountingQuantities, irrigationAcidLines, appendAcidTransfer, createAcidReceiptView, renderStockAcidControls } from "./stock_acid_view.js";
 import { qs, qsa } from "./dom.js";
@@ -6,68 +7,13 @@ import { createLatestRequestGate } from "../request_gate.js";
 import { renderStockRoleAndInventory, manualECReportLines, renderManualECObservations } from "./stock_inventory_view.js";
 import { createInjectionDraftView } from "./injection_draft_view.js";
 import { createSensorMonitorView } from "./sensor_monitor_view.js";
+import { mountIndustrialOverview } from "./industrial_overview.js";
 import { stockMassBalanceLines } from "./stock_mass_balance_view.js";
-import { renderExplicitChemistryPoints, explicitChemistryPointsValid, stockNumericDraftValid, temperatureFields, chemistryFields } from "./stock_explicit_chemistry_view.js";
+import { stockChemistryLines, renderExplicitChemistryPoints, explicitChemistryPointsValid, stockNumericDraftValid, temperatureFields, chemistryFields } from "./stock_explicit_chemistry_view.js";
+
+export { stockChemistryLines } from "./stock_explicit_chemistry_view.js";
 
 const tankIds = "ABCDEFGHIJKL".split("");
-function sourceWaterLines(water, t) {
-  const lines = [];
-  if (water) {
-    lines.push(t("stock.waterBalance") + ": " + t(`stock.chemistryStatus.${water.status}`));
-    if (water.status === "calculated") {
-      lines.push(`pH ${water.measured_ph} · ${t("stock.waterImbalance")}: ${Number(water.imbalance_percent.toPrecision(5))}%`);
-      lines.push(`${t("stock.chemistryCarbon")}: ${Number(water.derived_evidence.inorganic_carbon_mmol_per_l.toPrecision(5))}`);
-    } else if (water.details || water.reason) lines.push(water.details || water.reason);
-  }
-  return lines;
-}
-
-function appendChemistrySampleDetails(lines, sample, t) {
-  const allocation = sample.solid_equilibrium;
-  if (allocation) {
-    lines.push(`${t("stock.chemistryAllocation")}: ${allocation.status}`);
-    for (const [name, amount] of Object.entries(allocation.solid_mol_per_kg_water || {})) {
-      if (amount > 0) lines.push(`${name}: ${Number(amount.toPrecision(5))} mol/kg water`);
-    }
-    if (allocation.reason) lines.push(allocation.reason);
-  }
-  if (sample.phase_coverage?.unassessed?.length) {
-    lines.push(`${t("stock.chemistryMissing")}: ${sample.phase_coverage.unassessed.join(", ")}`);
-  }
-  for (const [name, item] of Object.entries(sample.additional_supersaturation || {})) {
-    lines.push(`${t("stock.additionalSI")} · ${name}: SI ${Number(item.saturation_index.toPrecision(5))} · ${item.basis}`);
-  }
-  for (const advice of sample.advisories || []) lines.push(advice);
-  for (const limit of sample.model_limitations || []) {
-    lines.push(`${t("stock.chemistryLimit")}: ${limit.code}`);
-  }
-}
-
-export function stockChemistryLines(report, t) {
-  if (!report) return [];
-  const lines = [t(`stock.chemistryStatus.${report.status}`), t("stock.chemistryNotApproval")];
-  if (report.reason) lines.push(String(report.reason));
-  lines.push(...sourceWaterLines(report.source_water_balance, t));
-  if (report.missing?.length) lines.push(`${t("stock.chemistryMissing")}: ${report.missing.join(", ")}`);
-  for (const sample of report.samples || (report.temperature_c != null ? [report] : [])) {
-    const phases = Object.entries(sample.phases || {}).filter(([, item]) => Number.isFinite(item.saturation_index));
-    const values = phases.map(([name, item]) => `${name}: SI ${Number(item.saturation_index.toPrecision(5))}`);
-    const supersaturated = phases.filter(([, item]) => item.saturation_index > 0).map(([name]) => name);
-    const reason = sample.reason || sample.missing?.join(", ") || sample.components?.join(", ");
-    const status = t(`stock.chemistryStatus.${sample.status}`);
-    if (Number.isFinite(sample.ph)) lines.push(
-      `${t(sample.ph_basis?.startsWith("measured") ? "stock.chemistryPh" : "chemistry.modelPh")}: ${Number(sample.ph.toPrecision(5))}`,
-    );
-    if (sample.model_domain) lines.push(`${t("stock.chemistryLimit")}: ${JSON.stringify(sample.model_domain)}`);
-    lines.push(`${sample.temperature_c} °C · ${status}${values.length ? " · " + values.join("; ") : ""}${reason ? " · " + reason : ""}`);
-    if (supersaturated.length) lines.push(t("stock.supersaturationAdvice", { phases: supersaturated.join(", ") }));
-    appendChemistrySampleDetails(lines, sample, t);
-  }
-  for (const [phase, item] of Object.entries(report.worst_checked_by_phase || {})) {
-    lines.push(`${t("stock.worstTemperature")} · ${phase}: ${item.temperature_c} °C · SI ${Number(item.saturation_index.toPrecision(5))}`);
-  }
-  return lines;
-}
 const instructionKeys = ["stock.waterAssumption", "stock.prepare", "stock.store", "stock.dilute", "stock.smallBatch"];
 const readingSources = [
   { name: "Science in Hydroponics", url: "https://scienceinhydroponics.com/2017/09/five-things-you-should-know-when-mixing-your-own-hydroponic-liquid-nutrients.html" },
@@ -383,7 +329,7 @@ function injectionInput(labelText, id, onInput, initial = null) {
   return label;
 }
 
-export function createStocksController({ api, i18n, units, notifications, getRecipe, getWater, getTargets = () => null, onApplyAcidDoses, onReviewAcidReport, onDisplayResult, onSettingsChange, onClose }) {
+export function createStocksController({ api, i18n, units, notifications, getRecipe, getWater, getTargets = () => null, onApplyAcidDoses, onReviewAcidReport, onDisplayResult, onSettingsChange, onClose, onNavigate }) {
   const t = (key, params, options) => i18n.t(key, params, options);
   const requests = createLatestRequestGate();
   const injectionRequests = createLatestRequestGate();
@@ -410,6 +356,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   const flowLabel = document.createElement("label");
   const deliveryControls = document.createElement("div");
   const temperatureControls = document.createElement("div");
+  const acidControls = document.createElement("div");
+  for (const controls of [deliveryControls, temperatureControls, acidControls]) controls.className = "stock-form-section";
   let settings = defaultStockSettings();
   let plan = null;
   let current = false;
@@ -426,7 +374,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   const chemistryToggleLabel = document.createElement("label");
   const previewPanel = document.createElement("section");
   previewPanel.id = "stockSeparationPreview";
-  const sensorMonitor = createSensorMonitorView({ api, textElement, t, getLocale: i18n.getLocale });
+  let industrialOverview;
+  const sensorMonitor = createSensorMonitorView({ api, textElement, t, getLocale: i18n.getLocale, onObservation: result => industrialOverview?.updateObservation(result) });
   const acidReceiptView = createAcidReceiptView({ api, t, textElement, getRecipe, getPlan: () => plan, isCurrent: () => current, requests, getChemistryEnabled: () => chemistryEnabled });
   const renderInjectionControls = createInjectionDraftView({ api, t, notifications, injectionPanel, injectionRequests,
     getPlan: () => plan, isCurrent: () => current, getRecipe, getSettings: () => settings,
@@ -443,6 +392,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     injectionPanel.replaceChildren();
     previewPanel.replaceChildren();
     current = false;
+    industrialOverview?.updatePlan(null);
     acidReceiptView.clear();
     printButton.disabled = copyButton.disabled = true;
     qs("#stockOutput").hidden = true;
@@ -499,8 +449,13 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     if (!variableTemperature) temperatureControls.append(textElement("p", t("stock.prepareAt25"), "hint"));
     for (const [scope, labelKey] of [["carrier_temperature", "stock.carrierTemperature"], ["final_temperature", "stock.finalTemperature"]]) {
       const fields = scope === "carrier_temperature" ? chemistryFields.filter(([key]) => key !== "measured_ph") : chemistryFields;
+      const section = document.createElement("fieldset");
+      section.className = "stock-liquid-fields";
+      section.append(textElement("legend", t(labelKey)));
+      const advanced=document.createElement("details");advanced.className="stock-temperature-advanced";
+      advanced.open=!temperatureControls.closest("#nutritionDetailPanel");advanced.append(textElement("summary",t("stock.details")));
       for (const [key, translation] of [...liquidTemperatureFields, ...fields]) {
-        const label = textElement("label", `${t(labelKey)} · ${t(translation)}`);
+        const label = textElement("label", t(translation));
         const input = document.createElement("input");
         input.type = "text";
         input.className = "input-field";
@@ -519,12 +474,14 @@ export function createStocksController({ api, i18n, units, notifications, getRec
           changed();
         });
         label.append(input);
-        temperatureControls.append(label);
+        (key==="temperature_c"?section:advanced).append(label);
       }
-      temperatureControls.append(allocationControl(t(labelKey), settings[scope]?.chemistry_evidence, (choice) => {
+      advanced.append(allocationControl(t(labelKey), settings[scope]?.chemistry_evidence, (choice) => {
         const existing = settings[scope] || {};
         settings[scope] = { ...existing, chemistry_evidence: { ...existing.chemistry_evidence, ...choice } };
       }));
+      section.append(advanced);
+      temperatureControls.append(section);
     }
   }
 
@@ -554,7 +511,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     const tankControls = qs("#stockTankSettings");
     tankControls.replaceChildren();
     tankControls.hidden = direct || (!variableTemperature && !independentInput.checked && !settings.mode);
-    renderStockAcidControls({ direct, settings, container: temperatureControls, changed, t, textElement });
+    acidControls.replaceChildren();
+    renderStockAcidControls({ direct, settings, container: acidControls, changed, t, textElement });
     renderExplicitChemistryPoints({ parent: temperatureControls, settings, t, changed, rerender: renderSettings });
     for (const [id, tank] of Object.entries(settings.tanks)) {
       for (const [key, translation] of [["liters", "stock.volume"], ["factor", "stock.factor"], ...liquidTemperatureFields, ...chemistryFields, ["preparation_water_mass_kg", "stock.preparationWaterMass"], ["preparation_water_liters", "stock.preparationWaterVolume"], ["injection_flow_l_per_h", "stock.injectorFlow"]]) {
@@ -729,6 +687,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       }
     }
     renderInjectionControls(null, { preserveDraft: preserveInjectionDraft });
+    industrialOverview?.updatePlan(current ? plan : null);
     displayResult();
   }
 
@@ -831,6 +790,11 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   }
 
   function close() {
+    panel.removeAttribute("data-lab-review");
+    qs("#stockLabReview").hidden = true;
+    qs("#stockLabReviewText").textContent = "";
+    qs("#stockLabReviewDownload").disabled = true;
+    industrialOverview?.resetDetail();
     sensorMonitor.stop();
     injectionRequests.invalidate();
     opened = false;
@@ -838,6 +802,17 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     panel.classList.add("is-hidden");
     calculatorMode.classList.remove("is-stock-view");
     displayResult();
+  }
+
+  function openLabReview(report) {
+    close();
+    active = false;
+    panel.classList.remove("is-hidden");
+    calculatorMode.classList.add("is-stock-view");
+    panel.dataset.labReview = "true";
+    qs("#stockLabReview").hidden = false;
+    qs("#stockLabReviewText").textContent = report || t("solver.noResult");
+    qs("#stockLabReviewDownload").disabled = !report;
   }
 
   function refreshBatch() {
@@ -878,13 +853,16 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     flowControl.id = "stockFinalFlow";
     flowControl.type = "text";
     flowControl.inputMode = "decimal";
-    addCButton.before(deliveryControls, temperatureControls);
+    const stockControls = addCButton.closest(".stock-controls");
+    stockControls.before(deliveryControls);
+    stockControls.after(temperatureControls, acidControls);
     qs("#stockFindings").after(previewPanel);
     const preparationSummary = document.createElement("section");
     preparationSummary.id = "stockPreparationSummary";
     qs("#stockBatchDose").after(preparationSummary);
     qs("#stockOutput").append(injectionPanel);
     qs("#stockOutput").before(sensorMonitor.panel);
+    industrialOverview = mountIndustrialOverview({ panel, i18n, onNavigate });
     chemistryToggle.addEventListener("change", () => {
       const wasCurrent = current;
       chemistryEnabled = chemistryToggle.checked;
@@ -919,6 +897,10 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       changed();
     });
     qs("#closeStocks").addEventListener("click", onClose);
+    qs("#stockLabReviewBack").addEventListener("click", () => onNavigate("solver"));
+    qs("#stockLabReviewDownload").addEventListener("click", () => {
+      if (!qs("#stockLabReviewDownload").disabled) downloadFarmerText(qs("#stockLabReviewText").textContent, "nutrition");
+    });
     updateButton.addEventListener("click", () => { freshStockSetup = false; update(); });
     suggestButton.addEventListener("click", () => { freshStockSetup = false; update(true); });
     const readingLink = qs("#stockReading");
@@ -998,11 +980,13 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   return {
     mount,
     close,
+    openLabReview,
+    get isLabReview() { return panel.dataset.labReview === "true"; },
     invalidate,
     refreshBatch,
     onBatchVolumeChange() { batchRefreshPending = opened; },
     setActive(value) { active = value; if (!value) sensorMonitor.stop(); refreshBatch(); displayResult(); },
-    refreshLocalized() { renderSettings(); renderPlan({ preserveInjectionDraft: true }); },
+    refreshLocalized() { renderSettings(); renderPlan({ preserveInjectionDraft: true }); industrialOverview?.refreshLocalized(); },
     async open() {
       opened = true;
       sensorMonitor.refresh();
@@ -1028,7 +1012,11 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       renderSettings();
       qs("#stockIngredients tbody").replaceChildren();
     },
-    get manualSetupNodes() { return [volumeInput.closest(".stock-controls"), qs("#stockDetails")]; },
+    manualSetupNodes(action) {
+      if (action === "acid") return [acidControls];
+      if (action === "temperature") return [temperatureControls];
+      return [deliveryControls, volumeInput.closest(".stock-controls"), qs("#stockDetails")];
+    },
     get attachment() {
       if (!validDraft()) throw new Error(t("chemistry.invalidInput"));
       return hasSettings ? JSON.parse(JSON.stringify({ ...settings, source_water: getWater() })) : null;

@@ -242,6 +242,9 @@
 
 #nutritionOverview .nutrition-target {
   display: grid;
+  padding: 0;
+  border: 0;
+  min-height: 44px;
   text-align: center;
   border-radius: 7px;
   overflow: hidden;
@@ -364,42 +367,46 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
   }
 }
 
-/* Unified internal scroll, restrained pistachio accents and readable form controls. */
-#nutritionDetailDialog {
-  --nutrition-detail-line: #cbd6c3;
-
-  padding: 0;
-  overflow: hidden;
-  max-height: min(88dvh,52rem);
+#nutritionOverview.nutrition-detail-active > :not(#nutritionDetailPanel) {
+  display: none;
 }
 
-#nutritionDetailDialog[open] {
+#nutritionDetailPanel {
+  min-inline-size: 0;
+  background: var(--app-surface, #fffefa);
+}
+
+#nutritionDetailPanel > header {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .6rem;
 }
 
-#nutritionDetailDialog > header {
-  position: relative;
-  flex: none;
-  z-index: 2;
-  padding: .75rem 1rem;
-  margin: 0;
-  background: var(--app-surface,#fffefa);
-  border-bottom: 1px solid var(--nutrition-detail-line);
-}
-
-#nutritionDetailDialog > header h2 {
+#nutritionDetailPanel h2 {
   margin: 0;
 }
 
 #nutritionDetailBody {
-  display: block;
-  gap: 8px;
   min-width: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
-  padding: .85rem;
+  padding: .7rem;
+}
+
+.nutrition-formula-list {
+  display: grid;
+  gap: .35rem;
+}
+
+.nutrition-formula-list button {
+  white-space: normal;
+  text-align: start;
+  min-height: 44px;
+}
+
+.nutrition-formula-list [aria-pressed="true"] {
+  border-color: #307345;
+  background: #e4f2df;
 }
 
 #nutritionDetailBody > * + * {
@@ -568,11 +575,6 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
 }
 
 @media (width <= 699px) {
- #nutritionDetailDialog {
-   width: calc(100vw - 20px);
-   max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
- }
-
  #nutritionDetailBody {
    padding: .7rem;
  }
@@ -580,4 +582,40 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
  #nutritionDetailBody .solver-picker-actions button {
    width: auto;
  }
+}
+
+#nutritionStepMenu {
+  inline-size: 100%;
+  min-block-size: 44px;
+}
+
+.nutrition-delivery-choice {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+  padding-inline: .5rem;
+}
+
+.nutrition-delivery-choice strong {
+  margin-inline-start: auto;
+  font-size: .85rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #nutritionDetailPanel:not([hidden]) {
+    animation: nutrition-step-enter 140ms ease-out;
+  }
+}
+
+@keyframes nutrition-step-enter {
+  from {
+    opacity: .6;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

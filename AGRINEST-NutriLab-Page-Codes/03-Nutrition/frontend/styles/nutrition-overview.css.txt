@@ -242,6 +242,9 @@
 
 #nutritionOverview .nutrition-target {
   display: grid;
+  padding: 0;
+  border: 0;
+  min-height: 44px;
   text-align: center;
   border-radius: 7px;
   overflow: hidden;
@@ -249,17 +252,29 @@
   box-shadow: 0 1px 3px #1b3e2220;
 }
 
-#nutritionOverview .nutrition-target-0 { --nutrient-color: #239bcb; }
+#nutritionOverview .nutrition-target-0 {
+  --nutrient-color: #239bcb;
+}
 
-#nutritionOverview .nutrition-target-1 { --nutrient-color: #64a83a; }
+#nutritionOverview .nutrition-target-1 {
+  --nutrient-color: #64a83a;
+}
 
-#nutritionOverview .nutrition-target-2 { --nutrient-color: #eaa02a; }
+#nutritionOverview .nutrition-target-2 {
+  --nutrient-color: #eaa02a;
+}
 
-#nutritionOverview .nutrition-target-3 { --nutrient-color: #9061c7; }
+#nutritionOverview .nutrition-target-3 {
+  --nutrient-color: #9061c7;
+}
 
-#nutritionOverview .nutrition-target-4 { --nutrient-color: #318eac; }
+#nutritionOverview .nutrition-target-4 {
+  --nutrient-color: #318eac;
+}
 
-#nutritionOverview .nutrition-target-5 { --nutrient-color: #cf5388; }
+#nutritionOverview .nutrition-target-5 {
+  --nutrient-color: #cf5388;
+}
 
 #nutritionOverview .nutrition-target b {
   color: #fff;
@@ -327,11 +342,7 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
   gap: 8px;
 }
 
-#nutritionDetailBody {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
+
 
 #nutritionDetailBody .nutrition-printable {
   white-space: pre-wrap;
@@ -353,5 +364,258 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
 
   #nutritionOverview :is(.nutrition-tile, .nutrition-choice) {
     min-height: 58px;
+  }
+}
+
+#nutritionOverview.nutrition-detail-active > :not(#nutritionDetailPanel) {
+  display: none;
+}
+
+#nutritionDetailPanel {
+  min-inline-size: 0;
+  background: var(--app-surface, #fffefa);
+}
+
+#nutritionDetailPanel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .6rem;
+}
+
+#nutritionDetailPanel h2 {
+  margin: 0;
+}
+
+#nutritionDetailBody {
+  min-width: 0;
+  padding: .7rem;
+}
+
+.nutrition-formula-list {
+  display: grid;
+  gap: .35rem;
+}
+
+.nutrition-formula-list button {
+  white-space: normal;
+  text-align: start;
+  min-height: 44px;
+}
+
+.nutrition-formula-list [aria-pressed="true"] {
+  border-color: #307345;
+  background: #e4f2df;
+}
+
+#nutritionDetailBody > * + * {
+  margin-block-start: .75rem;
+}
+
+#nutritionDetailBody :is(.solver-panel,.block,.stock-form-section,fieldset,.nutrition-advanced) {
+  min-width: 0;
+  background: var(--app-surface,#fffefa);
+  color: var(--app-text);
+  border: 1px solid var(--nutrition-detail-line);
+  border-radius: .65rem;
+  padding: .65rem;
+  box-shadow: none;
+}
+
+#nutritionDetailBody #profileSection .section-heading,#nutritionDetailBody #profileSectionHint {
+  display: none;
+}
+
+#nutritionDetailBody #profileSection .water-controls {
+  background: transparent;
+  padding: 0;
+}
+
+#nutritionDetailBody #profileSelect {
+  width: 100%;
+  min-height: 5rem;
+  max-height: 18rem;
+  color: var(--app-text);
+  background: var(--app-surface,#fffefa);
+}
+
+#nutritionDetailBody :is(.nutrition-advanced,.stock-temperature-advanced)>summary {
+  cursor: pointer;
+  padding: .6rem;
+  color: var(--app-heading-text);
+  font-weight: 650;
+}
+
+#nutritionDetailBody .nutrition-advanced > * + * {
+  margin-block-start: .55rem;
+}
+
+#nutritionDetailBody .nutrition-notice {
+  padding: .7rem;
+  border: 1px solid #a9bd99;
+  border-radius: .55rem;
+  background: #edf3e3;
+  color: #355237;
+}
+
+#nutritionDetailBody #configLitersStatus {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .55rem;
+  width: 100%;
+  padding: .65rem;
+  border: 1px solid var(--nutrition-detail-line);
+  background: var(--app-surface,#fffefa);
+  color: var(--app-text);
+  border-radius: .6rem;
+}
+
+#nutritionDetailBody #configLitersStatus > span:first-child {
+  grid-column: 1/-1;
+}
+
+#nutritionDetailBody #configLiters {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  direction: ltr;
+  text-align: center;
+  font-size: 1.15rem;
+}
+
+#nutritionDetailBody #configVolumeUnitSymbol {
+  align-self: center;
+  padding-inline: .65rem;
+  direction: ltr;
+}
+
+#nutritionDetailBody .nutrition-volume-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+#nutritionDetailBody .nutrition-volume-presets p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+#nutritionDetailBody .nutrition-volume-presets button {
+  flex: 1 1 5rem;
+  min-height: 44px;
+}
+
+#nutritionDetailBody .solver-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-block: .5rem;
+}
+
+#nutritionDetailBody .solver-picker-actions > * {
+  flex: 1 1 6rem;
+  min-height: 44px;
+}
+
+#nutritionDetailBody #solverAllowedFertilizers {
+  max-height: none;
+  overflow: visible;
+}
+
+#nutritionDetailBody #solverAllowedFertilizers td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.5;
+}
+
+#nutritionDetailBody #solverAllowedFertilizers input {
+  min-height: 20px;
+  min-width: 20px;
+}
+
+#nutritionDetailBody .stock-liquid-fields {
+  display: grid;
+  gap: .55rem;
+}
+
+#nutritionDetailBody .stock-temperature-advanced {
+  border-top: 1px solid var(--nutrition-detail-line);
+}
+
+#nutritionDetailBody .stock-temperature-advanced label {
+  display: block;
+  margin-block: .55rem;
+}
+
+#nutritionDetailBody :is(input:not([type="checkbox"]),select,textarea) {
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: .5rem;
+}
+
+#nutritionDetailBody [hidden] {
+  display: none !important;
+}
+
+#nutritionDetailBody .solver-target-wrap {
+  max-height: none;
+  overflow-x: auto;
+}
+
+#nutritionDetailBody #solverTargetsTable input {
+  min-height: 44px;
+  width: 100%;
+  min-width: 4rem;
+}
+
+#nutritionDetailBody #solverTargetsTable .solver-priority-select {
+  min-width: 5rem;
+}
+
+@media (width <= 699px) {
+ #nutritionDetailBody {
+   padding: .7rem;
+ }
+
+ #nutritionDetailBody .solver-picker-actions button {
+   width: auto;
+ }
+}
+
+#nutritionStepMenu {
+  inline-size: 100%;
+  min-block-size: 44px;
+}
+
+.nutrition-delivery-choice {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+  padding-inline: .5rem;
+}
+
+.nutrition-delivery-choice strong {
+  margin-inline-start: auto;
+  font-size: .85rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #nutritionDetailPanel:not([hidden]) {
+    animation: nutrition-step-enter 140ms ease-out;
+  }
+}
+
+@keyframes nutrition-step-enter {
+  from {
+    opacity: .6;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

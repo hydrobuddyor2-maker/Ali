@@ -192,7 +192,7 @@ stocks = createStocksController({
     }
   },
   onClose: () => shell.show("fertilizers"),
-  onNavigate: view => shell.show(view),
+  onNavigate: view => view === "nutrition" ? nutritionOverview.startIndustrialRecipe() : shell.show(view),
 });
 
 async function openLabIndustrialReview() {
@@ -459,6 +459,9 @@ profiles = createProfilesController({
 
 shell = createShellController({
   i18n,
+  beforeViewRender(previousView) {
+    if (previousView === "nutrition") nutritionOverview?.leaveDetail();
+  },
   onViewChange(nextView, previousView, detail) {
     dashboard?.onView(nextView, previousView);
     if(!startupControllersReady)return;
@@ -483,6 +486,7 @@ shell = createShellController({
     else stocks.close();
   },
   onDetailChange(view, detail) {
+    if (view === "nutrition") nutritionOverview?.renderDetail(detail);
     if (view === "water-lab") waterLab?.renderTab(detail);
     if (view === "tissue") plantTissue?.renderTab(detail);
     if (view === "soil") scienceModules?.renderSoilTab(detail);

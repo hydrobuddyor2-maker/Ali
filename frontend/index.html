@@ -497,6 +497,11 @@
           <button type="button" class="nutrition-purple" data-nutrition-action="report"><svg class="dash-icon" aria-hidden="true"><use href="#icon-recipe"/></svg><span data-nutrition-text="report">Report</span></button>
           <button type="button" class="nutrition-blue" data-nutrition-action="checks"><svg class="dash-icon" aria-hidden="true"><use href="#home-reports"/></svg><span data-nutrition-text="checks">Checks</span></button>
         </div>
+        <section id="nutritionDetailPanel" hidden aria-labelledby="nutritionDetailTitle">
+          <header class="detail-dialog-heading"><h2 id="nutritionDetailTitle"></h2><button id="nutritionReturn" type="button" class="btn btn--outline" data-nutrition-text="workspace">Recipe workspace</button></header>
+          <select id="nutritionStepMenu"></select>
+          <div id="nutritionDetailBody"></div>
+        </section>
       </section>
       <section id="mobileModules" class="mobile-tab-page is-hidden" data-panel-anchor="mobile-modules" aria-labelledby="mobileModulesTitle">
         <aside class="modules-desktop-rail" aria-label="Modules" data-i18n-aria-label="home.modules">
@@ -1924,10 +1929,7 @@
     </dialog>
 
     <nav hidden inert id="mobileAppNavigation" class="dash-bottom" data-i18n-aria-label="workflow.menu" aria-label="Main menu"><button type="button" class="dash-tab" data-dashboard-route="home" aria-current="page"><svg class="dash-icon" aria-hidden="true"><use href="#home-home"></use></svg><span data-i18n="home.navHome">Home</span></button><button type="button" class="dash-tab" data-dashboard-route="modules" ><svg class="dash-icon" aria-hidden="true"><use href="#home-modules"></use></svg><span data-i18n="home.modules">Modules</span></button><button type="button" class="dash-tab" data-dashboard-route="map" ><svg class="dash-icon" aria-hidden="true"><use href="#home-satellite"></use></svg><span data-i18n="home.map">Map</span></button><button type="button" class="dash-tab" data-dashboard-route="reports" ><svg class="dash-icon" aria-hidden="true"><use href="#home-reports"></use></svg><span data-i18n="home.reports">Reports</span></button><button type="button" class="dash-tab" data-dashboard-route="profile" ><svg class="dash-icon" aria-hidden="true"><use href="#home-profile"></use></svg><span data-i18n="home.profile">Profile</span></button></nav>
-    <dialog id="nutritionDetailDialog" class="science-dialog nutrition-dialog" aria-labelledby="nutritionDetailTitle">
-      <header class="detail-dialog-heading"><h2 id="nutritionDetailTitle"></h2><form method="dialog"><button type="submit" autofocus class="btn btn--outline" data-i18n="tissue.close">Close</button></form></header>
-      <div id="nutritionDetailBody"></div>
-    </dialog>
+
     <dialog id="dashboardFieldLog" class="dash-menu science-dialog" aria-labelledby="dashboardFieldLogTitle">
       <header><h2 id="dashboardFieldLogTitle" data-i18n="home.fieldLog">Field records</h2><form method="dialog"><button type="submit" class="dash-icon-button" data-i18n-aria-label="tissue.close">×</button></form></header>
       <p id="dashboardFieldLogName">—</p><p data-i18n="home.manualNote">Recorded measurements only; no PLC commands.</p>

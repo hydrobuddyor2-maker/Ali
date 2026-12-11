@@ -453,7 +453,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       section.className = "stock-liquid-fields";
       section.append(textElement("legend", t(labelKey)));
       const advanced=document.createElement("details");advanced.className="stock-temperature-advanced";
-      advanced.open=!temperatureControls.closest("#nutritionDetailDialog");advanced.append(textElement("summary",t("stock.details")));
+      advanced.open=!temperatureControls.closest("#nutritionDetailPanel");advanced.append(textElement("summary",t("stock.details")));
       for (const [key, translation] of [...liquidTemperatureFields, ...fields]) {
         const label = textElement("label", t(translation));
         const input = document.createElement("input");

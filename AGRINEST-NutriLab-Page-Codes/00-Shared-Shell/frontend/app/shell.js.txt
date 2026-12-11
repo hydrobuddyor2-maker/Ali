@@ -4,10 +4,11 @@ import { bindTabNavigation } from "./gestures.js";
 const VIEW_CONFIG = {
   dashboard: { mode: "dashboard", anchor: "dashboard" },
   fertilizers: { mode: "calculator", anchor: "fertilizers" },
-  stocks: { mode: "calculator", anchor: "stocks" },
+  stocks: { mode: "stocks", anchor: "stocks" },
   water: { mode: "water", anchor: "water" },
   solver: { mode: "solver", anchor: "profile" },
   nutrition: { mode: "nutrition", anchor: "nutrition" },
+  climate: { mode: "climate", anchor: "climate-overview" },
   editor: { mode: "editor", anchor: "editor" },
   tissue: { mode: "tissue", anchor: "tissue" },
   "water-lab": { mode: "water-lab", anchor: "water-lab" },
@@ -18,13 +19,14 @@ const VIEW_CONFIG = {
   map: { mode: "map", anchor: "mobile-atlas" },
 };
 
-export function createShellController({ i18n, onViewChange, onDetailChange = () => {} }) {
+export function createShellController({ i18n, onViewChange, onDetailChange = () => {}, beforeViewRender = () => {} }) {
   const appVersion = qs("#appVersion");
   const home = qs("#homeDashboard");
   const shell = home.closest(".app-shell");
   const calculatorMode = qs("#calculatorMode");
   const solverMode = qs("#solverMode");
   const nutritionOverview = qs("#nutritionOverview");
+  const climateOverview = qs("#climateV4");
   const editorMode = qs("#fertilizerEditorMode");
   const waterSection = qs("#waterSection");
   const profileSection = qs("#profileSection");
@@ -34,6 +36,9 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const liveLastCalc = qs("#liveLastCalc");
   const modulePage = qs("#mobileModules");
   const mapPage = qs("#mobileAtlas");
+  const batchControl = qs("#configLitersStatus");
+  const batchHome = document.createComment("settings-batch-control");
+  batchControl.before(batchHome);
   const mobilePanels = [
     { mode: "settings", workspace: qs("#mobileSettings"), panel: qs(".rail-settings") },
     { mode: "reports", workspace: qs("#mobileReports"), panel: qs(".rail-history") },
@@ -51,7 +56,15 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const queuedNavigation = [];
   const historyKey = "agrinestWorkspace";
   const waterTabs = new Set(["overview", "analysis", "ions", "charts", "history", "compare", "report", "settings"]);
-  const normalizeDetail = (view, detail) => view === "water-lab" ? (waterTabs.has(detail) ? detail : "overview") : null;
+  const tissueTabs = new Set(["overview", "analysis", "diagnosis", "history"]);
+  const soilTabs = new Set(["overview", "analysis", "texture", "fertility", "history", "reference", "compare", "report", "fields", "physical"]);
+  const workspaceTabs = new Map([["water-lab", waterTabs], ["tissue", tissueTabs], ["soil", soilTabs]]);
+  workspaceTabs.set("nutrition", new Set(["water", "ro", "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "report", "checks", "comparison", "inventory", "chemistry"]));
+  function normalizeDetail(view, detail) {
+    const tabs = workspaceTabs.get(view);
+    if (tabs) return tabs.has(detail) ? detail : "overview";
+    return view === "stocks" && ["overview", "lab-review"].includes(detail) ? detail : null;
+  }
   const openDialog = () => {
     const dialogs = qsa("dialog[open]");
     return dialogs[dialogs.length - 1];
@@ -184,15 +197,19 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     home.classList.toggle("is-hidden", mode !== "dashboard");
     modulePage.classList.toggle("is-hidden", mode !== "modules");
     mapPage.classList.toggle("is-hidden", mode !== "map");
-    calculatorMode.classList.toggle("is-hidden", mode !== "calculator");
+    calculatorMode.classList.toggle("is-hidden", mode !== "calculator" && mode !== "stocks");
     solverMode.classList.toggle("is-hidden", mode !== "solver");
     nutritionOverview.classList.toggle("is-hidden", mode !== "nutrition");
+    climateOverview.classList.toggle("is-hidden", mode !== "climate");
     editorMode.classList.toggle("is-hidden", mode !== "editor");
     waterSection.classList.toggle("is-hidden", mode !== "water");
-    profileSection.classList.toggle("is-hidden", mode !== "calculator" && mode !== "solver");
+    profileSection.classList.toggle("is-hidden", !["calculator", "solver", "stocks"].includes(mode));
     tissueSection.classList.toggle("is-hidden", mode !== "tissue");
     waterLabSection.classList.toggle("is-hidden", mode !== "water-lab");
     soilSection.classList.toggle("is-hidden", mode !== "soil");
+    const settingsControls = mobilePanels[0].panel.querySelector(".rail-settings-controls");
+    if (mode === "settings") settingsControls.prepend(batchControl);
+    else if (batchControl.parentElement === settingsControls) batchHome.after(batchControl);
     for (const entry of mobilePanels) {
       const active = entry.mode === mode;
       entry.workspace.classList.toggle("is-hidden", !active);
@@ -206,11 +223,11 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     }
   }
 
-  function scrollToAnchor(anchor) {
+  function scrollToAnchor(anchor, { instant = false } = {}) {
     const target = Array.from(qsa("[data-panel-anchor]")).find(element => element.dataset.panelAnchor === anchor);
     if (!target) return;
     const scroller = document.documentElement.dataset.uiLayout === "mobile" ? shell : target.closest(".workspace");
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    const behavior = instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     if (scroller && window.getComputedStyle(scroller).overflowY !== "visible") {
       const top = scroller.scrollTop
         + target.getBoundingClientRect().top
@@ -260,6 +277,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     if (mounted && record && changed) {
       writeHistory(nextView, nextAnchor, nextDetail, { replace: replace || Boolean(ownState()?.dialog) });
     }
+    beforeViewRender(previousView);
     currentView = nextView;
     currentAnchor = nextAnchor;
     currentDetail = nextDetail;
@@ -267,6 +285,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       backButton.hidden = nextView === "dashboard";
       backButton.classList.toggle("is-hidden", backButton.hidden);
     }
+    shell.dataset.workspaceDetail = nextDetail || "";
     setMode(VIEW_CONFIG[nextView].mode);
     qsa("[data-shell-view]").forEach((button) => {
       const active = button.dataset.shellView === nextView;
@@ -274,17 +293,19 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    if (!mounted || nextView !== previousView || (record && !changed)) onViewChange(nextView, previousView);
+    if (!mounted || nextView !== previousView || (record && !changed)) onViewChange(nextView, previousView, nextDetail);
     onDetailChange(nextView, nextDetail);
     updateLiveResult();
     const savedPosition = !record && changed ? positions.get(positionKey(nextView, nextAnchor, nextDetail)) : null;
     if (savedPosition) {
       restorePosition(savedPosition);
-    } else if (scroll && nextView === "dashboard") {
+    } else if (scroll && ["dashboard", "nutrition"].includes(nextView)) {
       resetScrollPosition();
     } else if (scroll) {
       window.setTimeout(() => {
-        if (currentView === nextView && currentAnchor === nextAnchor && currentDetail === nextDetail) scrollToAnchor(nextAnchor);
+        if (currentView === nextView && currentAnchor === nextAnchor && currentDetail === nextDetail) {
+          scrollToAnchor(nextAnchor, { instant: nextView !== previousView && document.documentElement.dataset.uiLayout === "mobile" });
+        }
       }, 0);
     }
   }
@@ -332,9 +353,13 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       event.preventDefault();
       forward();
     });
-    const observer = new window.MutationObserver(syncDialogHistory);
-    for (const dialog of qsa("dialog")) observer.observe(dialog, {
-      attributes: true, attributeFilter: ["open", "data-navigation-key"],
+    // Observe dynamically mounted bank pickers as well as initial dialogs.
+    // Ignore details elements and unrelated attribute changes.
+    const observer = new window.MutationObserver(records => {
+      if (records.some(record => record.target instanceof window.HTMLDialogElement)) syncDialogHistory();
+    });
+    observer.observe(document.body, {
+      subtree: true, attributes: true, attributeFilter: ["open", "data-navigation-key"],
     });
   }
 

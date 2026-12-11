@@ -19,7 +19,7 @@ const VIEW_CONFIG = {
   map: { mode: "map", anchor: "mobile-atlas" },
 };
 
-export function createShellController({ i18n, onViewChange, onDetailChange = () => {} }) {
+export function createShellController({ i18n, onViewChange, onDetailChange = () => {}, beforeViewRender = () => {} }) {
   const appVersion = qs("#appVersion");
   const home = qs("#homeDashboard");
   const shell = home.closest(".app-shell");
@@ -59,6 +59,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const tissueTabs = new Set(["overview", "analysis", "diagnosis", "history"]);
   const soilTabs = new Set(["overview", "analysis", "texture", "fertility", "history", "reference", "compare", "report", "fields", "physical"]);
   const workspaceTabs = new Map([["water-lab", waterTabs], ["tissue", tissueTabs], ["soil", soilTabs]]);
+  workspaceTabs.set("nutrition", new Set(["water", "ro", "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "report", "checks", "comparison", "inventory", "chemistry"]));
   function normalizeDetail(view, detail) {
     const tabs = workspaceTabs.get(view);
     if (tabs) return tabs.has(detail) ? detail : "overview";
@@ -276,6 +277,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     if (mounted && record && changed) {
       writeHistory(nextView, nextAnchor, nextDetail, { replace: replace || Boolean(ownState()?.dialog) });
     }
+    beforeViewRender(previousView);
     currentView = nextView;
     currentAnchor = nextAnchor;
     currentDetail = nextDetail;
@@ -297,7 +299,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     const savedPosition = !record && changed ? positions.get(positionKey(nextView, nextAnchor, nextDetail)) : null;
     if (savedPosition) {
       restorePosition(savedPosition);
-    } else if (scroll && nextView === "dashboard") {
+    } else if (scroll && ["dashboard", "nutrition"].includes(nextView)) {
       resetScrollPosition();
     } else if (scroll) {
       window.setTimeout(() => {

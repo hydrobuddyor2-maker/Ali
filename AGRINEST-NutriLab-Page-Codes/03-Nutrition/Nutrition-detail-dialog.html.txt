@@ -1,4 +1,0 @@
-<dialog id="nutritionDetailDialog" class="science-dialog nutrition-dialog" aria-labelledby="nutritionDetailTitle">
-      <header><h2 id="nutritionDetailTitle"></h2><form method="dialog"><button type="submit" class="btn btn--outline" data-i18n="tissue.close">Close</button></form></header>
-      <div id="nutritionDetailBody"></div>
-    </dialog>

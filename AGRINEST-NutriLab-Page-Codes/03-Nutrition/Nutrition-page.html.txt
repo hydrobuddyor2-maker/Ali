@@ -7,4 +7,9 @@
           <button type="button" class="nutrition-purple" data-nutrition-action="report"><svg class="dash-icon" aria-hidden="true"><use href="#icon-recipe"/></svg><span data-nutrition-text="report">Report</span></button>
           <button type="button" class="nutrition-blue" data-nutrition-action="checks"><svg class="dash-icon" aria-hidden="true"><use href="#home-reports"/></svg><span data-nutrition-text="checks">Checks</span></button>
         </div>
+        <section id="nutritionDetailPanel" hidden aria-labelledby="nutritionDetailTitle">
+          <header class="detail-dialog-heading"><h2 id="nutritionDetailTitle"></h2><button id="nutritionReturn" type="button" class="btn btn--outline" data-nutrition-text="workspace">Recipe workspace</button></header>
+          <select id="nutritionStepMenu"></select>
+          <div id="nutritionDetailBody"></div>
+        </section>
       </section>

@@ -3,7 +3,7 @@ import * as api from "./api.js";
 import { mountPlantTissue } from "./plant_tissue.js";
 import { mountScienceModules } from "./science_modules.js";
 import { mountLandAssessment } from "./land_assessment.js";
-import * as i18n from "../i18n/runtime.js?v=4";
+import * as i18n from "../i18n/runtime.js";
 import {
   DEFAULT_LITERS,
   DEFAULT_THEME,
@@ -20,6 +20,7 @@ import { createHistoryController } from "./history.js";
 import { createNotifications } from "./notifications.js";
 import { createProfilesController } from "./profiles.js";
 import { createSettingsController } from "./settings.js";
+import { mountSettingsOverview } from "./settings_overview.js";
 import { mountDashboard } from "./dashboard.js";
 import { createShellController } from "./shell.js";
 import { createSolverController } from "./solver.js";
@@ -35,6 +36,7 @@ import { createBrowserSnapshotStore, migrateStoredSelections } from "./browser_c
 import { createUnitService } from "./units.js";
 import { createWaterController } from "./water.js";
 import { mountWaterLab } from "./water_lab.js";
+import { mountSolarCalendar } from "./solar_calendar.js";
 
 const notifications = createNotifications(i18n);
 const snapshotStore = createBrowserSnapshotStore({
@@ -56,6 +58,9 @@ let plantTissue;
 let scienceModules;
 let waterLab;
 let acidReportForReview = null;
+let labIndustrialReview = null;
+let startupControllersReady = false;
+let startupQueuedControl = null;
 const acidSolverReview = document.getElementById("solverAcidSimulationReview");
 
 function renderAcidReview() {
@@ -119,6 +124,7 @@ calculator = createCalculatorController({
   getSolverUrea: () => solver.ureaAsNh4,
   getSolverRecipe: () => solver.resultRecipe,
   saveSnapshot: snapshotStore.save,
+  stageSnapshot: snapshotStore.stage,
   getStockSettings: () => stocks?.attachment || null,
   onRecipeApplied(recipe) {
     stocks?.load(recipe.stock_solution || null);
@@ -176,11 +182,31 @@ stocks = createStocksController({
   onSettingsChange: ({ valid = true } = {}) => {
     solver.invalidateRecommendation();
     if (!valid || water.osmosisPercent === null) return;
-    Promise.resolve().then(() => snapshotStore.save(calculator.buildSolutionSnapshot()))
-      .catch((error) => notifications.reportError(error, i18n.t("errors.saveFailed")));
+    try {
+      const snapshot = calculator.buildSolutionSnapshot();
+      snapshotStore.stage(snapshot);
+      void snapshotStore.save(snapshot)
+        .catch(error => notifications.reportError(error, i18n.t("errors.saveFailed")));
+    } catch (error) {
+      notifications.reportError(error, i18n.t("errors.saveFailed"));
+    }
   },
   onClose: () => shell.show("fertilizers"),
+  onNavigate: view => view === "nutrition" ? nutritionOverview.startIndustrialRecipe() : shell.show(view),
 });
+
+async function openLabIndustrialReview() {
+  const result = solver.lastResult;
+  if (!solver.canReviewLabResult) return;
+  try {
+    const text = await solver.buildPrintableReport();
+    if (!text || result !== solver.lastResult || !solver.canReviewLabResult) return;
+    labIndustrialReview = text;
+    shell.show("stocks", { detail: "lab-review" });
+  } catch (error) {
+    notifications.reportError(error, i18n.t("errors.copyFailed"));
+  }
+}
 
 async function openSolverStocks() {
   if (!calculator.applySolverResult({ switchToCalculator: true })) return;
@@ -433,12 +459,20 @@ profiles = createProfilesController({
 
 shell = createShellController({
   i18n,
-  onViewChange(nextView, previousView) {
+  beforeViewRender(previousView) {
+    if (previousView === "nutrition") nutritionOverview?.leaveDetail();
+  },
+  onViewChange(nextView, previousView, detail) {
     dashboard?.onView(nextView, previousView);
+    if(!startupControllersReady)return;
+    if (nextView === "climate") document.dispatchEvent(new window.Event("agrinest:climate-overview-open"));
     if (previousView === "editor") editor.deactivate();
     const nextNutrition = nextView === "solver" || nextView === "nutrition";
     if ((previousView === "solver" || previousView === "nutrition") && !nextNutrition) solver.deactivate();
-    profiles.setMode(nextNutrition ? "solver" : "calculator");
+    // Rebuild profile/filter options only when their actual mode changes.
+    if (nextNutrition !== (previousView === "solver" || previousView === "nutrition")) {
+      profiles.setMode(nextNutrition ? "solver" : "calculator");
+    }
     if (nextView === "editor") editor.activate();
     if (nextNutrition) solver.activate();
     if (nextView === "nutrition") nutritionOverview?.refresh();
@@ -446,12 +480,22 @@ shell = createShellController({
     if (nextView === "tissue") plantTissue?.activate();
     if (nextView === "water-lab") waterLab?.activate();
     if (nextView === "soil") scienceModules?.activateSoil();
-    stocks.setActive(nextView === "stocks");
-    if (nextView === "stocks") stocks.open();
+    const normalStocks = nextView === "stocks" && detail !== "lab-review";
+    stocks.setActive(normalStocks);
+    if (normalStocks) stocks.open();
     else stocks.close();
   },
   onDetailChange(view, detail) {
+    if (view === "nutrition") nutritionOverview?.renderDetail(detail);
     if (view === "water-lab") waterLab?.renderTab(detail);
+    if (view === "tissue") plantTissue?.renderTab(detail);
+    if (view === "soil") scienceModules?.renderSoilTab(detail);
+    if (view === "stocks" && detail === "lab-review") stocks.openLabReview(labIndustrialReview);
+    else if (view === "stocks" && stocks.isLabReview) {
+      stocks.close();
+      stocks.setActive(true);
+      stocks.open();
+    }
   },
 });
 
@@ -531,22 +575,13 @@ async function loadStartupResources() {
   };
 }
 
-async function loadInitialWater(preferences, errors) {
+async function fetchInitialWater(preferences) {
   const preferred = preferences.last_water_profile || "default.yml";
   try {
-    const profile = await water.loadProfile(preferred);
-    water.setSelectedProfile(preferred.endsWith(".yml") ? preferred : `${preferred}.yml`);
-    water.applyProfile(profile);
+    return { filename: preferred.endsWith(".yml") ? preferred : preferred + ".yml",
+      profile: await water.loadProfile(preferred) };
   } catch {
-    try {
-      const profile = await water.loadProfile("default");
-      water.setSelectedProfile("default.yml");
-      water.applyProfile(profile);
-    } catch (defaultError) {
-      errors.push({ error: defaultError, message: i18n.t("errors.loadWaterProfile") });
-      notifications.reportError(defaultError, i18n.t("errors.loadWaterProfile"));
-      water.renderTable();
-    }
+    return { filename: "default.yml", profile: await water.loadProfile("default") };
   }
 }
 
@@ -555,12 +590,23 @@ const startupSurfaces = [document.querySelector(".app-shell"), document.getEleme
 function showStartupDashboard() {
   i18n.applyDomTranslations();
   for (const surface of startupSurfaces) {
-    surface.inert = true;
+    surface.inert = false;
     surface.setAttribute("aria-busy", "true");
     surface.hidden = false;
   }
   document.querySelector("#appStartup strong").textContent = i18n.t("status.loadingData");
   document.documentElement.dataset.startupPreview = "";
+  document.addEventListener("click", queueStartupControl, true);
+}
+function queueStartupControl(event) {
+  const control=event.target.closest("button, a, [data-dashboard-route], [role=button]");
+  if(!control||!startupSurfaces.some(surface=>surface.contains(control)))return;
+  if(["home","modules","search"].includes(control.dataset.dashboardRoute)||["dashboard","modules"].includes(control.dataset.shellView)){
+    startupQueuedControl=null;return;
+  }
+  event.preventDefault();event.stopImmediatePropagation();
+  startupQueuedControl=control;
+  document.querySelector("#appStartup strong").textContent=i18n.t("status.loadingData");
 }
 
 function finishStartupDashboard() {
@@ -571,12 +617,32 @@ function finishStartupDashboard() {
   }
   document.documentElement.removeAttribute("data-startup-preview");
   document.documentElement.removeAttribute("data-booting");
+  document.removeEventListener("click",queueStartupControl,true);
+  const pending=startupQueuedControl;startupQueuedControl=null;
+  if(startupControllersReady&&pending?.isConnected)window.requestAnimationFrame(()=>pending.click());
 }
 
 async function init() {
   notifications.setApiStatus(i18n.t("status.loadingData"), "loading");
+  const landAssessment = mountLandAssessment({ i18n });
+  dashboard = mountDashboard({ i18n, shell, landAssessment, onAtlasSoil: id => scienceModules?.selectAtlasField(id) });
+  shell.mount();
   showStartupDashboard();
-  const [preferences, resources] = await Promise.all([api.loadPreferences(), loadStartupResources()]);
+  const preferencesRequest = api.loadPreferences();
+  const resourcesRequest = loadStartupResources();
+  const snapshotRequest = snapshotStore.restore().then(
+    snapshot => ({ snapshot }),
+    error => ({ error }),
+  );
+  // A fresh or reset workspace can fetch its defaults while the banks load.
+  const defaultsRequest = snapshotRequest.then(result => {
+    if (result.snapshot) return null;
+    return Promise.allSettled([
+      preferencesRequest.then(fetchInitialWater),
+      api.fetchDefaultRecipe(i18n.t("errors.loadDefaultRecipe")),
+    ]);
+  });
+  const [preferences, resources] = await Promise.all([preferencesRequest, resourcesRequest]);
   resources.errors.forEach(({ error, message }) => notifications.reportError(error, message));
 
   i18n.configureSupportedLocales(resources.preferenceOptions.locales);
@@ -593,6 +659,7 @@ async function init() {
   calculator.mount();
   stocks.mount();
   document.querySelector("#makeSolverStocks").addEventListener("click", openSolverStocks);
+  document.querySelector("#reviewSolverLabIndustrial").addEventListener("click", openLabIndustrialReview);
   calculator.setFertilizers(resources.fertilizers);
   solver.setFertilizers(resources.fertilizers, { persist: false });
   solver.mount({ configDefinitions: resources.solverConfigDefinitions, config: preferences.solver_config || {} });
@@ -601,17 +668,16 @@ async function init() {
   profiles.setFavorites(preferences);
   profiles.setProfiles({ recipeProfiles: resources.recipes, solutions: resources.solutions });
   profiles.mount();
-  nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications });
-  const landAssessment = mountLandAssessment({ i18n });
-  dashboard = mountDashboard({ i18n, shell, landAssessment });
-  shell.mount({ version: resources.appVersion });
+  nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, units, notifications, onLabIndustrialReview: openLabIndustrialReview });
+  document.getElementById("appVersion").textContent=resources.appVersion ? "v"+resources.appVersion : "";
+  mountSettingsOverview({ i18n, shell, api, settings });
   history.mount();
   waterLab = mountWaterLab({ api, i18n, onReport: dashboard.onWaterLab,
     onNavigate: detail => shell.show("water-lab", { detail, scroll: false }),
     onBack: () => shell.back(),
   });
-  scienceModules = mountScienceModules({ api, i18n, onNutritionContext: solver.setSoilContext, onClimateReading: dashboard.onReading, onClimateProfiles: dashboard.onClimateProfiles, onSoilReport: dashboard.onSoil });
-  plantTissue = mountPlantTissue({ api, i18n, onNutritionContext: solver.setTissueContext, onDiagnosis: dashboard.onTissue });
+  scienceModules = mountScienceModules({ api, i18n, onNutritionContext: solver.setSoilContext, onClimateReading: dashboard.onReading, onClimateProfiles: dashboard.onClimateProfiles, onSoilReport: dashboard.onSoil, onSoilNavigate: (detail, options) => shell.show("soil", { detail, ...options }) });
+  plantTissue = mountPlantTissue({ api, i18n, onNutritionContext: solver.setTissueContext, onDiagnosis: dashboard.onTissue, onNavigate: detail => shell.show("tissue", { detail, scroll: false }) });
   const migrationMessage = i18n.t("catalogue.migrationFailed");
   const reportMigrationError = (error) => {
     resources.errors.push({ error, message: migrationMessage });
@@ -621,10 +687,8 @@ async function init() {
   catch (error) { reportMigrationError(error); }
   solver.setAllowedContext("global");
 
-  let snapshot = null;
-  try {
-    snapshot = await snapshotStore.restore();
-  } catch (error) {
+  const { snapshot, error } = await snapshotRequest;
+  if (error) {
     reportMigrationError(error);
     if (!window.confirm(i18n.t("catalogue.recoverSnapshot"))) {
       notifications.finishStartup(resources.errors);
@@ -652,25 +716,39 @@ async function init() {
       solution_chemistry: snapshot.solution_chemistry,
       ph_adjuster_names: snapshot.ph_adjuster_names,
     }, { applyLiters: false });
-    try {
-      await calculator.calculateAndRender();
-    } catch (error) {
-      resources.errors.push({ error, message: i18n.t("errors.calculateFailed") });
-      notifications.reportError(error, i18n.t("errors.calculateFailed"));
+  } else {
+    const [source, recipe] = await defaultsRequest;
+    if (source.status === "fulfilled") {
+      water.setSelectedProfile(source.value.filename);
+      water.applyProfile(source.value.profile);
+    } else {
+      const message = i18n.t("errors.loadWaterProfile");
+      resources.errors.push({ error: source.reason, message });
+      notifications.reportError(source.reason, message);
+      water.renderTable();
     }
-    notifications.finishStartup(resources.errors);
-    return;
+    if (recipe.status === "fulfilled") {
+      calculator.applyRecipe(recipe.value, { applyLiters: false });
+    } else {
+      resources.errors.push({ error: recipe.reason, message: i18n.t("errors.loadDefaultRecipe") });
+      notifications.reportError(recipe.reason, i18n.t("errors.loadDefaultRecipe"));
+      calculator.refreshLocalized();
+      notifications.finishStartup(resources.errors);
+      return;
+    }
   }
 
-  await loadInitialWater(preferences, resources.errors);
+  // Inputs and controllers are ready. The initial result can arrive while the
+  // user navigates. The calculator already discards results for edited inputs.
+  mountSolarCalendar(i18n);
+  calculator.enableDraftPersistence();
+  startupControllersReady=true;
+  finishStartupDashboard();
   try {
-    const recipe = await api.fetchDefaultRecipe(i18n.t("errors.loadDefaultRecipe"));
-    calculator.applyRecipe(recipe, { applyLiters: false });
     await calculator.calculateAndRender();
   } catch (error) {
-    resources.errors.push({ error, message: i18n.t("errors.loadDefaultRecipe") });
-    notifications.reportError(error, i18n.t("errors.loadDefaultRecipe"));
-    calculator.refreshLocalized();
+    resources.errors.push({ error, message: i18n.t("errors.calculateFailed") });
+    notifications.reportError(error, i18n.t("errors.calculateFailed"));
   }
   notifications.finishStartup(resources.errors);
 }

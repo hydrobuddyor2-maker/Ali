@@ -230,6 +230,7 @@ export function createProfilesController({ api, i18n, notifications, actions }) 
         if (!isCurrent()) return;
         nameInput.value = recipe.name || "";
       }
+      return true;
     } catch (error) {
       if (isCurrent()) {
         notifications.reportError(error, t("errors.loadProfile"));
@@ -352,6 +353,7 @@ export function createProfilesController({ api, i18n, notifications, actions }) 
     mount,
     refreshLocalized() { setMode(mode); },
     refreshSetupWarning,
+    loadSelected,
     get loadedSolutionName() { return loadedSolutionName; },
     setMode,
     setProfiles({ recipeProfiles = [], solutions = [] } = {}) {

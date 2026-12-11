@@ -444,7 +444,7 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
     // generic lab overview. The same shell owns Back and Forward.
     if (button.closest("#mobileReports") && ["water-lab", "tissue", "soil"].includes(route)) {
       shell.show(route, { detail: "history" });
-    } else if (route === "solver" && button.closest("#mobileModules")) shell.show("nutrition");
+    } else if (route === "solver" && (mobile || button.closest("#mobileModules"))) shell.show("nutrition");
     else if (route === "stocks" && mobile) shell.show("stocks", { detail: "overview" });
     else if (route === "soil" && button.closest("#mobileAtlas")) {
       shell.show("soil", { detail: "analysis" });
