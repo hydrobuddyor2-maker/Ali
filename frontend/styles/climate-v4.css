@@ -525,12 +525,6 @@
   margin: 8px 0;
 }
 
-#climateDetailLinks button {
-  min-height: 44px;
-  padding: 5px 8px;
-  border-radius: 8px;
-}
-
 html[dir="rtl"] #climateV4 [data-cl-text] {
   direction: rtl;
   unicode-bidi: isolate;

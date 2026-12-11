@@ -390,7 +390,8 @@
   .sl-nutrients b {
     display:grid;
     place-items:center;
-    height:23px;
+    min-height:23px;
+    overflow-wrap:anywhere;
     background:var(--tone);
     color:white;
     font-size:13px;
@@ -399,7 +400,8 @@
   .sl-nutrients strong {
     display:grid;
     place-items:center;
-    height:26px;
+    min-height:26px;
+    overflow-wrap:anywhere;
     font-size:15px;
   }
 

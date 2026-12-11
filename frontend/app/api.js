@@ -1,4 +1,18 @@
 import { request } from "../runtime/client.js";
+import { getLocale, translate } from "../i18n/runtime.js";
+
+// Backend detail is evidence, not a translated UI caption. Retain it on the
+// error for structured conflict handling and diagnostics; never present a
+// Persian-only server message as the English UI's explanation.
+const persianScript = /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff]/u;
+export function localizedErrorMessage(detail, fallback, status, locale = getLocale()) {
+  const localized = typeof fallback === "string" && fallback.trim()
+    && (locale === "fa" || !persianScript.test(fallback))
+    ? fallback : translate(locale, "errors.unknown");
+  if (typeof detail === "string" && detail.trim()
+      && (locale === "fa" || !persianScript.test(detail))) return detail;
+  return Number.isInteger(status) && typeof detail === "string" ? localized + " (HTTP " + status + ")" : localized;
+}
 
 let preferenceLoadPromise;
 let preferenceWritePromise = Promise.resolve();
@@ -8,7 +22,7 @@ async function responseJson(response, errorMessage) {
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     const detail = data.detail;
-    const error = new Error(typeof detail === "string" ? detail : errorMessage);
+    const error = new Error(localizedErrorMessage(detail, errorMessage, response.status));
     error.status = response.status;
     error.detail = detail;
     throw error;

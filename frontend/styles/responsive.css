@@ -197,3 +197,22 @@
   }
 
 }
+
+/* Keep translated captions in normal flow. Do not alter chart labels, raster
+ * geometry, numeric inputs, or deliberately scrollable scientific tables. */
+@media screen and (width <= 600px) {
+  :is(#mobileAtlas, #soilTestDialog, #waterLab, #plantTissueDialog, #climateV4, #climateDialog, #nutritionOverview, #stockSolutionPanel, #mobileSettings) :is(button, label, h2, h3, p, small, [role="status"]) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :is(#mobileAtlas, #soilTestDialog, #waterLab, #plantTissueDialog, #climateV4, #climateDialog, #nutritionOverview, #stockSolutionPanel, #mobileSettings) button {
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  :is(#soilTestDialog, #waterLab, #plantTissueDialog, #climateDialog, #stockSolutionPanel, #mobileSettings) :is(input, select, textarea) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+}

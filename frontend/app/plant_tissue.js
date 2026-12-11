@@ -236,7 +236,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
     };
   }
   function errorMessage(error) {
-    status(t("invalid") + (typeof error?.detail === "string" ? ": " + error.detail : ""));
+    status(t("invalid") + (typeof error?.message === "string" && error.message !== t("invalid") ? ": " + error.message : ""));
   }
   function formatDiagnosticNumber(value) {
     return Number.isFinite(value) ? new Intl.NumberFormat(i18n.getLocale(), { maximumFractionDigits: 6, useGrouping: false }).format(value) : "—";

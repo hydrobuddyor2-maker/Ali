@@ -538,7 +538,7 @@
   :where(html[data-ui-layout="mobile"]) .dash-module-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(3.6rem, 11dvh);
+    grid-auto-rows: minmax(max(3.6rem, 11dvh), auto);
     gap: 0.42rem;
   }
 
@@ -598,7 +598,7 @@
   :where(html[data-ui-layout="mobile"]) .mobile-workspace-links {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 3.2rem;
+    grid-auto-rows: minmax(3.2rem, auto);
     gap: 0.3rem;
     margin-block: 0.45rem 0.8rem;
     direction: ltr;

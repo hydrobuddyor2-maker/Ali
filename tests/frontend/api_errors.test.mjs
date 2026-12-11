@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { loadPreferences, persistPreferences, postJson } from "../../frontend/app/api.js";
+import { loadPreferences, persistPreferences, postJson, localizedErrorMessage } from "../../frontend/app/api.js";
 
 test("API errors retain structured conflict metadata", async () => {
   const previousFetch = globalThis.fetch;
@@ -60,6 +60,25 @@ test("preference writes reject failures and keep later writes queued", async () 
     await rejected;
     assert.deepEqual(await recovered, { theme: "soil", locale: "de" });
     assert.deepEqual(requests, [{ solver_history_limit: 0 }, { locale: "de" }]);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("Persian-only server errors never leak into an English error caption", async () => {
+  const detail = "خطای اعتبارسنجی داده";
+  assert.equal(localizedErrorMessage(detail, "Calculation failed", 422, "en"), "Calculation failed (HTTP 422)");
+  assert.equal(localizedErrorMessage(detail, "محاسبه انجام نشد", 422, "fa"), detail);
+  assert.equal(localizedErrorMessage("Invalid sample", "Calculation failed", 422, "en"), "Invalid sample");
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 422, json: async () => ({ detail }) });
+  try {
+    await assert.rejects(postJson("/climate/manual-reading", {}, "Calculation failed"), error => {
+      assert.equal(error.message, "Calculation failed (HTTP 422)");
+      assert.equal(error.detail, detail);
+      assert.equal(error.status, 422);
+      return true;
+    });
   } finally {
     globalThis.fetch = previousFetch;
   }

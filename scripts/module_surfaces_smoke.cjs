@@ -186,6 +186,29 @@ async function assertLocalizedModuleSurfaces(page, locale, width, top, bottom) {
     await visibleTitleMatchesLocale(card);
     await measuredRoute(page, card, workspace, selector, locale + ":module:" + route);
     await assertSharedSurface(page, top, bottom, baseline);
+    const captionIssues = await page.locator(selector).evaluate((root, lang) => {
+      const issues = [];
+      for (const node of root.querySelectorAll("button, h2, h3, label, [role=status], [data-i18n]")) {
+        if (!node.getClientRects().length || node.closest("[hidden], [aria-hidden=true], svg, .table-scroll, .summary-scroll, table") || node.childElementCount) continue;
+        const value = node.textContent.trim();
+        if (!value) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.width <= 1 || rect.height <= 1) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const textRect = range.getBoundingClientRect();
+        if (node.clientWidth > 0 && (textRect.left < rect.left - 2 || textRect.right > rect.right + 2 || textRect.bottom > rect.bottom + 2 || textRect.top < rect.top - 2)) {
+          issues.push({ kind: "caption-outside-box", id: node.id || node.className || node.tagName, text: value.slice(0, 100) });
+        }
+        if (lang === "en" && node.hasAttribute("data-i18n") && /[\u0600-\u06ff]/u.test(value)) {
+          issues.push({ kind: "persian-localized-caption", id: node.dataset.i18n, text: value.slice(0, 100) });
+        }
+      }
+      return issues;
+    }, locale);
+    // Record exact evidence for review; real user labels and scroll regions
+    // must not be auto-rewritten based only on a bounding-box heuristic.
+    console.log("MODULE_CAPTION_AUDIT", JSON.stringify({ workspace, locale, issues: captionIssues }));
     assert.equal(await page.locator(".app-rail").isVisible(), false, workspace);
     assert.equal(await page.locator("#solverMode").isVisible(), false);
     await shell.evaluate(node => node.scrollTo({ top: node.scrollHeight, behavior: "instant" }));

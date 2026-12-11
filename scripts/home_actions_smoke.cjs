@@ -66,6 +66,7 @@ async function assertApprovedHomeActions(page) {
     await climateDialog.locator(control).waitFor();
     if (action === "online") {
       const scrollBefore = await page.locator(".app-shell").evaluate(node => node.scrollTop);
+      await climateDialog.locator('#climateDetailLinks [data-cl-group="planning"]').click();
       await climateDialog.locator('#climateDetailLinks [data-cl-detail="ventilation"]').click();
       await climateDialog.locator("#climateVentPlanner[open]").waitFor();
       await page.waitForFunction(() => document.activeElement?.id === "climateVentPlanner");
