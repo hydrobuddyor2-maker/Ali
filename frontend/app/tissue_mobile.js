@@ -36,11 +36,14 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
   let tab = "overview", bank = "diagnostic", focusBefore = null;
   const pane = (node, value) => { if (node) node.dataset.tmPane = value; };
   const original = q("tissueOverview");
-  pane(original,"diagnosis");
+  pane(original,"analysis diagnosis");
   pane(q("tissueOverviewTitle"),"never");
   pane(original.querySelector(".tissue-overview-grid"),"never");
-  pane(q("tissueSampleCard"),"diagnosis");
+  pane(q("tissueSampleCard"),"analysis diagnosis");
   pane(q("tissueDiagnosticSummary"),"diagnosis");
+  pane(q("tissueEditSample"),"diagnosis");
+  pane(q("tissueAddResult"),"analysis");
+  pane(q("tissueReferenceOpen"),"analysis");
   pane(original.querySelector(":scope > .actions"),"never");
   pane(q("tissueMode").closest("label"),"analysis");
   pane(q("tissueScope"),"analysis");

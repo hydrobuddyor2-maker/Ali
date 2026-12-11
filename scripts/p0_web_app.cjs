@@ -100,6 +100,7 @@ async function exerciseScientificForms(page, label) {
   await q("#openSoilTest").click();
   const analysisTab = q('#soilTestDialog .sl-tabs [data-sl-go="analysis"]');
   if (await analysisTab.isVisible()) await analysisTab.click();
+  if(await q("#soilMeasurementGroup").isVisible())await q("#soilMeasurementGroup").selectOption("nutrients");
   const phosphorus = q('#soilMeasurements input[aria-label="P"]');
   await phosphorus.waitFor();
   await q("#soilCrop").fill("pepper");
@@ -125,22 +126,26 @@ async function exerciseScientificForms(page, label) {
   await q("#tissueCultivar").fill("P0");
   const nitrogen = q('[data-tissue-element="N"]');
   await nitrogen.fill("۲");
+  await q("#tissueDiagnosisName").fill(label + "_leaf");
   await q("#tissueCalculate").click();
   await q("#tissueDiagnosisSave:not([disabled])").waitFor({ timeout: 180000 });
-  await q("#tissueDiagnosisName").fill(label + "_leaf");
   await q("#tissueDiagnosisSave").click();
   const savedId = await q("#tissueSavedDiagnosis").inputValue();
   assert.notEqual(savedId, "");
+  if(await tissueAnalysis.isVisible())await tissueAnalysis.click();
   await q("#tissueReset").click();
   assert.equal(await nitrogen.inputValue(), "");
+  const tissueHistory=q('#plantTissueDialog [data-tm-tab="history"]');
+  if(await tissueHistory.isVisible())await tissueHistory.click();
   await q("#tissueSavedDiagnosis").selectOption(savedId);
   await q("#tissueDiagnosisLoad").click();
-  await q("#tissueReportDownload:not([disabled])").waitFor({ timeout: 180000 });
+  await q("#tissueReportDownload:not([disabled])").waitFor({ timeout: 180000,state:"attached" });
   assert.equal(await nitrogen.inputValue(), "2");
   assert.equal(await q("#tissueCultivar").inputValue(), "P0");
   assert.equal(await q("#tissueSampleMatch").isChecked(), true);
   assert.equal(await q("#tissueReportPrint").isEnabled(), true);
   assert.equal(await q("#tissueExport").isEnabled(), true);
+  if(await tissueAnalysis.isVisible())await tissueAnalysis.click();
   await q("#tissueReset").click();
   return { soil: true, leaf: true, save_restore: true, report_controls: true };
 }

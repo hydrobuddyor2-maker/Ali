@@ -236,6 +236,7 @@ async function assertLocalizedModuleSurfaces(page, locale, width, top, bottom) {
     // must not be auto-rewritten based only on a bounding-box heuristic.
     console.log("MODULE_CAPTION_AUDIT", JSON.stringify({ workspace, locale, issues: captionIssues }));
     assert.equal(await page.locator(".app-rail").isVisible(), false, workspace);
+    assert.equal(await page.locator("#workspaceBack").isVisible(),false,workspace+" native back only");
     assert.equal(await page.locator("#solverMode").isVisible(), false);
     await shell.evaluate(node => node.scrollTo({ top: node.scrollHeight, behavior: "instant" }));
     assert.equal(await shell.getAttribute("data-workspace"), workspace, "Scrolling changed the workspace");

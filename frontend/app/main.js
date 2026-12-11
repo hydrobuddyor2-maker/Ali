@@ -59,6 +59,8 @@ let scienceModules;
 let waterLab;
 let acidReportForReview = null;
 let labIndustrialReview = null;
+let startupControllersReady = false;
+let startupQueuedControl = null;
 const acidSolverReview = document.getElementById("solverAcidSimulationReview");
 
 function renderAcidReview() {
@@ -459,6 +461,7 @@ shell = createShellController({
   i18n,
   onViewChange(nextView, previousView, detail) {
     dashboard?.onView(nextView, previousView);
+    if(!startupControllersReady)return;
     if (nextView === "climate") document.dispatchEvent(new window.Event("agrinest:climate-overview-open"));
     if (previousView === "editor") editor.deactivate();
     const nextNutrition = nextView === "solver" || nextView === "nutrition";
@@ -583,12 +586,23 @@ const startupSurfaces = [document.querySelector(".app-shell"), document.getEleme
 function showStartupDashboard() {
   i18n.applyDomTranslations();
   for (const surface of startupSurfaces) {
-    surface.inert = true;
+    surface.inert = false;
     surface.setAttribute("aria-busy", "true");
     surface.hidden = false;
   }
   document.querySelector("#appStartup strong").textContent = i18n.t("status.loadingData");
   document.documentElement.dataset.startupPreview = "";
+  document.addEventListener("click", queueStartupControl, true);
+}
+function queueStartupControl(event) {
+  const control=event.target.closest("button, a, [data-dashboard-route], [role=button]");
+  if(!control||!startupSurfaces.some(surface=>surface.contains(control)))return;
+  if(["home","modules","search"].includes(control.dataset.dashboardRoute)||["dashboard","modules"].includes(control.dataset.shellView)){
+    startupQueuedControl=null;return;
+  }
+  event.preventDefault();event.stopImmediatePropagation();
+  startupQueuedControl=control;
+  document.querySelector("#appStartup strong").textContent=i18n.t("status.loadingData");
 }
 
 function finishStartupDashboard() {
@@ -599,10 +613,16 @@ function finishStartupDashboard() {
   }
   document.documentElement.removeAttribute("data-startup-preview");
   document.documentElement.removeAttribute("data-booting");
+  document.removeEventListener("click",queueStartupControl,true);
+  const pending=startupQueuedControl;startupQueuedControl=null;
+  if(startupControllersReady&&pending?.isConnected)window.requestAnimationFrame(()=>pending.click());
 }
 
 async function init() {
   notifications.setApiStatus(i18n.t("status.loadingData"), "loading");
+  const landAssessment = mountLandAssessment({ i18n });
+  dashboard = mountDashboard({ i18n, shell, landAssessment, onAtlasSoil: id => scienceModules?.selectAtlasField(id) });
+  shell.mount();
   showStartupDashboard();
   const preferencesRequest = api.loadPreferences();
   const resourcesRequest = loadStartupResources();
@@ -645,9 +665,7 @@ async function init() {
   profiles.setProfiles({ recipeProfiles: resources.recipes, solutions: resources.solutions });
   profiles.mount();
   nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, units, notifications, onLabIndustrialReview: openLabIndustrialReview });
-  const landAssessment = mountLandAssessment({ i18n });
-  dashboard = mountDashboard({ i18n, shell, landAssessment, onAtlasSoil: id => scienceModules.selectAtlasField(id) });
-  shell.mount({ version: resources.appVersion });
+  document.getElementById("appVersion").textContent=resources.appVersion ? "v"+resources.appVersion : "";
   mountSettingsOverview({ i18n, shell, api, settings });
   history.mount();
   waterLab = mountWaterLab({ api, i18n, onReport: dashboard.onWaterLab,
@@ -720,6 +738,7 @@ async function init() {
   // user navigates. The calculator already discards results for edited inputs.
   mountSolarCalendar(i18n);
   calculator.enableDraftPersistence();
+  startupControllersReady=true;
   finishStartupDashboard();
   try {
     await calculator.calculateAndRender();

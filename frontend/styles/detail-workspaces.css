@@ -199,73 +199,315 @@ html[lang="fa"] .solar-date-trigger {
 }
 
 /* Field atlas: scoped mobile/desktop workspace, color-coded functional routes. */
-#landAssessmentDialog { --land-accent:#237b78; }
-#landAssessmentDialog .detail-dialog-heading { background:var(--app-surface,#fffefa); }
-#landAssessmentDialog .mobile-workspace-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:.45rem; }
-#landAssessmentDialog .mobile-workspace-links button { display:flex; align-items:center; justify-content:center; gap:.45rem; min-height:3rem; padding:.55rem; background:var(--land-tab-bg,#eaf5ee); color:var(--land-tab-fg,#164b35); border:2px solid transparent; border-radius:.8rem; }
-#landAssessmentDialog .mobile-workspace-links button[aria-pressed="true"] { border-color:currentColor; }
-#landAssessmentDialog [data-land-page="layers"] { --land-tab-bg:#dbeefa; --land-tab-fg:#18567c; }
-#landAssessmentDialog [data-land-page="scenes"] { --land-tab-bg:#e9e3fa; --land-tab-fg:#55408d; }
-#landAssessmentDialog [data-land-page="soil"] { --land-tab-bg:#f8e9d8; --land-tab-fg:#80511e; }
-#landAssessmentDialog [data-land-page="archive"] { --land-tab-bg:#e1eeee; --land-tab-fg:#226364; }
-#landAssessmentDialog .land-tab-icon { font-size:1.15rem; flex:none; }
-#landAssessmentDialog .land-panel { border-radius:1rem; padding:clamp(.65rem,3vw,1.15rem); background:var(--app-panel); }
-#landAssessmentDialog .land-panel legend { font-weight:750; padding-inline:.45rem; }
-#landAssessmentDialog .land-grid { gap:.7rem; }
-#landAssessmentDialog .land-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); }
-#landAssessmentDialog .land-panel button { min-height:44px; margin-block:.3rem; white-space:normal; overflow-wrap:anywhere; }
-#landAssessmentDialog :is(#landWorld,#landSearch,#landEopf,#landDownloadRaster,#landMap) { background:#24688b;color:white; }
-#landAssessmentDialog :is(#landArea,#landCenter,#landGPS) { background:#376e75;color:white; }
-#landAssessmentDialog #landDelete { background:#963e46;color:white; }
-#landAssessmentDialog #landStatus:not(:empty) { position:sticky; top:0; z-index:4; padding:.65rem; background:var(--app-surface,#fffefa); color:var(--app-text); border:1px solid var(--app-border); border-inline-start:4px solid #27847d; border-radius:.65rem; }
-#landAssessmentDialog #landFieldActions { position:sticky; bottom:0; z-index:3; padding:.45rem; background:var(--app-surface,#fffefa); border-top:1px solid var(--app-border); }
-#landAssessmentDialog #landSaveField { width:100%; min-height:44px; background:#237b78;color:white; }
-#landAssessmentDialog #landMapFrame { position:relative; width:min(100%,40rem); margin:.6rem auto; overflow:hidden; border-radius:.8rem; border:1px solid var(--app-border); }
-#landAssessmentDialog #landMapFrame[hidden],#landAssessmentDialog #landSelection[hidden] { display:none; }
-#landAssessmentDialog #landPicker { display:block; width:100%; height:auto; image-rendering:auto; border-radius:0; }
-#landAssessmentDialog #landSelection { position:absolute; pointer-events:none; min-width:5px; min-height:5px; border:2px solid #fff; outline:2px solid #176a78; background:#168d9b33; box-sizing:border-box; }
-#landAssessmentDialog .land-map-resolution { font-size:.85rem; font-weight:650; }
-#landAssessmentDialog #landOutput img { max-width:100%; height:auto; border-radius:.75rem; }
-@media (max-width:760px) {
-  #landAssessmentDialog .mobile-workspace-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #landAssessmentDialog .land-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #landAssessmentDialog .land-grid label:has(textarea) { grid-column:1/-1; }
-  #landAssessmentDialog { overscroll-behavior:contain; }
+
+#landAssessmentDialog .detail-dialog-heading {
+  background: var(--app-surface,#fffefa);
+}
+
+#landAssessmentDialog .mobile-workspace-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(7rem,1fr));
+  gap: .45rem;
+}
+
+
+#landAssessmentDialog [data-land-page="layers"] {
+  --land-tab-bg: #dbeefa;
+  --land-tab-fg: #18567c;
+}
+
+#landAssessmentDialog [data-land-page="scenes"] {
+  --land-tab-bg: #e9e3fa;
+  --land-tab-fg: #55408d;
+}
+
+#landAssessmentDialog [data-land-page="soil"] {
+  --land-tab-bg: #f8e9d8;
+  --land-tab-fg: #80511e;
+}
+
+#landAssessmentDialog [data-land-page="archive"] {
+  --land-tab-bg: #e1eeee;
+  --land-tab-fg: #226364;
+}
+
+#landAssessmentDialog .land-tab-icon {
+  font-size: 1.15rem;
+  flex: none;
+}
+
+#landAssessmentDialog .land-panel legend {
+  font-weight: 750;
+  padding-inline: .45rem;
+}
+
+#landAssessmentDialog .land-grid {
+  gap: .7rem;
+}
+
+#landAssessmentDialog .land-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
+}
+
+#landAssessmentDialog .land-panel button {
+  min-height: 44px;
+  margin-block: .3rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#landAssessmentDialog :is(#landWorld,#landSearch,#landEopf,#landDownloadRaster,#landMap) {
+  background: #24688b;
+  color: white;
+}
+
+#landAssessmentDialog :is(#landArea,#landCenter,#landGPS) {
+  background: #376e75;
+  color: white;
+}
+
+#landAssessmentDialog #landDelete {
+  background: #963e46;
+  color: white;
+}
+
+#landAssessmentDialog #landStatus:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: .65rem;
+  background: var(--app-surface,#fffefa);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+  border-inline-start: 4px solid #27847d;
+  border-radius: .65rem;
+}
+
+#landAssessmentDialog #landSaveField {
+  width: 100%;
+  min-height: 44px;
+  background: #237b78;
+  color: white;
+}
+
+#landAssessmentDialog #landMapFrame {
+  position: relative;
+  width: min(100%,40rem);
+  margin: .6rem auto;
+  overflow: hidden;
+  border-radius: .8rem;
+  border: 1px solid var(--app-border);
+}
+
+#landAssessmentDialog #landMapFrame[hidden],#landAssessmentDialog #landSelection[hidden] {
+  display: none;
+}
+
+#landAssessmentDialog #landPicker {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: auto;
+  border-radius: 0;
+}
+
+#landAssessmentDialog #landSelection {
+  position: absolute;
+  pointer-events: none;
+  min-width: 5px;
+  min-height: 5px;
+  border: 2px solid #fff;
+  outline: 2px solid #176a78;
+  background: #168d9b33;
+  box-sizing: border-box;
+}
+
+#landAssessmentDialog .land-map-resolution {
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+#landAssessmentDialog #landOutput img {
+  max-width: 100%;
+  height: auto;
+  border-radius: .75rem;
+}
+
+@media (width <= 760px) {
+  #landAssessmentDialog .mobile-workspace-links {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  #landAssessmentDialog .land-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  #landAssessmentDialog .land-grid label:has(textarea) {
+    grid-column: 1/-1;
+  }
+
+  #landAssessmentDialog {
+    overscroll-behavior: contain;
+  }
 }
 
 @media screen {
   html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) {
-    padding:0; overflow-y:auto; scroll-padding-top:4.7rem; overscroll-behavior:contain;
+    padding: 0;
+    overflow-y: auto;
+    scroll-padding-top: 4.7rem;
+    overscroll-behavior: contain;
   }
-  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > :not(header) { margin-inline:.75rem; }
+
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > :not(header) {
+    margin-inline: .75rem;
+  }
+
   html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header.detail-dialog-heading {
-    position:sticky; top:0; inset-block-start:0; z-index:12;
-    margin:0; padding:.7rem .75rem; background:var(--app-surface,#fffefa);
-    border-radius:0; border-bottom:1px solid var(--app-border);
+    position: sticky;
+    top: 0;
+    inset-block-start: 0;
+    z-index: 12;
+    margin: 0;
+    padding: .7rem .75rem;
+    background: var(--app-surface,#fffefa);
+    border-radius: 0;
+    border-bottom: 1px solid var(--app-border);
   }
-  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header h2 { margin:0; }
-  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header button { min-height:44px; padding:.5rem .85rem; }
-  #landAssessmentDialog .land-grid .land-crop-bank { margin-top:.4rem; }
-  #landAssessmentDialog .land-grid label:has(.land-crop-bank) { grid-row:span 2; align-self:start; }
-  #landAssessmentDialog #landStatus:not(:empty) { position:static; }
-  #landAssessmentDialog #landFieldActions { margin-block-end:0; padding-block-end:max(.55rem,env(safe-area-inset-bottom)); }
-  #landAssessmentDialog :is(input,select,textarea):focus { scroll-margin-block:5rem; }
+
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header h2 {
+    margin: 0;
+  }
+
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header button {
+    min-height: 44px;
+    padding: .5rem .85rem;
+  }
+
+  #landAssessmentDialog .land-grid .land-crop-bank {
+    margin-top: .4rem;
+  }
+
+  #landAssessmentDialog .land-grid label:has(.land-crop-bank) {
+    grid-row: span 2;
+    align-self: start;
+  }
+
+  #landAssessmentDialog #landStatus:not(:empty) {
+    position: static;
+  }
+
+  #landAssessmentDialog #landFieldActions {
+    margin-block-end: 0;
+    padding-block-end: max(.55rem,env(safe-area-inset-bottom));
+  }
+
+  #landAssessmentDialog :is(input,select,textarea):focus {
+    scroll-margin-block: 5rem;
+  }
 }
 
 /* Simple borders and a restrained pistachio accent for the atlas. */
-#landAssessmentDialog { --land-pistachio:#dce9c8; --land-line:#cbd6c3; }
-#landAssessmentDialog .land-panel { border:1px solid var(--land-line); border-radius:.7rem; background:var(--app-surface,#fffefa); }
-#landAssessmentDialog .mobile-workspace-links button { --land-tab-bg:#edf3e3; --land-tab-fg:#365d38; border:1px solid var(--land-line); border-radius:.6rem; min-height:44px; }
-#landAssessmentDialog .mobile-workspace-links button[aria-pressed="true"] { background:var(--land-pistachio); border:1px solid #698853; }
-#landAssessmentDialog .land-grid label { align-self:start; min-width:0; }
-#landAssessmentDialog .land-grid label:has(.land-crop-bank) { grid-row:auto; grid-column:1/-1; }
-#landAssessmentDialog .land-grid :is(input,select,textarea) { min-height:44px; height:auto; border-radius:.5rem; }
-#landAssessmentDialog .land-panel .land-actions button { margin:0; }
-#landAssessmentDialog :is(#landWorld,#landSearch,#landMap,#landSaveField) { background:#547c43;color:#fff; }
-#landAssessmentDialog :is(#landEopf,#landCenter,#landGPS,#landArea,#landDownloadRaster,#landIndexRun,#landOfflineIndex) { background:#f0f4e8;color:#355237;border:1px solid #a9bd99; }
-#landAssessmentDialog button:disabled { opacity:.55; cursor:not-allowed; }
-#landAssessmentDialog .land-date-label .solar-date-trigger { width:100%; min-height:38px; margin-top:.25rem; font-size:.8rem; }
-#landAssessmentDialog #landAreaOutput:not(:empty) { padding:.6rem; background:#e5efd6; color:#365d38; border-radius:.5rem; font-weight:700; }
-#landAssessmentDialog #landAreaOutput:empty,#landAssessmentDialog #landOutput:empty { display:none; }
-#landAssessmentDialog #landFieldActions { border-color:var(--land-line); }
-#landAssessmentDialog #landOutput { padding:.65rem; }
+#landAssessmentDialog {
+  --land-accent: #237b78;
+  --land-pistachio: #dce9c8;
+  --land-line: #cbd6c3;
+}
+
+#landAssessmentDialog .land-panel {
+  border-radius: .7rem;
+  padding: clamp(.65rem,3vw,1.15rem);
+  background: var(--app-surface,#fffefa);
+  border: 1px solid var(--land-line);
+}
+
+#landAssessmentDialog .mobile-workspace-links button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .55rem;
+  background: var(--land-tab-bg,#eaf5ee);
+  color: var(--land-tab-fg,#164b35);
+  border: 1px solid var(--land-line);
+  border-radius: .6rem;
+  --land-tab-bg: #edf3e3;
+  --land-tab-fg: #365d38;
+}
+
+#landAssessmentDialog .mobile-workspace-links button[aria-pressed="true"] {
+  border-color: currentcolor;
+  background: var(--land-pistachio);
+  border: 1px solid #698853;
+}
+
+#landAssessmentDialog .land-grid label {
+  align-self: start;
+  min-width: 0;
+}
+
+#landAssessmentDialog .land-grid label:has(.land-crop-bank) {
+  grid-row: auto;
+  grid-column: 1/-1;
+}
+
+#landAssessmentDialog .land-grid :is(input,select,textarea) {
+  min-height: 44px;
+  height: auto;
+  border-radius: .5rem;
+}
+
+#landAssessmentDialog .land-panel .land-actions button {
+  margin: 0;
+}
+
+#landAssessmentDialog :is(#landWorld,#landSearch,#landMap,#landSaveField) {
+  background: #547c43;
+  color: #fff;
+}
+
+#landAssessmentDialog :is(#landEopf,#landCenter,#landGPS,#landArea,#landDownloadRaster,#landIndexRun,#landOfflineIndex) {
+  background: #f0f4e8;
+  color: #355237;
+  border: 1px solid #a9bd99;
+}
+
+#landAssessmentDialog button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+#landAssessmentDialog .land-date-label .solar-date-trigger {
+  width: 100%;
+  min-height: 38px;
+  margin-top: .25rem;
+  font-size: .8rem;
+}
+
+#landAssessmentDialog #landAreaOutput:not(:empty) {
+  padding: .6rem;
+  background: #e5efd6;
+  color: #365d38;
+  border-radius: .5rem;
+  font-weight: 700;
+}
+
+#landAssessmentDialog #landAreaOutput:empty,#landAssessmentDialog #landOutput:empty {
+  display: none;
+}
+
+#landAssessmentDialog #landFieldActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: .45rem;
+  background: var(--app-surface,#fffefa);
+  border-top: 1px solid var(--app-border);
+  border-color: var(--land-line);
+}
+
+#landAssessmentDialog #landOutput {
+  padding: .65rem;
+}

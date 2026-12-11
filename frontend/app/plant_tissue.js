@@ -569,7 +569,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
     details.querySelector("summary").focus();
   });
   q("tissueDiagnosisDuplicate").addEventListener("click", () => { if (mobileView?.mobile()) mobileView.route("analysis"); return restoreDiagnosis(true); });
-  q("tissueNewSample").addEventListener("click", () => { mode.value = "diagnosis"; changeMode(); q("tissueDiagnosisName").focus(); });
+  q("tissueNewSample").addEventListener("click", () => { mode.value = "diagnosis"; changeMode(); if(!mobileView?.mobile())q("tissueDiagnosisName").focus(); });
   function openHistory() {
     if (mobileView?.mobile()) { mobileView.route("history"); return; }
     if (mode.value !== "diagnosis") { mode.value = "diagnosis"; changeMode(); }

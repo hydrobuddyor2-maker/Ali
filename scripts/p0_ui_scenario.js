@@ -27,6 +27,7 @@ async function exerciseScientificForms(label) {
   const q = selector => document.querySelector(selector);
   q("#openSoilTest").click();
   await until(() => !q("#soilCalculate").disabled, "Soil form ready");
+  if(document.documentElement.dataset.uiLayout==="mobile"){q('#soilTestDialog [data-sl-go="analysis"]').click();field("#soilMeasurementGroup","nutrients");}
   field("#soilCrop", "pepper");
   field("#soilStage", "fruiting");
   field("#soilDepthStart", "۰");
@@ -49,10 +50,10 @@ async function exerciseScientificForms(label) {
   q("#tissueSampleMatch").click();
   field("#tissueCultivar", "P0");
   field('[data-tissue-element="N"]', "۲");
+  field("#tissueDiagnosisName",label+"_leaf");
   q("#tissueCalculate").click();
   await until(() => !q("#tissueDiagnosisSave").disabled, "Leaf diagnostic calculation");
   check(!q("#tissueExport").disabled && !q("#tissueReportPrint").disabled, "Leaf output buttons");
-  field("#tissueDiagnosisName", label + "_leaf");
   q("#tissueDiagnosisSave").click();
   const saved = [...q("#tissueSavedDiagnosis").options].find(o => o.textContent === label + "_leaf");
   check(saved && !q("#tissueDiagnosisLoad").disabled, "Leaf sample saved");
@@ -84,7 +85,8 @@ export async function exerciseOriginalUI(fixture, label, stockFertilizers = null
   await until(() => shellState()?.dialog?.id === "climateDialog", "Modal history");
   window.history.back();
   await until(() => !q("#climateDialog").open && shellState()?.view === "soil", "Native webview modal Back");
-  q("#workspaceBack").click();
+  if(document.documentElement.dataset.uiLayout==="mobile")document.dispatchEvent(new CustomEvent("agrinest:native-back",{cancelable:true}));
+  else q("#workspaceBack").click();
   await until(() => shellState()?.view === "tissue", "Shared back control");
   document.querySelector("#openLandAssessment").click();
   check(document.querySelector("#landAssessmentDialog").open,"Land farmer dialog");
