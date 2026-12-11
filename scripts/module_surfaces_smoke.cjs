@@ -81,6 +81,68 @@ async function visibleTitleMatchesLocale(card) {
   }
 }
 
+const navigationTimings = [];
+
+async function measuredRoute(page, control, workspace, selector, name) {
+  const start = globalThis.performance.now();
+  await control.click();
+  await page.locator(selector).waitFor({ state: "visible" });
+  assert.equal(await page.locator(".app-shell").getAttribute("data-workspace"), workspace);
+  // Include a rendering opportunity after the destination is visible.
+  await page.evaluate(() => new Promise(resolve => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve))));
+  navigationTimings.push({ name, ms: Math.round(globalThis.performance.now() - start) });
+}
+
+async function assertSharedNavigation(page, locale) {
+  const nav = page.locator("#mobileAppNavigation");
+  const header = page.locator("#mobileSharedHeader");
+  const navRoutes = [
+    ["home", "dashboard", "#homeDashboard"], ["modules", "modules", "#mobileModules"],
+    ["map", "map", "#mobileAtlas"], ["reports", "reports", "#mobileReports"],
+    ["profile", "settings", "#mobileSettings"],
+  ];
+  for (const [route, workspace, selector] of navRoutes) {
+    await measuredRoute(page, nav.locator('[data-dashboard-route="' + route + '"]'), workspace, selector, locale + ":nav:" + route);
+    assert.equal(await nav.locator('[aria-current="page"]').count(), 1);
+    assert.equal(await nav.locator('[aria-current="page"]').getAttribute("data-dashboard-route"), route);
+  }
+  const settings = page.locator("#settingsOverview");
+  for (const name of ["General", "Devices", "Connectivity", "System", "About"]) {
+    await settings.locator('[data-tab="' + name + '"]').click();
+    assert.equal(await settings.locator('[aria-selected="true"]').getAttribute("data-tab"), name);
+    await settings.locator("#st-panel button").first().waitFor({ state: "visible" });
+  }
+  await measuredRoute(page, header.locator('[data-dashboard-route="search"]'), "modules", "#dashboardSearch", locale + ":header:search");
+  await page.locator("#dashboardSearch").fill("nonexistent-nutrilab-module-98765");
+  await page.locator("#dashboardSearchEmpty").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#mobileModules .dash-module-card:visible").count(), 0);
+  await page.locator("#dashboardSearch").fill("");
+  assert.equal(await page.locator("#mobileModules .dash-module-card:visible").count(), modules.length);
+  await header.locator('[data-dashboard-route="alerts"]').click();
+  await page.locator("#dashboardMenu[open] [data-dashboard-menu=alerts]").waitFor({ state: "visible" });
+  await page.locator("#dashboardMenu form button").click();
+  await page.locator("#dashboardMenu").waitFor({ state: "hidden" });
+  await measuredRoute(page, header.locator('[data-dashboard-route="profile"]'), "settings", "#mobileSettings", locale + ":header:profile");
+
+  const reports = nav.locator('[data-dashboard-route="reports"]');
+  const cards = [
+    ["water-lab", "water-lab", '#waterLab[data-active-water-tab="history"]'],
+    ["tissue", "tissue", '#plantTissueDialog[data-tm-tab="history"]'],
+    ["soil", "soil", "#soilTestDialog"],
+    ["map", "map", "#mobileAtlas"],
+    ["solver", "solver", "#solverMode"],
+  ];
+  for (const [route, workspace, selector] of cards) {
+    await measuredRoute(page, reports, "reports", "#mobileReports", locale + ":reports");
+    await measuredRoute(page, page.locator('#mobileReports [data-dashboard-route="' + route + '"]'), workspace, selector, locale + ":report:" + route);
+  }
+  await measuredRoute(page, reports, "reports", "#mobileReports", locale + ":reports");
+  await page.locator('#mobileReports [data-dashboard-route="climate"]').click();
+  await page.locator("#climateDialog[open]").waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await page.locator("#climateDialog").waitFor({ state: "hidden" });
+}
+
 async function assertLocalizedModuleSurfaces(page, locale, width, top, bottom) {
   await page.setViewportSize({ width, height: 844 });
   await page.evaluate(async ({ locale, top, bottom }) => {
@@ -100,9 +162,7 @@ async function assertLocalizedModuleSurfaces(page, locale, width, top, bottom) {
   for (const [route, workspace, selector] of modules) {
     const card = page.locator(`#mobileModules .dash-module-card[data-dashboard-route="${route}"]`);
     await visibleTitleMatchesLocale(card);
-    await card.click();
-    await page.locator(selector).waitFor();
-    assert.equal(await shell.getAttribute("data-workspace"), workspace);
+    await measuredRoute(page, card, workspace, selector, locale + ":module:" + route);
     await assertSharedSurface(page, top, bottom, baseline);
     assert.equal(await page.locator(".app-rail").isVisible(), false, workspace);
     assert.equal(await page.locator("#solverMode").isVisible(), false);
@@ -123,9 +183,25 @@ async function assertLocalizedModuleSurfaces(page, locale, width, top, bottom) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(process.env.HORTICALC_TEST_URL);
+    await page.goto(process.env.HORTICALC_TEST_URL, { waitUntil: "domcontentloaded" });
+    await page.locator(".app-shell:not([inert])").waitFor({ state: "visible" });
+    const interactiveMs = await page.evaluate(() => Math.round(globalThis.performance.now()));
     await page.locator('#apiStatus[data-state="ready"]').waitFor({ state: "attached" });
-    for (const args of viewportCases) await assertLocalizedModuleSurfaces(page, ...args);
+    const engineReadyMs = await page.evaluate(() => Math.round(globalThis.performance.now()));
+    for (const args of viewportCases) {
+      await assertLocalizedModuleSurfaces(page, ...args);
+      if (["fa", "en"].includes(args[0])) await assertSharedNavigation(page, args[0]);
+    }
+    const sorted = navigationTimings.map(row => row.ms).sort((a, b) => a - b);
+    console.log("UI_PERFORMANCE", JSON.stringify({
+      environment: "Playwright HTTP browser; timings include automation and rendering waits",
+      interactive_ms: interactiveMs, ready_ms: engineReadyMs,
+      navigation_count: sorted.length,
+      navigation_p50_ms: sorted[Math.ceil(sorted.length * 0.5) - 1],
+      navigation_p95_ms: sorted[Math.ceil(sorted.length * 0.95) - 1],
+      navigation_max_ms: sorted[sorted.length - 1],
+      slowest: [...navigationTimings].sort((a, b) => b.ms - a.ms).slice(0, 10),
+    }));
     assert.deepEqual(errors, []);
     console.log("MOBILE_MODULE_SURFACES_PASS 48 routes across six locales");
   } finally {
