@@ -89,6 +89,10 @@ export function mountSoilMobile({i18n,getState,format}){
  function updateDetails(report,schema){
   for(const [el,kind] of [[texture,"texture"],[fertility,"fertility"],[physical,"physical"]]){if(!el.hasAttribute("data-sl-visible"))continue;el.replaceChildren();if(report){if(kind==="texture")renderSoilTexture(el,report,{t:local,fa:i18n.getLocale()==="fa",displayNumber:format,name:k=>schema?.measurements?.[k]?.name_en||k});else renderSoilAssessment(el,report,local,format,k=>schema?.measurements?.[k]?.name_en||k,kind)}if(!el.children.length){const p=node("p","");p.textContent=text(23);el.append(p)}}
  }
+ function refreshHelp() {
+  const page = root.dataset.slPage;
+  workspaceHelp(ui.querySelector(".sl-tabs"), "soil." + ({compare:"history",fields:"reference",report:"analysis"}[page] || page), i18n.getLocale());
+ }
  function update(){const {report,input,stats,schema}=getState();const rows=report?.laboratory_report?.rows||[];const find=k=>rows.find(r=>r.key===k);const f=report?.fertility_screen;
   ui.querySelectorAll("[data-sl-label]").forEach(e=>e.textContent=text(Number(e.dataset.slLabel)));
   root.querySelectorAll(".sl-choice").forEach(e=>e.textContent=text(24));
@@ -106,8 +110,7 @@ export function mountSoilMobile({i18n,getState,format}){
   updateRings(report,find);
   for(const k of ["EC","pH","OM"]){const r=find(k);ui.querySelector('[data-sl-status="'+k+'"]').textContent=r?local("rating_"+r.status):text(23)}
   const sample=ui.querySelector("[data-sl-sample]");sample.textContent=input?(q("soilSampleName").value.trim()||local("soilOverview")):text(6);
-  const page = root.dataset.slPage;
-  workspaceHelp(ui.querySelector(".sl-tabs"), "soil." + ({compare:"history",fields:"reference",report:"analysis"}[page] || page), i18n.getLocale());
+  refreshHelp();
   updateDetails(report,schema);
   ui.querySelector(".sl-hero h2").textContent=i18n.t("home.soilLab");ui.querySelector(".sl-hero small").textContent=i18n.t("home.soilDescription");
  }
