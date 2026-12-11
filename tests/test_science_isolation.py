@@ -39,7 +39,8 @@ def test_soil_has_only_opt_in_read_only_context():
     assert (
         "mountScienceModules({ api, i18n, onNutritionContext: solver.setSoilContext, "
         "onClimateReading: dashboard.onReading, onClimateProfiles: dashboard.onClimateProfiles, "
-        "onSoilReport: dashboard.onSoil });"
+        'onSoilReport: dashboard.onSoil, onSoilNavigate: (detail, options) => shell.show("soil", '
+        "{ detail, ...options }) });"
     ) in main
     assert "linkEnabled.checked = false" in ui
     assert 'id="soilNutritionEnabled" type="checkbox"' in html

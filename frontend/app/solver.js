@@ -9,11 +9,10 @@ import {
   SOLVER_AUTO_APPLY_KEY,
   SUMMARY_COLUMN_ORDER,
 } from "./constants.js";
-import { bindNonnegativeInput, fertilizerDisplayName, fertilizerMatchesQuery, qs } from "./dom.js";
+import { fertilizerDisplayName, fertilizerMatchesQuery, qs } from "./dom.js";
 import {
   formatNumber,
   normalizeDecimalInputElement,
-  parseAssayInput,
   parseDecimalInput,
 } from "./formatting.js";
 import { createSolutionChemistryView } from "./solution_chemistry_view.js";
@@ -31,10 +30,9 @@ import {
   parseNutrientLimitInputs,
   solverResultDisplayKeys,
 } from "./solver_payload.js";
-import { renderNutrientLimitInputs, renderRecommendationStatus, renderSolverFixedAmountRows, renderSolverTables } from "./solver_rendering.js";
+import { renderNutrientLimitInputs, renderRecommendationStatus, renderSolverFixedAmountRows, renderSolverTables, renderSolverTargetEditor } from "./solver_rendering.js";
 import { buildCurrentSolverPrintableText, deliveryReviewText, manualReportAllowed } from "./solver_printable.js";
 import {
-  DEFAULT_TARGET_PRIORITY,
   HIERARCHICAL_MODEL,
   RELATIVE_MINIMAX_MODEL,
   NNLS_TUNING_MODEL,
@@ -163,7 +161,6 @@ let solverIgnoredElements = new Set();
 
 const MASS_MODEL = "mass_nnls";
 const REPORT_ONLY_TARGETS = new Set(["Na", "Cl"]);
-const TARGET_PRIORITY_LEVELS = [1, 2, 3, 4, 0];
 
 function setTargetPriorities(priorities = {}, ignoredElements = []) {
   solverIgnoredElements = new Set(Array.isArray(ignoredElements) ? ignoredElements : []);
@@ -308,95 +305,12 @@ function renderNutrientLimits() {
 }
 
 function renderSolverTargetsTable() {
-  const priorityEnabled = isPrioritizedModel(solverConfigControls.solver_model?.value);
-  solverTargetsTableEl?.classList.toggle("solver-priorities-active", priorityEnabled);
-  solverTargetsTableEl
-    ?.closest(".solver-comparison-grid")
-    ?.classList.toggle("solver-comparison-grid--priorities", priorityEnabled);
-  solverTargetsTable.innerHTML = "";
-  const draft = tissueContextView.wueDraft();
-  solverTargetDefinitions.forEach((field) => {
-    const row = document.createElement("tr");
-
-    const labelCell = document.createElement("td");
-    labelCell.textContent = field.labelKey ? t(field.labelKey) : field.label;
-
-    const valueCell = document.createElement("td");
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "decimal";
-    input.min = "0";
-    input.step = "0.1";
-    input.dataset.targetKey = field.key;
-    bindNonnegativeInput(input, {
-      invalidText: draft ? null : invalidTargets.get(field.key),
-      message: t("solver.invalidTarget"),
-      parse: parseAssayInput,
-      readDisplay: () => (draft?.targets ?? solverTargetValues)[field.key] ?? "",
-      onEdit(value, invalidText) {
-        if (draft) return;
-        if (invalidText !== null) invalidTargets.set(field.key, invalidText);
-        else {
-          invalidTargets.delete(field.key);
-          if (value === null) {
-            delete solverTargetValues[field.key];
-            delete solverTargetBaseValues[field.key];
-          } else {
-            solverTargetValues[field.key] = value;
-            solverTargetBaseValues[field.key] = value / solverTargetScaleFactor;
-          }
-          persistTargetDraft();
-        }
-        editNutrientValues();
-      },
-    });
-    input.disabled = Boolean(draft);
-    valueCell.appendChild(input);
-
-    const reportOnly = REPORT_ONLY_TARGETS.has(field.key);
-    const priorities = solverTargetPriorities[field.key] || {
-      under: reportOnly ? 0 : DEFAULT_TARGET_PRIORITY,
-      over: reportOnly ? 0 : DEFAULT_TARGET_PRIORITY,
-    };
-    const createPriorityCell = (direction) => {
-      const cell = document.createElement("td");
-      cell.className = "solver-priority-cell";
-      const select = document.createElement("select");
-      select.className = "solver-priority-select";
-      TARGET_PRIORITY_LEVELS.forEach((priority) => {
-        const option = document.createElement("option");
-        option.value = String(priority);
-        option.textContent = priority === 0
-          ? t("solver.priority.reportOnly")
-          : t(`solver.priority.level${priority}`);
-        select.appendChild(option);
-      });
-      select.value = String(priorities[direction]);
-      select.disabled = reportOnly || !priorityEnabled;
-      select.setAttribute(
-        "aria-label",
-        t(`solver.priority.${direction}Aria`, { element: field.label }),
-      );
-      select.title = reportOnly
-        ? t("solver.reportOnlyHint")
-        : priorityEnabled
-          ? t(`solver.priority.${direction}Hint`, { element: field.label })
-          : t("solver.priority.selectHierarchicalHint");
-      select.addEventListener("change", () => {
-        solverIgnoredElements.delete(field.key);
-        solverTargetPriorities[field.key][direction] = normalizedPriority(select.value);
-        const current = solverTargetPriorities[field.key];
-        row.classList.toggle("solver-target-report-only", current.under === 0 && current.over === 0);
-        renderSolverResults(null);
-        persistSolverConfig();
-      });
-      cell.appendChild(select);
-      return cell;
-    };
-    row.classList.toggle("solver-target-report-only", priorities.under === 0 && priorities.over === 0);
-
-    row.append(labelCell, valueCell, createPriorityCell("under"), createPriorityCell("over"));
-    solverTargetsTable.appendChild(row);
+  renderSolverTargetEditor({
+    solverConfigControls, solverTargetsTableEl, solverTargetsTable, tissueContextView,
+    solverTargetDefinitions, t, invalidTargets, solverTargetValues, solverTargetBaseValues,
+    getScaleFactor: () => solverTargetScaleFactor, persistTargetDraft, editNutrientValues,
+    solverTargetPriorities, getIgnoredElements: () => solverIgnoredElements,
+    renderSolverResults, persistSolverConfig, REPORT_ONLY_TARGETS,
   });
 }
 

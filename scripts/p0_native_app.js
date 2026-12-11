@@ -164,8 +164,14 @@ async function exerciseMobileNavigation() {
   open("modules");
   openModule("stocks");
   await until(() => q("#stockSolutionPanel").getClientRects().length > 0, "Native Industrial Automation workspace");
-  check(q("#stockDeliveryMode").getClientRects().length > 0 && q("#updateStocks").getClientRects().length > 0,
-    "Native Industrial Automation controls");
+  const industrialOverview = q("#industrialOverview");
+  check(industrialOverview.getClientRects().length > 0, "Native Industrial Automation overview");
+  check(q("#industrialStopDock .stop").disabled, "Unverified native physical control must remain locked");
+  q('#industrialOverview .section-head [data-open="tanks"]').click();
+  await until(() => q("#stockDetails").open && q("#stockDeliveryMode").getClientRects().length > 0
+    && q("#updateStocks").getClientRects().length > 0, "Native Industrial Automation controls");
+  q("#industrialOverviewBack").click();
+  check(industrialOverview.getClientRects().length > 0, "Native return to Industrial Automation overview");
   open("modules");
   openModule("settings");
   check(q("#mobileSettings #languageSelect").getClientRects().length > 0, "Native Settings module route");
