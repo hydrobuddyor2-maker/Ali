@@ -36,29 +36,35 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
   let tab = "overview", bank = "diagnostic", focusBefore = null;
   const pane = (node, value) => { if (node) node.dataset.tmPane = value; };
   const original = q("tissueOverview");
-  pane(original,"analysis diagnosis history");
+  pane(original,"diagnosis");
   pane(q("tissueOverviewTitle"),"never");
   pane(original.querySelector(".tissue-overview-grid"),"never");
-  pane(q("tissueSampleCard"),"analysis history");
+  pane(q("tissueSampleCard"),"diagnosis");
   pane(q("tissueDiagnosticSummary"),"diagnosis");
   pane(original.querySelector(":scope > .actions"),"never");
   pane(q("tissueMode").closest("label"),"analysis");
   pane(q("tissueScope"),"analysis");
   pane(q("tissueProfilePanel"),"analysis");
   pane(q("tissueCommercialPanel"),"analysis");
-  pane(q("tissueDiagnosisPanel"),"analysis history");
+  pane(q("tissueDiagnosisPanel"),"analysis diagnosis history");
   const history = q("tissueHistoryTitle").closest("section");
-  for (const child of q("tissueDiagnosisPanel").children) pane(child,child === history || child.contains(q("tissueSavedDiagnosis")) || child.contains(q("tissueDiagnosisLoad")) ? "analysis history" : "analysis");
+  for (const child of q("tissueDiagnosisPanel").children) {
+    pane(child,child === history || child.contains(q("tissueSavedDiagnosis")) ? "history" : child.contains(q("tissueDiagnosisLoad")) ? "diagnosis history" : "analysis");
+  }
+  for(const id of ["tissueDiagnosisSave","tissueDiagnosisUpdate"]) pane(q(id),"diagnosis");
+  for(const id of ["tissueDiagnosisLoad","tissueDiagnosisDuplicate","tissueDiagnosisDelete"]) pane(q(id),"history");
   pane(q("tissueTable").previousElementSibling,"analysis");
   pane(q("tissueTable"),"analysis");
   pane(q("tissueCalculate").parentElement,"analysis diagnosis");
+  for(const id of ["tissueCalculate","tissueReset"]) pane(q(id),"analysis");
+  for(const id of ["tissueCompare","tissueClearCompare","tissueExport"]) pane(q(id),"diagnosis");
   pane(q("tissueStatus"),"analysis diagnosis history");
-  pane(q("tissueComparisons"),"analysis history");
-  pane(q("tissueDiagnosisReport"),"analysis diagnosis");
-  pane(q("tissueReportDownloadActions"),"analysis diagnosis");
-  pane(q("tissueNutritionEnabled").closest(".water-flow"),"analysis diagnosis");
+  pane(q("tissueComparisons"),"diagnosis");
+  pane(q("tissueDiagnosisReport"),"diagnosis");
+  pane(q("tissueReportDownloadActions"),"diagnosis");
+  pane(q("tissueNutritionEnabled").closest(".water-flow"),"diagnosis");
   const legacyNav = root.querySelector(":scope > nav.actions");
-  pane(legacyNav,"analysis diagnosis history");
+  pane(legacyNav,"never");
   pane(root.querySelector(".tissue-section-nav"),"never");
   pane(q("plantTissueTitle"),"never");
   const bankButton = document.createElement("button");
@@ -67,6 +73,15 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
   const retry = document.createElement("button");
   retry.type = "button"; retry.className = "tm-only tm-retry"; retry.dataset.tmAction = "retry";
   dash.append(retry);
+  const emptyDiagnosis=document.createElement("section");
+  emptyDiagnosis.className="tm-only tm-card tm-empty-diagnosis";
+  pane(emptyDiagnosis,"diagnosis");
+  emptyDiagnosis.innerHTML='<p>'+label("mobileAwaiting")+'</p>'+action("analysisSection","flask","analysis");
+  q("tissueDiagnosisReport").before(emptyDiagnosis);
+  const newHistory=document.createElement("div");
+  newHistory.className="tm-only tm-history-actions";pane(newHistory,"history");
+  newHistory.innerHTML=action("mobileNew","flask","new");
+  q("tissueDiagnosisPanel").before(newHistory);
   function translate(node) { node.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = i18n.t(el.dataset.i18n); }); }
   function emptyChart(target, axes) {
     target.innerHTML = axes + '<span class="tm-empty"></span>';
@@ -88,7 +103,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
     if (!actions.length) line(advice,t("noPriority"));
   }
   function render() {
-    translate(hero); translate(nav); translate(dash);
+    translate(hero); translate(nav); translate(dash); translate(emptyDiagnosis); translate(newHistory);
     const state = getState(), model = tissueChartModel(state.result?.rows);
     const values = ["tissueOverviewSamples","tissueOverviewCrops","tissueOverviewDate","tissueOverviewMeasured"];
     dash.querySelectorAll("[data-tm-stat]").forEach((node,i)=>{node.textContent=state.ready ? q(values[i]).textContent : "—";});
@@ -97,6 +112,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
       const point=model.points.find(p=>p.element===node.dataset.tmElement);
       node.querySelector("strong").textContent=point ? new Intl.NumberFormat(i18n.getLocale(),{maximumFractionDigits:1}).format(point.value)+"%" : "—";
     });
+    emptyDiagnosis.hidden=Boolean(state.result);
     renderCharts(model); renderDiagnosis(state.result,model);
     q("tmBalance").textContent=state.result?.rows ? ["dris","cnd"].map(k=>k.toUpperCase()+": "+(state.result[k]?.available?t("analyzed"):t(state.result[k]?.reason||"mobileNoNorm"))).join(" · ") : t("mobileNoNorm");
     dash.querySelector('[data-tm-action="report"]').disabled=!state.result;
@@ -159,7 +175,8 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
   function openBanks(kind="diagnostic") {
     focusBefore=document.activeElement;selectBank(kind);
     if(!picker.open)picker.showModal();
-    picker.querySelector('input[type="search"]').focus();
+    picker.scrollTop=0;
+    picker.querySelector(".tm-close").focus({preventScroll:true});
   }
   picker.addEventListener("close",()=>focusBefore?.focus({preventScroll:true}));
   picker.addEventListener("agrinest:dialog-replay",event=>{event.preventDefault();openBanks(event.detail||bank);});
@@ -172,8 +189,9 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
     if(key==="banks"){openBanks();return;}
     if(key==="retry"){void onRetry();return;}
     if(key==="bars"||key==="radar"){openInfo(key);return;}
-    if(key==="new"){route("analysis");q("tissueNewSample").click();return;}
-    if(key==="history"){route("history");focus("tissueHistorySearch");return;}
+    if(key==="new"){q("tissueNewSample").click();route("analysis");return;}
+    if(key==="history"){route("history");return;}
+    if(key==="analysis"){route("analysis");return;}
     if(key==="elements"){route("analysis");focus("tissueTable");return;}
     route("diagnosis");focus("tissueDiagnosisReport");
   }

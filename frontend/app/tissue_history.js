@@ -36,7 +36,9 @@ function makeTable(root, headers, rows) {
   const body = table.createTBody();
   for (const values of rows) {
     const row = body.insertRow();
-    for (const value of values) row.insertCell().textContent = value || "—";
+    for (const [index,value] of values.entries()) {
+      const cell=row.insertCell();cell.textContent=value || "—";cell.dataset.columnLabel=headers[index];
+    }
   }
   root.append(table);
 }
@@ -49,8 +51,9 @@ function svg(tag, attrs, parent) {
 export function renderTissueHistory(historyRoot, trendRoot, rows, series, key, unit, t, format, refLabel) {
   historyRoot.replaceChildren();
   trendRoot.replaceChildren();
-  makeTable(historyRoot, [t("historySample"), t("labSampleId"), t("sampleDate"), t("sampleGroup"), t("reference"), t("cultivar")],
+  if(rows.length) makeTable(historyRoot, [t("historySample"), t("labSampleId"), t("sampleDate"), t("sampleGroup"), t("reference"), t("cultivar")],
     rows.map(entry => [entry.name, entry.labSampleId, entry.samplingDate, entry.samplingGroup, refLabel(entry.input.reference_id), entry.input.cultivar]));
+  else { const empty=document.createElement("p");empty.className="tm-history-empty";empty.textContent=t("historyEmpty");historyRoot.append(empty); }
   if (!series.length) { trendRoot.textContent = t("historyEmpty"); return; }
   makeTable(trendRoot, [t("historySample"), t("sampleDate"), key + " (" + unit + ")"],
     series.map(point => [point.name, point.date, format(point.value)]));

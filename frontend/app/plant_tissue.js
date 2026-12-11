@@ -620,7 +620,8 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
       if (draft && Array.from(mode.options).some(option => option.value === draft.tissueMode)) {
         mode.value = draft.tissueMode;
         changeMode();
-      } else drawRows();
+      } else if (mobileView?.mobile()) { mode.value = "diagnosis"; changeMode(); }
+      else drawRows();
       assayDraft = bindFormDraft(assayDraftKey, q("plantTissueDialog"), () => ({
         ...draftFields(["tissueMode", "tissueDiagnosisReference", "tissueDiagnosisName", "tissueLabSampleId",
           "tissueSampleDate", "tissueSampleGroup", "tissueCultivar", "tissueName", "tissueWue",
@@ -684,7 +685,10 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
     invalidate();
   });
   for (const id of ["tissueDose", "tissueVolume", "tissueVolumeUnit", "tissueDoseUnit", "tissueBasis", "tissueDensity"]) q(id).addEventListener("input", invalidate);
-  q("tissueCalculate").addEventListener("click", calculate);
+  q("tissueCalculate").addEventListener("click", async () => {
+    const data=await calculate();
+    if(data&&mobileView?.mobile())mobileView.route("diagnosis");
+  });
   q("tissueSave").addEventListener("click", () => save(false));
   q("tissueUpdate").addEventListener("click", () => save(true));
   q("tissueDelete").addEventListener("click", () => {
