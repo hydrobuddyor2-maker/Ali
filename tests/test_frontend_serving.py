@@ -1,7 +1,10 @@
+import re
+from urllib.parse import urljoin
+
 from fastapi.testclient import TestClient
 
 from horticalc import __version__
-from tests.frontend_assets import frontend_app_sources, frontend_module_entry
+from tests.frontend_assets import frontend_app_sources, frontend_module_entry, read_frontend_file
 
 EXPECTED_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -47,10 +50,30 @@ def test_frontend_shell_and_assets_always_revalidate(api_client: TestClient) -> 
 
 
 def test_frontend_main_busts_i18n_runtime_cache(api_client: TestClient) -> None:
+    # Cache freshness is enforced by HTTP revalidation. Query aliases of an ES
+    # module create independent locale state and MutationObservers in browsers.
+    # Require one canonical module URL and verify its actual cache contract.
     response = api_client.get("/app/main.js?v=4")
-
     assert response.status_code == 200
-    assert 'from "../i18n/runtime.js?v=4"' in response.text
+    assert 'from "../i18n/runtime.js"' in response.text
+    assert response.headers["cache-control"] == "no-cache"
+
+    for source in frontend_app_sources():
+        markup = read_frontend_file(source)
+        for specifier in re.findall(r"""['"]([^'"]*i18n/runtime\.js[^'"]*)['"]""", markup):
+            assert urljoin(f"/{source}", specifier) == "/i18n/runtime.js", source
+
+    runtime = api_client.get("/i18n/runtime.js")
+    assert runtime.status_code == 200
+    assert runtime.headers["cache-control"] == "no-cache"
+    etag = runtime.headers["etag"]
+    cached = api_client.get("/i18n/runtime.js", headers={"if-none-match": etag})
+    assert cached.status_code == 304
+    assert cached.headers["cache-control"] == "no-cache"
+    changed = api_client.get("/i18n/runtime.js", headers={"if-none-match": '"obsolete-runtime"'})
+    assert changed.status_code == 200
+    assert changed.content == runtime.content
+    assert changed.headers["etag"] == etag
 
 
 def test_health_endpoint_still_available(api_client: TestClient) -> None:
