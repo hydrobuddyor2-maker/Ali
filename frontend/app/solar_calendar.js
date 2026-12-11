@@ -113,7 +113,8 @@ export function mountSolarCalendar(i18n) {
     input.addEventListener("input", refresh);
     input.addEventListener("change", refresh);
     button.addEventListener("focus", refresh);
-    label.after(button);
+    if (input.closest("#landAssessmentDialog")) { label.classList.add("land-date-label"); label.append(button); }
+    else label.after(button);
     fields.set(input.id, { input, button });
     refresh();
   }

@@ -35,7 +35,7 @@ const guidance = {
   ],
   "land.field": [
     "Name the field, select its use and set its location or boundaries before requesting maps.",
-    "نام و نوع زمین و موقعیت یا حدود آن را قبل از دریافت نقشه مشخص کنید.",
+    "نام زمین و محصول را انتخاب کنید. با GPS یا مختصات، محدوده را تعیین کنید؛ سپس ذخیره کنید.",
     "Feld benennen, Nutzung und Lage oder Grenzen vor der Kartenabfrage festlegen.",
     "Identifique la parcela, su uso y sus límites antes de solicitar mapas.",
     "Geef het perceel een naam, gebruik en locatie of grenzen vóór kaartaanvragen.",
@@ -43,7 +43,7 @@ const guidance = {
   ],
   "land.layers": [
     "Set the field location or boundaries, choose the map year and layer, then load the historical map.",
-    "موقعیت یا حدود قطعه را مشخص کنید، سال و لایه را انتخاب کنید و سپس نقشهٔ تاریخی را بارگیری کنید.",
+    "موقعیت زمین را تعیین کنید و یکی از لایه‌های نقشه تاریخی را دریافت کنید.",
     "Lage oder Grenzen der Fläche festlegen, Kartenjahr und Ebene wählen und die historische Karte laden.",
     "Defina la ubicación o los límites de la parcela, elija el año y la capa y cargue el mapa histórico.",
     "Stel de ligging of grenzen van het perceel in, kies jaar en laag en laad de historische kaart.",
@@ -51,7 +51,7 @@ const guidance = {
   ],
   "land.scenes": [
     "Choose dates, search scenes and select an index. Check cloud coverage and data quality before interpretation.",
-    "بازه تاریخ را تعیین، تصاویر را جست‌وجو و شاخص را انتخاب کنید؛ ابر و کیفیت داده را پیش از تفسیر بررسی کنید.",
+    "برای بررسی سبزینگی و رطوبت، تصویر ماهواره‌ای مناسب را پیدا و تحلیل کنید. ابتدا تاریخ، سپس تصویر و شاخص را انتخاب کنید.",
     "Zeitraum, Szene und Index wählen; Wolken und Datenqualität vor der Auswertung prüfen.",
     "Elija fechas, escena e índice; revise nubes y calidad antes de interpretar.",
     "Kies datums, scène en index; controleer bewolking en datakwaliteit.",

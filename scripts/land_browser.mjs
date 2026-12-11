@@ -79,6 +79,7 @@ try{
   assert.ok(savedCrop.data.source_box,"Cropped historical image retains original provider bounds");
   await context.setOffline(true);
   await page.locator("#landReset").click();
+  await openTab("archive");
   await page.locator("#landRecords").selectOption(fieldID);
   await page.locator("#landRestore").click();
   assert.equal(await page.locator("#landName").inputValue(),"قطعه فلفل آزمون");

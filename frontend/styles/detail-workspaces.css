@@ -251,3 +251,21 @@ html[lang="fa"] .solar-date-trigger {
   #landAssessmentDialog #landFieldActions { margin-block-end:0; padding-block-end:max(.55rem,env(safe-area-inset-bottom)); }
   #landAssessmentDialog :is(input,select,textarea):focus { scroll-margin-block:5rem; }
 }
+
+/* Simple borders and a restrained pistachio accent for the atlas. */
+#landAssessmentDialog { --land-pistachio:#dce9c8; --land-line:#cbd6c3; }
+#landAssessmentDialog .land-panel { border:1px solid var(--land-line); border-radius:.7rem; background:var(--app-surface,#fffefa); }
+#landAssessmentDialog .mobile-workspace-links button { --land-tab-bg:#edf3e3; --land-tab-fg:#365d38; border:1px solid var(--land-line); border-radius:.6rem; min-height:44px; }
+#landAssessmentDialog .mobile-workspace-links button[aria-pressed="true"] { background:var(--land-pistachio); border:1px solid #698853; }
+#landAssessmentDialog .land-grid label { align-self:start; min-width:0; }
+#landAssessmentDialog .land-grid label:has(.land-crop-bank) { grid-row:auto; grid-column:1/-1; }
+#landAssessmentDialog .land-grid :is(input,select,textarea) { min-height:44px; height:auto; border-radius:.5rem; }
+#landAssessmentDialog .land-panel .land-actions button { margin:0; }
+#landAssessmentDialog :is(#landWorld,#landSearch,#landMap,#landSaveField) { background:#547c43;color:#fff; }
+#landAssessmentDialog :is(#landEopf,#landCenter,#landGPS,#landArea,#landDownloadRaster,#landIndexRun,#landOfflineIndex) { background:#f0f4e8;color:#355237;border:1px solid #a9bd99; }
+#landAssessmentDialog button:disabled { opacity:.55; cursor:not-allowed; }
+#landAssessmentDialog .land-date-label .solar-date-trigger { width:100%; min-height:38px; margin-top:.25rem; font-size:.8rem; }
+#landAssessmentDialog #landAreaOutput:not(:empty) { padding:.6rem; background:#e5efd6; color:#365d38; border-radius:.5rem; font-weight:700; }
+#landAssessmentDialog #landAreaOutput:empty,#landAssessmentDialog #landOutput:empty { display:none; }
+#landAssessmentDialog #landFieldActions { border-color:var(--land-line); }
+#landAssessmentDialog #landOutput { padding:.65rem; }

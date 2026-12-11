@@ -72,7 +72,8 @@ export function mountLandAssessment({ i18n }) {
     q("landOfflineIndex").disabled=record?.data?.kind!=="raster";
   }
   function render() {
-    const root=q("landOutput");root.replaceChildren();q("landExport").disabled=!record;
+    const root=q("landOutput");root.replaceChildren();q("landExport").disabled=!record&&!records.length;
+    root.toggleAttribute("data-detail-hidden",q("landAssessmentDialog").dataset.landFocused==="true"&&(landPage==="field"||(landPage==="layers"&&record?.data?.kind==="worldcover")));
     q("landGreenhouseWarning").hidden=q("landUse").value!=="greenhouse";
     selectScenes();
     renderAtlasSoilHistory(q("landSoilHistory"), record, records, i18n);
@@ -117,6 +118,7 @@ export function mountLandAssessment({ i18n }) {
     const select=q("landRecords");select.replaceChildren();
     if(!records.length){const empty=document.createElement("option");empty.value="";empty.textContent=t("empty");select.append(empty);}
     q("landDelete").disabled=!records.length;
+    q("landExport").disabled=!records.length&&!record;
     for(const r of records){const o=document.createElement("option");o.value=r.id;o.textContent=r.field.name+" | "+(r.data?.kind??t("field"))+" | "+r.saved.slice(0,10);select.append(o);}
     if(selected&&records.some(r=>r.id===selected))select.value=selected;
     renderAtlasSoilHistory(q("landSoilHistory"), record, records, i18n);
@@ -203,10 +205,10 @@ export function mountLandAssessment({ i18n }) {
     for (const button of landNav.querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.dataset.landPage === landPage));
     }
-    q("landFieldActions").toggleAttribute("data-detail-hidden", false);
+    q("landFieldActions").toggleAttribute("data-detail-hidden", focused && !["field","layers","archive"].includes(landPage));
     q("landScope").toggleAttribute("data-detail-hidden", focused && !["scenes", "soil"].includes(landPage));
     q("landSoilHistory").toggleAttribute("data-detail-hidden", focused && !["soil", "archive"].includes(landPage));
-    q("landOutput").toggleAttribute("data-detail-hidden", focused && landPage === "field");
+    q("landOutput").toggleAttribute("data-detail-hidden", focused && (landPage === "field" || (landPage === "layers" && record?.data?.kind === "worldcover")));
     workspaceHelp(landNav, "land." + landPage, i18n.getLocale());
   }
   function renderLandNav() {
@@ -346,8 +348,9 @@ export function mountLandAssessment({ i18n }) {
     } catch { fail(new Error("storageFailed")); }
   });
   q("landExport").addEventListener("click",()=>{
-    if(!record)return;
-    const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:"application/json"}));
+    const selected=records.find(r=>r.id===q("landRecords").value)||record;
+    if(!selected)return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(selected,null,2)],{type:"application/json"}));
     const a=document.createElement("a");a.href=url;a.download="agrinest-nutrilab-land.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   q("landImport").addEventListener("change",async()=>{
@@ -358,6 +361,7 @@ export function mountLandAssessment({ i18n }) {
   q("landReset").addEventListener("click",()=>{
     clearMap();for(const id of [...coords,"landName","landCrop","landNotes","landLon","landLat"])q(id).value="";
     q("landUse").value="open";q("landRadius").value="500";dates();q("landAreaOutput").textContent="";refreshCropBank();resetResults();
+    explicitAtlasSelection=undefined;selectLandPage("field");landDialog.scrollTo({top:0,behavior:"instant"});
   });
   i18n.onLocaleChange(render);
   return { open, atlasSelection: () => explicitAtlasSelection };
