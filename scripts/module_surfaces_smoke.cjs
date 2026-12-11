@@ -255,10 +255,26 @@ async function assertLocalizedModuleSurfaces(page, locale, width, top, bottom) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    let releasePreferences;
+    const preferenceGate = new Promise(resolve => { releasePreferences = resolve; });
+    await page.route("**/preferences", async route => {
+      if (route.request().method() === "GET") await preferenceGate;
+      await route.continue();
+    });
     await page.goto(process.env.HORTICALC_TEST_URL, { waitUntil: "domcontentloaded" });
     await page.locator(".app-shell:not([inert])").waitFor({ state: "visible" });
     const interactiveMs = await page.evaluate(() => Math.round(globalThis.performance.now()));
+    try {
+      await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+      await page.locator("#mobileModules").waitFor({state:"visible"});
+      assert.equal(await page.locator("#apiStatus").getAttribute("data-state"),"loading");
+      await page.locator('#mobileModules [data-dashboard-route="water-lab"]').click();
+      assert.equal(await page.locator(".app-shell").getAttribute("data-workspace"),"modules");
+    } finally { releasePreferences(); }
     await page.locator('#apiStatus[data-state="ready"]').waitFor({ state: "attached" });
+    await page.locator("#waterLab").waitFor({state:"visible"});
+    assert.equal(await page.locator(".app-shell").getAttribute("data-workspace"),"water-lab");
+    await page.unroute("**/preferences");
     const engineReadyMs = await page.evaluate(() => Math.round(globalThis.performance.now()));
     for (const args of viewportCases) {
       await assertLocalizedModuleSurfaces(page, ...args);

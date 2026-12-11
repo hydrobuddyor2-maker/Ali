@@ -522,6 +522,7 @@ html[data-ui-layout="mobile"] #plantTissueDialog .tm-info {
    --tm-blue: #246b9b;
    --tm-teal: #147d82;
    --tm-line: #dddfe9;
+
    padding: 8px 10px 12px;
  }
 

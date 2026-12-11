@@ -681,7 +681,6 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
 #climateDetailLinks button[aria-pressed="true"] {
   background: var(--cl-tab,#fff6e4);
   color: var(--cl-ink,#563810);
-  border-color: #a86413;
   border: 2px solid currentcolor;
   font-weight: 700;
 }

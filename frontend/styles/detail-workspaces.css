@@ -433,12 +433,12 @@ html[lang="fa"] .solar-date-trigger {
   color: var(--land-tab-fg,#164b35);
   border: 1px solid var(--land-line);
   border-radius: .6rem;
+
   --land-tab-bg: #edf3e3;
   --land-tab-fg: #365d38;
 }
 
 #landAssessmentDialog .mobile-workspace-links button[aria-pressed="true"] {
-  border-color: currentcolor;
   background: var(--land-pistachio);
   border: 1px solid #698853;
 }

@@ -367,6 +367,7 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
 /* Unified internal scroll, restrained pistachio accents and readable form controls. */
 #nutritionDetailDialog {
   --nutrition-detail-line: #cbd6c3;
+
   padding: 0;
   overflow: hidden;
   max-height: min(88dvh,52rem);
