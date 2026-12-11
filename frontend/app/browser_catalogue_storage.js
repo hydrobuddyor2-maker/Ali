@@ -149,12 +149,23 @@ export function createBrowserSnapshotStore({ convert, migrateStock, storage = gl
       blocked = false;
       return null;
     }
-    const original = snapshotObject(JSON.parse(raw));
-    const legacyStock = original.stock_solution && original.stock_solution.schema_version !== 2;
-    const candidate = legacyStock
-      ? { ...original, stock_solution: await migrateStock(original.stock_solution) }
-      : original;
-    const result = await convert(candidate);
+    async function convertRaw(value) {
+      const original = snapshotObject(JSON.parse(value));
+      const legacyStock = original.stock_solution && original.stock_solution.schema_version !== 2;
+      const candidate = legacyStock
+        ? { ...original, stock_solution: await migrateStock(original.stock_solution) }
+        : original;
+      const result = await convert(candidate);
+      return { original, legacyStock, result };
+    }
+    // A newer draft must not silently overwrite an invalid committed snapshot.
+    // Validate both without writing; recovery archives both original records.
+    if (draft !== null && settled !== null && draft !== settled) {
+      const previous = await convertRaw(settled);
+      snapshotObject(previous.result.stable);
+      snapshotObject(previous.result.restored);
+    }
+    const { original, legacyStock, result } = await convertRaw(raw);
     const stable = snapshotObject(result.stable);
     const restored = snapshotObject(result.restored);
     // Never partially commit stock migration before catalogue conversion succeeds.

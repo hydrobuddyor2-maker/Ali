@@ -108,8 +108,17 @@ const backup = (key) => "horticalc.catalogue_v1_backup::" + key;
     // Real startup failure: two distinct references to the same material.
     const damaged = JSON.stringify({ ...savedValues[snapshotKey],
       fertilizers: [{ name: identifier, grams: 100 }, { name: liveName, grams: 100 }] });
-    await page.evaluate(({ snapshotKey, damaged }) => globalThis.localStorage.setItem(snapshotKey, damaged),
-      { snapshotKey, damaged });
+    await page.evaluate(({ snapshotKey, damaged }) => {
+      globalThis.sessionStorage.setItem("ci-damaged-snapshot", damaged);
+      globalThis.localStorage.setItem(snapshotKey, damaged);
+    }, { snapshotKey, damaged });
+    await page.addInitScript((key) => {
+      const value = globalThis.sessionStorage.getItem("ci-damaged-snapshot");
+      if (value !== null) {
+        globalThis.localStorage.setItem(key, value);
+        globalThis.sessionStorage.removeItem("ci-damaged-snapshot");
+      }
+    }, snapshotKey);
     let acceptRecovery = false;
     const dialogs = [];
     page.on("dialog", async (dialog) => {

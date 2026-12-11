@@ -178,3 +178,23 @@ test("recovery backup write failure never removes original data", async () => {
   assert.equal(storage.getItem(key), "broken");
   await assert.rejects(store.save({ liters: 2 }), /requires recovery/);
 });
+
+test("a valid draft cannot silently replace a damaged committed snapshot", async () => {
+  const key = LAST_SOLUTION_CALCULATED_KEY;
+  const draftKey = key + ".draft.v1";
+  const corrupt = '{"fertilizers":';
+  const draft = JSON.stringify({ liters: 42 });
+  const storage = memoryStorage({ [key]: corrupt, [draftKey]: draft });
+  const store = createBrowserSnapshotStore({
+    storage, convert: async value => ({ stable: value, restored: value }),
+  });
+  await assert.rejects(store.restore(), SyntaxError);
+  await assert.rejects(store.save({ liters: 50 }), /requires recovery/);
+  assert.equal(storage.getItem(key), corrupt);
+  assert.equal(storage.getItem(draftKey), draft);
+  await store.recover();
+  assert.equal(storage.getItem("horticalc.catalogue_recovery::" + key), corrupt);
+  assert.equal(storage.getItem("horticalc.catalogue_recovery::" + draftKey), draft);
+  assert.equal(storage.getItem(key), null);
+  assert.equal(storage.getItem(draftKey), null);
+});
