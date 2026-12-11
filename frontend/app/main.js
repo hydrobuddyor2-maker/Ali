@@ -3,7 +3,7 @@ import * as api from "./api.js";
 import { mountPlantTissue } from "./plant_tissue.js";
 import { mountScienceModules } from "./science_modules.js";
 import { mountLandAssessment } from "./land_assessment.js";
-import * as i18n from "../i18n/runtime.js?v=4";
+import * as i18n from "../i18n/runtime.js";
 import {
   DEFAULT_LITERS,
   DEFAULT_THEME,
