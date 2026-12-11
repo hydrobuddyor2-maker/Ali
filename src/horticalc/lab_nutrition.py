@@ -3,7 +3,7 @@
 from copy import deepcopy
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from horticalc.chemistry import ALLOWED_TARGET_KEYS
 from horticalc.priority_solver import MIN_PRIORITY
@@ -16,6 +16,13 @@ class LabNutritionContext(BaseModel):
     model_config = ConfigDict(extra="forbid")
     soil: dict[str, Any] | None = Field(default=None, max_length=24)
     tissue: DiagnosisRequest | None = None
+    tissue_priority: int | None = Field(default=None, ge=1, le=3, strict=True)
+
+    @model_validator(mode="after")
+    def validate_tissue_priority(self):
+        if self.tissue_priority is not None and self.tissue is None:
+            raise ValueError("Tissue priority requires tissue diagnostic context")
+        return self
 
 
 def _soil_findings(data):
@@ -100,8 +107,13 @@ def apply_lab_priorities(recipe: dict, context: LabNutritionContext) -> dict:
             elif direction == "under" and recipe["targets"][key] == 0:
                 decision["reason"] = "zero_target"
             else:
-                priorities.setdefault(key, {})[direction] = MIN_PRIORITY
-                decision.update(applied=True, direction=direction, priority=MIN_PRIORITY)
+                requested = min(
+                    MIN_PRIORITY if row["laboratory"] == "soil" else (context.tissue_priority or MIN_PRIORITY)
+                    for row in rows
+                )
+                effective = min(current, requested)
+                priorities.setdefault(key, {})[direction] = effective
+                decision.update(applied=True, direction=direction, priority=effective)
         decisions.append(decision)
     if any(row["applied"] for row in decisions):
         # Reuse the existing relative staged optimizer, not a second solver.
@@ -111,6 +123,7 @@ def apply_lab_priorities(recipe: dict, context: LabNutritionContext) -> dict:
         "method": "diagnostic_directional_priority_v1",
         "soil_linked": context.soil is not None,
         "tissue_linked": context.tissue is not None,
+        "tissue_priority": (context.tissue_priority or MIN_PRIORITY) if context.tissue is not None else None,
         "decisions": decisions,
         "field_use_approved": False,
         "automatic_actuator_commands": [],

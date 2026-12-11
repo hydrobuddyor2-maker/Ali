@@ -30,6 +30,8 @@ function renderTissueContext() {
   };
   if (mode === "diagnosis") {
     append(result.reference_id + " — " + result.source);
+    const priority = tissueContext.priority ?? 1;
+    append(t("tissue.priority") + ": " + t(["", "tissue.priorityHigh", "tissue.priorityMedium", "tissue.priorityLow"][priority]));
     for (const row of result.rows) {
       append(row.element + ": " + (row.value ?? "—") + " " + row.unit + " — " + t("tissue." + row.status) + (row.action ? " — " + t("tissue." + row.action) : ""));
     }
@@ -86,7 +88,7 @@ function setSoilContext(context) {
 function labPayload() {
   const soil = soilContext?.input;
   const tissue = tissueContext?.mode === "diagnosis" ? tissueContext.input : null;
-  return soil || tissue ? { lab_context: { ...(soil ? { soil } : {}), ...(tissue ? { tissue } : {}) } } : {};
+  return soil || tissue ? { lab_context: { ...(soil ? { soil } : {}), ...(tissue ? { tissue, tissue_priority: tissueContext.priority ?? 1 } : {}) } } : {};
 }
 function reportText() {
   renderTissueContext();

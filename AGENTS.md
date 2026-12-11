@@ -17,6 +17,13 @@ One product core: src/horticalc; API and UI are adapters, not competing scientif
 - One shared PLC architecture, explicit simulated/read-only/physical states, no physical commands or unlocked dispatch without independent commissioning and qualified safety approval. No automatic restart after stop; preserve interlocks, watchdog, timestamps, identity, replay and acknowledgements. Existing test-only virtual PLC can establish software behavior, not hardware acceptance.
 - Product provenance, licenses and acceptance fixtures remain in HydroBuddy3. Reference sources are not runtime engines. Do not retain obsolete development reports in main.
 
+## Owner-confirmed laboratory and nutrition boundaries (2026-12-11)
+
+- Nutrition owns its source-water entry/analysis, formula, calculation and farmer manual report. Industrial preparation, tanks, injection and PLC review are an explicit farmer-selected continuation, never an automatic physical command.
+- Soil laboratory: independent input, interpretation, saved sample and farmer report; only its optional, default-off transfer may send validated diagnostic context to nutrition. Turning it off removes the context, not the laboratory report.
+- Plant tissue laboratory: independent analysis, interpretation and farmer report; optional default-off transfer to nutrition, with adjustable diagnostic influence. Influence means existing optimizer priority, not an invented percentage of fertilizer dose. Unapproved laboratory drafts cannot bypass delivery gates.
+- Independent water laboratory and climate laboratory must not send scientific results or control commands to nutrition, tanks or PLC. Read-only dashboard summaries are display only, not a transfer to the optimizer. Keep the two water workspaces distinct.
+
 ## Engineering and documents
 
 Plan → Edit → Verify. Source of truth: src/horticalc/, api/, frontend/, data/, recipes/, scripts/, tests/ and .github/. Use existing utilities and patterns; no additional dependencies, scientific algorithm changes, architecture redesign or features outside approved scope. Migrate persisted records explicitly when necessary; no silent compatibility shims. Use shared formatting, units, clipboard and translation services; keep user inputs and scientific identifiers unchanged by locale.

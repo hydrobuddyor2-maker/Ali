@@ -24,3 +24,15 @@ test("diagnostic context is allowed; commercial and incompatible results are exc
   assert.equal(tissueNutritionContext(true, "diagnosis", result, input), null);
   assert.equal(tissueNutritionContext(true, "commercial", result, input), null);
 });
+
+test("diagnostic influence is explicit, bounded and absent when disconnected or in WUE mode", () => {
+  const diagnosis = { reference_id: "pepper_veg", rows: [{ element: "N", value: 2, status: "below" }] };
+  for (const priority of [1, 2, 3]) {
+    assert.equal(tissueNutritionContext(true, "diagnosis", diagnosis, input, priority).priority, priority);
+  }
+  for (const priority of [0, 4, "2", NaN]) {
+    assert.equal(tissueNutritionContext(true, "diagnosis", diagnosis, input, priority), null);
+  }
+  assert.equal(tissueNutritionContext(false, "diagnosis", diagnosis, input, 2), null);
+  assert.equal(tissueNutritionContext(true, "tissue", result, input, 2).priority, undefined);
+});

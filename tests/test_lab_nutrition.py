@@ -35,13 +35,19 @@ def test_independent_laboratories_change_actual_optimizer_and_preserve_targets(a
     soil_only = solve({"soil": soil})
     tissue_only = solve({"tissue": tissue})
     both = solve({"soil": soil, "tissue": tissue})
+    medium = solve({"tissue": tissue, "tissue_priority": 2})
+    standard = solve({"tissue": tissue, "tissue_priority": 3})
+    assert medium["target_priorities"]["N_total"]["under"] == 2
+    assert standard["target_priorities"]["N_total"]["under"] == 3
+    assert medium["nutrient_diagnostics"]["lab_priority_review"]["tissue_priority"] == 2
+    assert standard["nutrient_diagnostics"]["lab_priority_review"]["tissue_priority"] == 3
     assert soil_only["target_priorities"]["K"]["over"] == 1
     assert tissue_only["target_priorities"]["N_total"]["under"] == 1
     assert both["target_priorities"]["K"]["over"] == 1
     assert both["target_priorities"]["N_total"]["under"] == 1
     assert soil_only["achieved_elements_mg_per_l"]["K"] < baseline["achieved_elements_mg_per_l"]["K"]
     assert tissue_only["achieved_elements_mg_per_l"]["N_total"] > baseline["achieved_elements_mg_per_l"]["N_total"]
-    for result in (soil_only, tissue_only, both):
+    for result in (soil_only, tissue_only, both, medium, standard):
         assert result["targets_mg_per_l"] == base["targets"]
         review = result["nutrient_diagnostics"]["lab_priority_review"]
         assert review["numeric_fertilizer_adjustment_mg_per_l"] is None
@@ -62,3 +68,12 @@ def test_soil_unknown_or_unavailable_nitrogen_does_not_infer_target(api_client, 
     result = response.json()
     assert result["targets_mg_per_l"] == {"N_total": 100}
     assert result["nutrient_diagnostics"]["lab_priority_review"]["decisions"] == []
+
+
+@pytest.mark.parametrize("context", [{"water": {}}, {"climate": {}}, {"tissue_priority": 2}])
+def test_unapproved_lab_context_cannot_enter_nutrition(api_client, context):
+    response = api_client.post(
+        "/solve",
+        json={"targets": {"N_total": 100}, "fertilizers_allowed": ["KNO₃"], "lab_context": context},
+    )
+    assert response.status_code == 422, response.text

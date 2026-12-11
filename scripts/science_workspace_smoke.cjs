@@ -342,6 +342,7 @@ async function verifyCombinedNutritionReport(page) {
   const response = await solveLinkedReport(page);
   assert.ok(response.request().postDataJSON().lab_context.soil);
   assert.ok(response.request().postDataJSON().lab_context.tissue);
+  assert.equal(response.request().postDataJSON().lab_context.tissue_priority, 1);
   const review = (await response.json()).nutrient_diagnostics.lab_priority_review;
   assert.equal(review.soil_linked, true);
   assert.equal(review.tissue_linked, true);
@@ -352,10 +353,15 @@ async function verifyCombinedNutritionReport(page) {
   await page.locator("#openSoilTest").click();
   await page.locator("#soilNutritionEnabled").uncheck();
   assert.equal(await page.locator("#soilReportDownload").isEnabled(), true);
+  await page.locator("#openPlantTissue").click();
+  await page.locator("#tissueNutritionPriority").selectOption("2");
   await page.locator("[data-shell-view='solver']").click();
   const tissueOnly = await solveLinkedReport(page);
   assert.equal(tissueOnly.request().postDataJSON().lab_context.soil, undefined);
-  assert.equal((await tissueOnly.json()).nutrient_diagnostics.lab_priority_review.tissue_linked, true);
+  assert.equal(tissueOnly.request().postDataJSON().lab_context.tissue_priority, 2);
+  const tissueReview = (await tissueOnly.json()).nutrient_diagnostics.lab_priority_review;
+  assert.equal(tissueReview.tissue_linked, true);
+  assert.equal(tissueReview.tissue_priority, 2);
   report = await copyNutritionReport(page);
   assert.doesNotMatch(report, /5 mg\/kg_dry_soil/);
   assert.match(report, /pepper_veg/);

@@ -12,17 +12,19 @@ const storageKey = "horticalc.tissue.profiles.v1";
 const diagnosisStorageKey = "horticalc.tissue.diagnoses.v1";
 
 // Session-only opt-in: diagnosis supplies optimizer priorities; WUE supplies temporary, unapproved targets.
-export function tissueNutritionContext(enabled, mode, result, input) {
+export function tissueNutritionContext(enabled, mode, result, input, priority) {
   if (!enabled || !result || !input || !["tissue", "diagnosis"].includes(mode)) return null;
   if (mode === "tissue" && result.method !== "hydrobuddy-tissue-wue-dry-mass") return null;
   if (mode === "diagnosis" && (!Array.isArray(result.rows) || !result.reference_id)) return null;
-  return JSON.parse(JSON.stringify({ mode, input, result }));
+  if (mode === "diagnosis" && priority !== undefined && ![1, 2, 3].includes(priority)) return null;
+  return JSON.parse(JSON.stringify({ mode, input, result, ...(mode === "diagnosis" && priority !== undefined ? { priority } : {}) }));
 }
 
 export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onDiagnosis = () => {}, onNavigate }) {
   const q = (id) => document.getElementById(id);
   const t = (key) => i18n.t("tissue." + key);
   const linkEnabled = q("tissueNutritionEnabled");
+  const priorityControl = q("tissueNutritionPriority");
   const mode = q("tissueMode");
   const profile = q("tissueProfile");
   const name = q("tissueName");
@@ -115,10 +117,15 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   q("tissueHistorySearch").addEventListener("input", refreshHistory);
   q("tissueHistoryElement").addEventListener("change", refreshHistory);
   function syncNutrition() {
-    onNutritionContext(tissueNutritionContext(linkEnabled.checked, mode.value, result, resultInput));
+    const diagnostic = mode.value === "diagnosis";
+    q("tissuePriorityControl").hidden = !diagnostic;
+    q("tissuePriorityHint").hidden = !diagnostic;
+    priorityControl.disabled = !diagnostic || !linkEnabled.checked;
+    onNutritionContext(tissueNutritionContext(linkEnabled.checked, mode.value, result, resultInput, Number(priorityControl.value)));
   }
   linkEnabled.checked = false;
   linkEnabled.addEventListener("change", syncNutrition);
+  priorityControl.addEventListener("change", syncNutrition);
 
   function status(message) { q("tissueStatus").textContent = message; }
   function invalidate() {
@@ -402,6 +409,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
   function reset() {
     editingDiagnosis = null;
     linkEnabled.checked = false;
+    priorityControl.value = "1";
     q("tissueDiagnosisName").value = "";
     q("tissueLabSampleId").value = "";
     q("tissueSampleDate").value = "";
@@ -511,6 +519,7 @@ export function mountPlantTissue({ api, i18n, onNutritionContext = () => {}, onD
       const input = entry?.input;
       if (!input || !diagnosisRefs.some(ref => ref.id === input.reference_id)) throw new Error(t("invalid"));
       linkEnabled.checked = false;
+      priorityControl.value = "1";
       diagnosisSelect.value = input.reference_id;
       showReference();
       editingDiagnosis = duplicate ? null : entry;
