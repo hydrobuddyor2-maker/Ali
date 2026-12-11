@@ -77,6 +77,13 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     input.addEventListener("input", invalidate);
     return input;
   }
+  function formatSoilMeasurementLabel(label,spec) {
+    const fa=i18n.getLocale()==="fa";
+    const unit=spec.unit==="mg/kg_dry_soil"?(fa?"mg/kg · خاک خشک":"mg/kg · dry soil"):spec.unit==="mg/L_as_CaCO3"?"mg/L · CaCO₃":spec.unit==="cmolc/kg"?"cmol₍c₎/kg":spec.unit==="g/cm3"?"g/cm³":spec.unit;
+    const name=node("span",fa?spec.name_fa:spec.name_en);
+    const units=node("small",unit);units.className="sl-measure-unit";units.dir="auto";
+    label.replaceChildren(name,units);
+  }
   function drawSoil() {
     const table = q("soilMeasurements").querySelector("tbody");
     table.replaceChildren();
@@ -84,15 +91,16 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     for (const [key, spec] of Object.entries(soilSchema.measurements)) {
       const row = table.insertRow();
       const label = row.insertCell();
-      label.textContent = (i18n.getLocale() === "fa" ? spec.name_fa : spec.name_en) + " (" + spec.unit + ")";
+      formatSoilMeasurementLabel(label,spec);
       const input = makeInput();
       input.setAttribute("aria-label", key);
-      row.insertCell().append(input);
+      input.setAttribute("autocomplete","off");
+      const valueCell=row.insertCell();valueCell.dataset.slValueLabel=t("value");valueCell.append(input);
       const method = document.createElement("select");
       method.setAttribute("aria-label", key + " " + t("method"));
       method.append(...spec.methods.map((item) => option(methodLabel(item), item)));
       method.addEventListener("change", () => invalidate());
-      row.insertCell().append(method);
+      const methodCell=row.insertCell();methodCell.dataset.slMethodLabel=t("method");methodCell.append(method);
       soilRows.set(key, { input, method, spec, label });
     }
   }
@@ -389,7 +397,9 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     sampleOptions(q("soilSavedSample").value);
     void refreshAtlasFields();
     for (const [key, { spec, label, method }] of soilRows) {
-      label.textContent = (i18n.getLocale() === "fa" ? spec.name_fa : spec.name_en) + " (" + spec.unit + ")";
+      formatSoilMeasurementLabel(label,spec);
+      label.parentElement.cells[1].dataset.slValueLabel=t("value");
+      label.parentElement.cells[2].dataset.slMethodLabel=t("method");
       for (const item of method.options) item.textContent = methodLabel(item.value);
       method.setAttribute("aria-label", key + " " + t("method"));
     }

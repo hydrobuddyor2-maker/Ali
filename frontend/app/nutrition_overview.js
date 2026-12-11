@@ -94,6 +94,16 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       crop.append(label);
     }
   }
+  function renderSolution() {
+    const solution = section("04","solutionGroup").grid;
+    const setup = (() => { try { return stocks.attachment; } catch { return null; } })();
+    tile(solution,"volume","blue","home-drop",units.formatVolumeValue(units.litersToDisplayVolume(units.liters)) + " " + units.getVolumeUnitDefinition().symbol);
+    tile(solution,"acid","purple","home-flask",setup?.irrigation_acid?.target_ph ?? "—");
+    const waterTemperature=setup?.carrier_temperature?.temperature_c ?? setup?.irrigation_acid?.water_temperature_c;
+    tile(solution,"temperature","gold","home-thermal",waterTemperature == null ? "— °C" : waterTemperature + " °C");
+    const mode = q("stockDeliveryMode");
+    tile(solution,"method","aqua","home-modules",setup?.mode ? mode.selectedOptions[0]?.textContent : t("methods"));
+  }
   function refresh() {
     if (!shell.isActive("nutrition") && !dialog.open) return;
     root.querySelectorAll("[data-nutrition-text]").forEach(el => { el.textContent = t(el.dataset.nutritionText); });
@@ -114,14 +124,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     const matching = Array.from(q("profileSelect").options).filter(o => o.value).length;
     tile(formula,"formula","green","icon-recipe",profiles.loadedSolutionName || matching + " " + t("matching"));
     tile(formula,"fertilizer","gold","home-flask",solver.allowedFertilizers.length + " / " + solver.fertilizerCount + " " + t("fertilizers"));
-    const solution = section("04","solutionGroup").grid;
-    const setup = (() => { try { return stocks.attachment; } catch { return null; } })();
-    tile(solution,"volume","blue","home-drop",units.formatVolumeValue(units.litersToDisplayVolume(units.liters)) + " " + units.getVolumeUnitDefinition().symbol);
-    tile(solution,"acid","purple","home-flask",setup?.irrigation_acid?.target_ph ?? "—");
-    const waterTemperature=setup?.carrier_temperature?.temperature_c ?? setup?.irrigation_acid?.water_temperature_c;
-    tile(solution,"temperature","gold","home-thermal",waterTemperature == null ? "— °C" : waterTemperature + " °C");
-    const mode = q("stockDeliveryMode");
-    tile(solution,"method","aqua","home-modules",setup?.mode ? mode.selectedOptions[0]?.textContent : t("methods"));
+    renderSolution();
     const target = section("05","targets");
     target.heading.append(node("small","nutrition-unit","mg/L"));
     const edit = node("button","nutrition-edit",t("edit") + " ›");
@@ -172,7 +175,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       const select=q("profileSelect"),originalSize=select.getAttribute("size");
       const note=node("p","hint");select.before(note);
       const update=()=>{note.textContent=Array.from(select.options).some(o=>o.value)?"":ex(1);select.size=Math.min(7,Math.max(2,select.options.length));};
-      update();const watch=new MutationObserver(update);watch.observe(select,{childList:true});
+      update();const watch=new window.MutationObserver(update);watch.observe(select,{childList:true});
       cleanup.push(()=>{watch.disconnect();note.remove();if(originalSize===null)select.removeAttribute("size");else select.setAttribute("size",originalSize);});
       const options=advanced(section);
       transfer(q("cropProfileFilters"),options);
@@ -262,7 +265,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop=0;body.scrollTop=0;
     dialog.querySelector("header button")?.focus({preventScroll:true});
-    requestAnimationFrame(()=>{if(dialog.open&&revision===reportRevision){dialog.scrollTop=0;body.scrollTop=0;}});
+    window.requestAnimationFrame(()=>{if(dialog.open&&revision===reportRevision){dialog.scrollTop=0;body.scrollTop=0;}});
   }
   dialog.addEventListener("close",() => {
     if (dialog.open) return;
@@ -270,7 +273,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     restore();
     refresh();
     const position=returnPosition;returnPosition=null;
-    if(shell.isActive('nutrition')&&position)requestAnimationFrame(()=>{if(!dialog.open)for(const [el,top] of position)el.scrollTop=top;});
+    if(shell.isActive('nutrition')&&position)window.requestAnimationFrame(()=>{if(!dialog.open)for(const [el,top] of position)el.scrollTop=top;});
   });
   dialog.addEventListener("agrinest:dialog-replay",event => {
     event.preventDefault();

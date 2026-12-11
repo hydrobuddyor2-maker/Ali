@@ -6,6 +6,22 @@ const ns="http://www.w3.org/2000/svg";
 const icons={samples:"home-layers",fields:"home-map",ph:"home-flask",coverage:"home-reports",ec:"home-drop",om:"home-leaf",physical:"home-layers",plus:"home-flask",compare:"home-modules",report:"home-reports"};
 const icon=id=>'<svg class="sl-icon" aria-hidden="true"><use href="#'+id+'"/></svg>';
 const keys=["overview","analysis","texture","fertility","history"];
+const groups=["basic","nutrients","salts","physical","special","all"];
+const groupLabels={
+ en:["Basic soil","Nutrients","Salinity & exchange","Texture & physical","Special tests / metals","All parameters"],
+ fa:["آزمایش عمومی","عناصر غذایی","شوری و تبادل یونی","بافت و خواص فیزیکی","فلزات و آزمایش‌های تخصصی","همه پارامترها"],
+ de:["Grundwerte","Nährstoffe","Salz & Austausch","Textur & Physik","Spezialtests / Metalle","Alle Parameter"],
+ es:["Suelo básico","Nutrientes","Salinidad e intercambio","Textura y física","Pruebas especiales / metales","Todos los parámetros"],
+ nl:["Basiswaarden","Voedingsstoffen","Zout en uitwisseling","Textuur en fysica","Speciale tests / metalen","Alle parameters"],
+ zh:["基础指标","养分","盐分与交换","质地与物理","专项检测与金属","全部参数"]
+};
+export function soilMeasurementGroup(key){
+ if(["pH","EC","OM","OC","TNV","SP","gypsum","CEC","BS"].includes(key))return "basic";
+ if(["N","N_total","NO3_N","NH4_N","P","K","Ca","Mg","S","Fe","Mn","Zn","Cu","B","Mo"].includes(key))return "nutrients";
+ if(["sand","silt","clay","bulk_density","penetration_resistance","infiltration_rate","aggregate_stability"].includes(key))return "physical";
+ if(key.endsWith("_exchangeable")||key.endsWith("_extract")||["Na","Cl","SAR","ESP","RSC","hardness"].includes(key))return "salts";
+ return "special";
+}
 const labels={
 en:["Overview","Analysis","Texture","Fertility","History","Reference & settings","No sample selected","Samples","Fields","Sample pH","Coverage","Fertility screen","Soil texture","Main nutrients","Details","Organic matter","Soil physical & root zone","Compaction · root depth · infiltration","New Soil Test","Compare","View Report","Insufficient data","Not classified","No data","Choose","Close","Search","Sand","Silt","Clay"],
 fa:["نمای کلی","آنالیز","بافت","حاصلخیزی","سوابق","مرجع و تنظیمات","نمونه انتخاب نشده","نمونه‌ها","زمین‌ها","pH نمونه","پوشش","ارزیابی حاصلخیزی","بافت خاک","عناصر اصلی","جزئیات","ماده آلی","وضعیت فیزیکی و ریشه","تراکم · عمق ریشه · نفوذپذیری","آزمایش جدید","مقایسه","گزارش","داده ناکافی","طبقه‌بندی نشده","بدون داده","انتخاب","بستن","جست‌وجو","شن","سیلت","رس"],
@@ -36,7 +52,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  original.forEach(e=>e.dataset.slPane="analysis");
  original.filter(e=>e.matches("h2,.mobile-workspace-links")).forEach(e=>e.dataset.slPane="legacy");
  pane("soilOverview","history");
- pane("soilReference","reference");
+ pane("soilReference","analysis reference");
  pane("soilSavedSample","history compare");
  pane("soilSampleName","analysis history");
  pane("soilSampleSave","analysis history");
@@ -45,6 +61,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  ["soilCrop","soilStage"].forEach(id=>pane(id,"analysis reference"));
  pane("soilRootDepth","analysis physical");
  pane("soilMeasurements","analysis physical");
+ pane("soilReset","analysis physical");
  pane("soilCalculate","analysis physical");
  pane("soilCompareWith","compare history");
  pane("soilResult","analysis report");
@@ -57,14 +74,31 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  const physical=node("section","sl-mobile-detail");physical.dataset.slPane="physical";root.append(physical);
  const picker=document.createElement("dialog");picker.id="soilBankPicker";picker.className="sl-picker";root.append(picker);
  const mobile=()=>document.documentElement.dataset.uiLayout==="mobile";
+ const measurementTools=node("label","sl-measurement-tools");measurementTools.dataset.slPane="analysis";
+ const groupTitle=node("span","");const groupSelect=node("select","");groupSelect.id="soilMeasurementGroup";
+ measurementTools.append(groupTitle,groupSelect);q("soilMeasurements").before(measurementTools);
+ let selectedGroup="basic";
+ function refreshMeasurementGroups(){
+  const words=groupLabels[i18n.getLocale()]||groupLabels.en;
+  groupTitle.textContent=words[5];
+  if(groupSelect.options[0]?.textContent!==words[0])groupSelect.replaceChildren(...groups.map((key,i)=>new window.Option(words[i],key)));
+  groupSelect.value=selectedGroup;
+  for(const row of q("soilMeasurements").tBodies[0].rows){const key=row.querySelector("input")?.getAttribute("aria-label")||"";const group=soilMeasurementGroup(key);row.toggleAttribute("data-sl-physical",group==="physical");row.toggleAttribute("data-sl-filter-hidden",selectedGroup!=="all"&&selectedGroup!==group);}
+ }
+ groupSelect.addEventListener("change",()=>{selectedGroup=groupSelect.value;refreshMeasurementGroups();});
  function show(key){root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   root.querySelectorAll("[data-sl-pane]").forEach(e=>{e.toggleAttribute("data-sl-visible",e.dataset.slPane.split(" ").includes(key))});
-  const rows=q("soilMeasurements")?.tBodies[0]?.rows||[];for(const row of rows){const input=row.querySelector("input");const k=input?.getAttribute("aria-label");row.toggleAttribute("data-sl-physical",["bulk_density","penetration_resistance","infiltration_rate","aggregate_stability"].includes(k));}
+  refreshMeasurementGroups();
   update();
  }
  function choices(id){const el=q(id);if(el.tagName==="SELECT")return [...el.options].filter(x=>!x.disabled).map(x=>[x.value,x.textContent]);
   const state=getState();if(id==="soilCrop")return Object.entries(state.schema?.crops||{}).map(([k,v])=>[k,i18n.getLocale()==="fa"?v:k]);
-  if(id==="soilStage"){const crop=q("soilCrop").value.toLowerCase().trim();return [...new Set(Object.values(metadata).filter(m=>m.crop===crop&&m.cultivation==="soil"&&m.stage&&m.stage!=="base").map(m=>m.stage))].map(k=>[k,i18n.t("cropFilter.value."+k)])}return [];
+  if(id==="soilStage"){const crop=q("soilCrop").value.toLowerCase().trim();
+   const documented=Object.values(metadata).filter(m=>m.crop===crop&&m.stage&&m.stage!=="base").map(m=>m.stage);
+   const standard={vegetative:["Vegetative","رشد رویشی","Vegetativ","Vegetativo","Vegetatief","营养生长"],flowering:["Flowering","گل‌دهی","Blüte","Floración","Bloei","开花"],fruiting:["Fruiting","میوه‌دهی","Fruchtbildung","Fructificación","Vruchtvorming","结果"]};
+   const index=Math.max(0,["en","fa","de","es","nl","zh"].indexOf(i18n.getLocale()));
+   return [...new Set([...Object.keys(standard),...documented])].map(k=>[k,standard[k]?.[index]||i18n.t("cropFilter.value."+k)]);
+  }return [];
  }
  let previousFocus=null;
  function openPicker(id){const el=q(id);if(!el)return;previousFocus=document.activeElement;picker.dataset.navigationKey=id;picker.replaceChildren();
@@ -84,6 +118,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   const button = event.target.closest("[data-sl-go]");
   if (!button || !mobile()) return;
   const measure = button.dataset.slMeasure;
+  if(measure)selectedGroup=soilMeasurementGroup(measure);
   onNavigate(button.dataset.slGo, { scroll: !measure });
   if (!measure) return;
   const input = Array.from(q("soilMeasurements").querySelectorAll("input"))
@@ -121,6 +156,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   updateRings(report,find);
   for(const k of ["EC","pH","OM"]){const r=find(k);ui.querySelector('[data-sl-status="'+k+'"]').textContent=r?local("rating_"+r.status):text(23)}
   const sample=ui.querySelector("[data-sl-sample]");sample.textContent=input?(q("soilSampleName").value.trim()||local("soilOverview")):text(6);
+  refreshMeasurementGroups();
   refreshHelp();
   updateDetails(report,schema);
   ui.querySelector(".sl-hero h2").textContent=i18n.t("home.soilLab");ui.querySelector(".sl-hero small").textContent=i18n.t("home.soilDescription");
