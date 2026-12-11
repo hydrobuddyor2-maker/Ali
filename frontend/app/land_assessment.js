@@ -175,7 +175,7 @@ export function mountLandAssessment({ i18n }) {
     for (const id of ids) q(id).closest("fieldset").dataset.landPane = page;
   }
   function selectLandPage(page) {
-    landPage = Object.hasOwn(landPages, page) ? page : "field";
+    landPage = Object.prototype.hasOwnProperty.call(landPages, page) ? page : "field";
     const focused = landDialog.dataset.landFocused === "true";
     for (const panel of landDialog.querySelectorAll("[data-land-pane]")) {
       panel.toggleAttribute("data-detail-hidden", focused && panel.dataset.landPane !== landPage);

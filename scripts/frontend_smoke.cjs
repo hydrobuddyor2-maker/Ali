@@ -141,6 +141,8 @@ async function assertMobileHomeLayout(page) {
   await page.locator("#landSouth").fill("27.1");
   await page.locator("#landEast").fill("57.11");
   await page.locator("#landNorth").fill("27.11");
+  await page.locator('#landAssessmentDialog [data-land-page="archive"]').click();
+  assert.equal(await page.locator("#landName").isVisible(), false);
   await page.locator("#landSaveField").click();
   await page.locator("#landRecords option").filter({ hasText: "Atlas regression field" }).waitFor({ state: "attached" });
   await page.locator('#landAssessmentDialog form[method="dialog"] button').click();
