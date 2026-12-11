@@ -160,6 +160,9 @@ export function selectClimateDetail(action) {
   for (const child of overview.children) {
     child.toggleAttribute("data-detail-hidden", focused && (history ? child.id === "climateOverviewMetrics" : child.id === "climateHistory"));
   }
+  for (const id of ["climateCalculate", "climateSave", "climateReset"]) {
+    q(id).toggleAttribute("data-detail-hidden", focused && report);
+  }
 }
 
 export function bindClimateOverview({openDetail, refresh, setOffline, i18n}) {

@@ -835,6 +835,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   }
 
   function close() {
+    industrialOverview?.resetDetail();
     sensorMonitor.stop();
     injectionRequests.invalidate();
     opened = false;

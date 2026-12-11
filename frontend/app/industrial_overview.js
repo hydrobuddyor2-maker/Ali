@@ -80,9 +80,44 @@ root.querySelector('#ia-devices').innerHTML=[['Main pump','pump'],['Injection pu
   back.className = "btn btn--outline";
   root.after(back);
   let detailGroup = "";
-  back.addEventListener("click", () => {
+  let detailTarget = null;
+  let prerequisiteMissing = false;
+  function resetDetail() {
     detailGroup = "";
+    detailTarget = null;
+    prerequisiteMissing = false;
+    panel.removeAttribute("data-industrial-detail");
+    for (const element of panel.querySelectorAll("[data-industrial-hidden]")) element.removeAttribute("data-industrial-hidden");
     workspaceHelp(back, "", i18n.getLocale());
+    detailNotice.hidden = true;
+  }
+  const detailNotice = document.createElement("p");
+  detailNotice.className = "hint";
+  detailNotice.hidden = true;
+  detailNotice.setAttribute("role", "status");
+  back.after(detailNotice);
+  function focusDetail(node, preparation = false) {
+    detailTarget = node;
+    if (document.documentElement.dataset.uiLayout !== "mobile") return;
+    let branch = node;
+    while (branch.parentElement && branch.parentElement !== panel) branch = branch.parentElement;
+    if (branch.parentElement !== panel) return;
+    panel.dataset.industrialDetail = preparation ? "preparation" : "tool";
+    const output = document.getElementById("stockOutput");
+    for (const child of panel.children) {
+      const common = child === back || child === dock || child === detailNotice
+        || child.classList.contains("workspace-detail-help") || child.classList.contains("block-heading")
+        || child.id === "stockStatus";
+      const prepChild = preparation && child !== root && child !== dock && child.id !== "stockSensorMonitor";
+      child.toggleAttribute("data-industrial-hidden", !(common || prepChild || child === branch));
+    }
+    for (const child of output.children) {
+      const active = preparation ? child.id !== "stockInjectionPanel" : branch !== output || child === node || child.contains(node);
+      child.toggleAttribute("data-industrial-hidden", !active);
+    }
+  }
+  back.addEventListener("click", () => {
+    resetDetail();
     root.scrollIntoView({ block: "start" });
   });
   const originalText = [];
@@ -120,17 +155,27 @@ root.querySelector('#ia-devices').innerHTML=[['Main pump','pump'],['Injection pu
     const node = lookup(routes[key]);
     const hidden = node?.closest("[hidden]");
     if (!node || hidden) {
-      setText("#ia-routeNotice", tr("Complete a valid stock plan first."));
+      prerequisiteMissing = true;
+      detailNotice.hidden = false;
+      detailNotice.textContent = tr("Complete a valid stock plan first.");
+      setText("#ia-routeNotice", detailNotice.textContent);
       const context = lookup("stockDetails");
-      if (context) showNode(context);
+      if (context) {
+        focusDetail(context, true);
+        showNode(context);
+      }
       return;
     }
+    prerequisiteMissing = false;
+    detailNotice.hidden = true;
     if (node.id === "stockSessionMode" && [...node.options].some(option => option.value === key)) {
       node.value = key;
       node.dispatchEvent(new window.Event("change", { bubbles: true }));
     }
     const target = channel ? panel.querySelector('[data-tank="' + channel + '"]') : node;
-    showNode(target && !target.closest("[hidden]") ? target : node);
+    const destination = target && !target.closest("[hidden]") ? target : node;
+    focusDetail(destination, key === "tanks");
+    showNode(destination);
     setText("#ia-routeNotice", "");
     refreshMode();
   }
@@ -203,9 +248,11 @@ root.querySelector('#ia-devices').innerHTML=[['Main pump','pump'],['Injection pu
     for (const [node, original] of originalText) node.textContent = tr(original);
     back.textContent = tr("Back to industrial overview");
     workspaceHelp(back, detailGroup ? "industrial." + detailGroup : "", i18n.getLocale());
+    if (prerequisiteMissing) detailNotice.textContent = tr("Complete a valid stock plan first.");
+    if (detailTarget && !panel.contains(detailTarget)) resetDetail();
     updatePlan(plan);
     updateObservation(observation);
   }
   refreshLocalized();
-  return { updatePlan, updateObservation, refreshLocalized };
+  return { updatePlan, updateObservation, refreshLocalized, resetDetail };
 }

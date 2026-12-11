@@ -251,3 +251,9 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
+
+/* Industrial detail navigation is presentation only; keep the safety dock and
+ * original controls within their controller-owned DOM tree. */
+#stockSolutionPanel[data-industrial-detail] [data-industrial-hidden] {
+  display: none !important;
+}

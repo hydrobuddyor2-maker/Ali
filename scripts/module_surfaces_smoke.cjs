@@ -149,6 +149,27 @@ async function assertSharedNavigation(page, locale) {
   await page.keyboard.press("Escape");
   await page.locator("#climateDialog").waitFor({ state: "hidden" });
 
+  await measuredRoute(page, nav.locator('[data-dashboard-route="map"]'), "map", "#mobileAtlas", locale + ":atlas:details");
+  await page.locator('#mobileAtlas [data-atlas-target="add"]').first().click();
+  const atlasDialog = page.locator("#landAssessmentDialog[open]");
+  await atlasDialog.waitFor({ state: "visible" });
+  assert.equal(await atlasDialog.locator("#landName").isVisible(), true);
+  assert.equal(await atlasDialog.locator("#landLayer").isVisible(), false);
+  await atlasDialog.locator('[data-land-page="layers"]').click();
+  assert.equal(await atlasDialog.locator("#landName").isVisible(), false);
+  assert.equal(await atlasDialog.locator("#landLayer").isVisible(), true);
+  assert.ok((await atlasDialog.locator(".workspace-detail-help").innerText()).trim());
+  await page.keyboard.press("Escape");
+  await page.locator("#landAssessmentDialog").waitFor({ state: "hidden" });
+  await measuredRoute(page, nav.locator('[data-dashboard-route="modules"]'), "modules", "#mobileModules", locale + ":industrial:modules");
+  await measuredRoute(page, page.locator('#mobileModules [data-dashboard-route="stocks"]'), "stocks", "#industrialOverview", locale + ":industrial:overview");
+  await page.locator('#industrialOverview [data-open="monitor"]').first().click();
+  assert.equal(await page.locator("#industrialOverview").isVisible(), false);
+  assert.equal(await page.locator("#stockSensorMonitor").isVisible(), true);
+  assert.equal(await page.locator("#industrialStopDock").isVisible(), true);
+  await page.locator("#industrialOverviewBack").click();
+  assert.equal(await page.locator("#industrialOverview").isVisible(), true);
+
   const reports = nav.locator('[data-dashboard-route="reports"]');
   const cards = [
     ["water-lab", "water-lab", '#waterLab[data-active-water-tab="history"]'],
