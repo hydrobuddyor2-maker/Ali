@@ -1,3 +1,4 @@
+import { workspaceHelp } from "./workspace_help.js";
 import { storageGet, storageSet } from "./storage.js";
 import { settingsTranslations, translateSettings } from "../i18n/settings_messages.js";
 import { isLocalRuntime } from "../runtime/client.js";
@@ -115,6 +116,7 @@ const panels={General:general,Devices:devices,Connectivity:connectivity,System:s
     $(".hero h1").textContent = tr("Settings");
     $(".hero p").textContent = tr("System, devices, users & preferences");
     localize();
+    workspaceHelp($("#st-panel"), "settings." + tab, i18n.getLocale(), { inside: true });
     updateNetworkStatus();
   }
   function expose(node) {

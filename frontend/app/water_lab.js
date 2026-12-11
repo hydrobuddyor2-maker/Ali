@@ -1,3 +1,4 @@
+import { workspaceHelp } from "./workspace_help.js";
 import { reportDial, reportVisuals } from "./report_visuals.js";
 import { createLatestRequestGate } from "../request_gate.js";
 import { stiffChart, piperChart, usslChart, waterHistoryChart } from "./water_lab_charts.js";
@@ -57,6 +58,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
       else button.removeAttribute("aria-current");
     }
     q("").dataset.activeWaterTab = next;
+    workspaceHelp(q("").querySelector(".water-lab-tabs"), "water." + (next === "compare" ? "history" : next), i18n.getLocale());
     q("").closest(".workspace")?.scrollTo({top:0,behavior:"instant"});
     q("").closest(".app-shell")?.scrollTo({top:0,behavior:"instant"});
     document.scrollingElement?.scrollTo({top:0,behavior:"instant"});
@@ -523,6 +525,7 @@ export function mountWaterLab({ api, i18n, onReport = () => {}, onNavigate, onBa
 
   function refreshLocalized() {
     localizedTabs();sampleOptions(q("Samples").value);
+    workspaceHelp(q("").querySelector(".water-lab-tabs"), "water." + (tab === "compare" ? "history" : tab), i18n.getLocale());
     for(const heading of q("Measurements").querySelectorAll("[data-water-group]")) heading.querySelector("button").textContent=tr(heading.dataset.waterGroup);
     for (const [key, field] of fields) field.label.textContent = fieldLabel(key);
     for (const select of [q("Use"),q("DefaultUse")])for (const option of select.options) option.textContent = t(option.value);

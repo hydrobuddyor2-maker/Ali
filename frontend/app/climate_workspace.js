@@ -434,7 +434,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   q("climateHistoryPrint").addEventListener("click", () => { if (dayReport?.entries.length) printFarmerReport(q("climateHistoryResult"), i18n); });
   setMode(false);
   q("openClimate").addEventListener("click", () => {
-    openOverviewDetail("context");
+    openOverviewDetail("context", document.documentElement.dataset.uiLayout === "mobile");
     if (!onlineMode) {
       if (q("climateHistory").open) void loadHistory();
       else q("climateHistory").open = true;
@@ -452,11 +452,12 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   q("climateHistoryDate").addEventListener("change", loadHistory);
   q("climateHistoryExport").addEventListener("click", () => exportReport(dayReport, "agrinest-nutrilab-climate-day.json"));
   q("climateExport").addEventListener("click", () => exportReport(report, "agrinest-nutrilab-climate-report.json"));
-  function openOverviewDetail(action) {
+  function openOverviewDetail(action, focused = true) {
     if (action === "online") setMode(true);
     else if (onlineMode) setMode(false);
     const dialog = q("climateDialog");
     dialog.dataset.navigationKey = action;
+    dialog.dataset.clFocused = String(focused);
     selectClimateDetail(action);
     if (!dialog.open) dialog.showModal();
     if (action === "reference") renderReferences(referenceBank,i18n);

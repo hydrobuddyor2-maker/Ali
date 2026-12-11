@@ -133,8 +133,13 @@ async function assertSharedNavigation(page, locale) {
   await climateDialog.waitFor({ state: "visible" });
   assert.equal(await climateDialog.locator('[data-cl-group="planning"]').getAttribute("aria-pressed"), "true");
   assert.equal(await climateDialog.locator('[data-cl-group-panel="readings"]').isVisible(), false);
+  assert.equal(await climateDialog.locator("#climateFields").isVisible(), false);
+  assert.equal(await climateDialog.locator("#climateLightPlanner").isVisible(), true);
+  assert.equal(await climateDialog.locator("#climateHistory").isVisible(), false);
   await climateDialog.locator('#climateDetailLinks [data-cl-detail="ventilation"]').click();
   assert.equal(await climateDialog.locator("#climateVentPlanner").getAttribute("open"), "");
+  assert.equal(await climateDialog.locator("#climateLightPlanner").isVisible(), false);
+  assert.ok((await climateDialog.locator(".workspace-detail-help").innerText()).trim());
   await page.keyboard.press("Escape");
   await page.locator("#climateDialog").waitFor({ state: "hidden" });
   await measuredRoute(page, nav.locator('[data-dashboard-route="home"]'), "dashboard", "#homeDashboard", locale + ":home:reading");

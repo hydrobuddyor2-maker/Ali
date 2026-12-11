@@ -1,3 +1,4 @@
+import { workspaceHelp } from "./workspace_help.js";
 import { renderAtlasSoilHistory } from "./soil_atlas_history.js";
 import { SOIL_SAMPLE_CHANGE } from "./soil_lab_samples.js";
 import { downloadRaster,rasterIndex } from "./land_raster.js";
@@ -165,10 +166,54 @@ export function mountLandAssessment({ i18n }) {
     if (index && [...q("landIndex").options].some(o => o.value === index)) q("landIndex").value = index;
     render();status(t("restored"));
   }
+  const landDialog = q("landAssessmentDialog");
+  const landNav = landDialog.querySelector(".mobile-workspace-links");
+  const landPages = { field: ["landName", "landLon"], layers: ["landLayer"], scenes: ["landStart"], soil: ["landProperty"], archive: ["landRecords"] };
+  const pageLabels = { field: "land.field", layers: "home.layers", scenes: "land.satellite", soil: "land.soilLayers", archive: "land.archive" };
+  let landPage = "field";
+  for (const [page, ids] of Object.entries(landPages)) {
+    for (const id of ids) q(id).closest("fieldset").dataset.landPane = page;
+  }
+  function selectLandPage(page) {
+    landPage = Object.hasOwn(landPages, page) ? page : "field";
+    const focused = landDialog.dataset.landFocused === "true";
+    for (const panel of landDialog.querySelectorAll("[data-land-pane]")) {
+      panel.toggleAttribute("data-detail-hidden", focused && panel.dataset.landPane !== landPage);
+    }
+    for (const button of landNav.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.landPage === landPage));
+    }
+    q("landSoilHistory").toggleAttribute("data-detail-hidden", focused && !["soil", "archive"].includes(landPage));
+    q("landOutput").toggleAttribute("data-detail-hidden", focused && landPage === "field");
+    workspaceHelp(landNav, "land." + landPage, i18n.getLocale());
+  }
+  function renderLandNav() {
+    landNav.replaceChildren(...Object.entries(pageLabels).map(([page, key]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.dataset.landPage = page;
+      button.textContent = i18n.t(key);
+      return button;
+    }));
+    selectLandPage(landPage);
+  }
+  landNav.addEventListener("click", event => {
+    const page = event.target.closest("[data-land-page]")?.dataset.landPage;
+    if (!page) return;
+    landDialog.dataset.landFocused = "true";
+    selectLandPage(page);
+    landDialog.scrollTo({ top: 0, behavior: "instant" });
+  });
+  renderLandNav();
+  i18n.onLocaleChange(renderLandNav);
   async function open({ fieldId, target, newField = false, layer, index } = {}) {
     const dialog = q("landAssessmentDialog");
     const request = ++openRequest;
     explicitAtlasSelection = undefined;
+    dialog.dataset.landFocused = String(Boolean(target) || document.documentElement.dataset.uiLayout === "mobile");
+    const page = target === "landOutput" ? "archive" : q(target)?.closest("[data-land-pane]")?.dataset.landPane;
+    selectLandPage(page || "field");
     if (!dialog.open) dialog.showModal();
     if (newField) q("landReset").click();
     try {

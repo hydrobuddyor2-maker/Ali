@@ -1,3 +1,4 @@
+import { workspaceHelp } from "./workspace_help.js";
 const words = {
   en: ["Nutrition Engine","Manual nutrition · Fertilizer recipes","Recipe workspace","Not calculated","Calculation available","Water & treatment","Water analysis","Enter or load sample","RO & mixing","Not configured","Crop & growth profile","Cultivation","Substrate","Crop","Growth stage","Formula & fertilizer","Formula bank","matching formulas","Fertilizer bank","fertilizers","Solution & preparation","Final volume","Acid & pH","Water temperature","Preparation method","Direct / A/B / multi","Nutrient targets","Edit","Calculate","Report","Checks","Recipe history","No current calculation. Calculate first.","Preparation checks","Analytical uncertainty","Advanced chemistry","Nutrient comparison","Preparation plan","Copy report","Close","Calculating…"],
   fa: ["موتور تغذیه","تغذیه دستی · نسخه کودی","میز کار نسخه","محاسبه نشده","نتیجه محاسبه موجود است","آب و تصفیه","آزمایش آب","ورود یا بارگذاری نمونه","اسمز معکوس و اختلاط","تنظیم نشده","کشت و مرحله رشد","نوع کشت","بستر","گیاه","مرحله رشد","فرمول و کود","بانک فرمول","فرمول منطبق","بانک کود","کود","محلول و آماده‌سازی","حجم نهایی","اسید و pH","دمای آب","روش آماده‌سازی","مستقیم / A/B / چندمخزنی","اهداف عناصر","ویرایش","محاسبه","گزارش","کنترل‌ها","تاریخچه نسخه","ابتدا محاسبه را انجام دهید.","کنترل آماده‌سازی","عدم قطعیت تحلیلی","شیمی پیشرفته","مقایسه عناصر","برنامه آماده‌سازی","کپی گزارش","بستن","در حال محاسبه…"],
@@ -184,6 +185,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       }
       if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
     }
+    workspaceHelp(body, "nutrition." + (["acid","temperature","method"].includes(key) ? "preparation" : key), i18n.getLocale(), { inside: true });
     if (!dialog.open) dialog.showModal();
   }
   function showSolverControl(id) {
@@ -229,5 +231,11 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
   }
   document.addEventListener("input",event => { if (!root.contains(event.target)) queueRefresh(); });
   document.addEventListener("change",event => { if (!root.contains(event.target)) queueRefresh(); });
+  i18n.onLocaleChange(() => {
+    if (!dialog.open) return;
+    const key = dialog.dataset.navigationKey;
+    q("nutritionDetailTitle").textContent = t(key);
+    workspaceHelp(body, "nutrition." + (["acid","temperature","method"].includes(key) ? "preparation" : key), i18n.getLocale(), { inside: true });
+  });
   return { refresh };
 }

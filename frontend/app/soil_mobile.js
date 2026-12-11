@@ -1,3 +1,4 @@
+import { workspaceHelp } from "./workspace_help.js";
 // Mobile Soil Laboratory view. Existing controller owns every measurement, report and persistence operation.
 import { renderSoilAssessment, renderSoilTexture } from "./soil_lab_visuals.js";
 import metadata from "./crop_profile_metadata.js";
@@ -105,6 +106,8 @@ export function mountSoilMobile({i18n,getState,format}){
   updateRings(report,find);
   for(const k of ["EC","pH","OM"]){const r=find(k);ui.querySelector('[data-sl-status="'+k+'"]').textContent=r?local("rating_"+r.status):text(23)}
   const sample=ui.querySelector("[data-sl-sample]");sample.textContent=input?(q("soilSampleName").value.trim()||local("soilOverview")):text(6);
+  const page = root.dataset.slPage;
+  workspaceHelp(ui.querySelector(".sl-tabs"), "soil." + ({compare:"history",fields:"reference",report:"analysis"}[page] || page), i18n.getLocale());
   updateDetails(report,schema);
   ui.querySelector(".sl-hero h2").textContent=i18n.t("home.soilLab");ui.querySelector(".sl-hero small").textContent=i18n.t("home.soilDescription");
  }

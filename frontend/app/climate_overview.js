@@ -1,3 +1,4 @@
+import { workspaceHelp } from "./workspace_help.js";
 import { climateText } from "./climate_v4_messages.js";
 const q = id => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
@@ -132,6 +133,32 @@ export function selectClimateDetail(action) {
   }
   for (const button of nav.querySelectorAll("[data-cl-detail]")) {
     button.setAttribute("aria-pressed", String(button.dataset.clDetail === normalized));
+  }
+  workspaceHelp(nav, "climate." + group, locale());
+  const dialog = q("climateDialog");
+  const focused = dialog.dataset.clFocused === "true";
+  const reading = group === "readings";
+  const history = normalized === "history";
+  const report = normalized === "report";
+  const overview = dialog.querySelector(".climate-overview");
+  const measurement = q("climateFields").closest("fieldset");
+  const actions = q("climateCalculate").parentElement;
+  const mode = q("climateOfflineMode").parentElement;
+  const visible = new Set([overview, measurement, actions, q("climateStatus"), q("climateResult"), mode, q("climateModeNotice")]);
+  if (!reading) {
+    visible.clear();
+    if (history) visible.add(overview);
+    if (report) { visible.add(actions); visible.add(q("climateResult")); visible.add(q("climateStatus")); }
+    if (normalized === "online") { visible.add(mode); visible.add(q("climateModeNotice")); }
+    const target = q(detailRoutes[normalized]);
+    if (target?.parentElement === dialog) visible.add(target);
+  }
+  for (const child of dialog.children) {
+    if (child.matches("header, nav, .workspace-detail-help")) continue;
+    child.toggleAttribute("data-detail-hidden", focused && !visible.has(child));
+  }
+  for (const child of overview.children) {
+    child.toggleAttribute("data-detail-hidden", focused && (history ? child.id === "climateOverviewMetrics" : child.id === "climateHistory"));
   }
 }
 

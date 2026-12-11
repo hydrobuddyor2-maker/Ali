@@ -1,3 +1,4 @@
+import { workspaceHelp } from "./workspace_help.js";
 import { renderTissueOverviewCharts, tissueChartModel } from "./tissue_visuals.js";
 import { bindTabNavigation } from "./gestures.js";
 
@@ -114,6 +115,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
       root.closest(".app-shell")?.scrollTo({top:0,behavior:"instant"});
     }
     render();
+    workspaceHelp(nav, "tissue." + tab, i18n.getLocale());
   }
   function route(next) { if (onNavigate && next!==tab) onNavigate(next); else show(next); }
   function focus(id) { const node=q(id); node?.scrollIntoView({block:"center"}); node?.focus({preventScroll:true}); }
@@ -183,7 +185,7 @@ export function mountTissueMobile({ i18n, getState, onNavigate, onChoose, onRetr
     else if(button.dataset.tmAction)handleAction(button.dataset.tmAction);
     else if(button.dataset.tmElement){route("analysis");const input=root.querySelector('[data-tissue-element="'+button.dataset.tmElement+'"]');input?.scrollIntoView({block:"center"});input?.focus();}
   });
-  i18n.onLocaleChange(render);
+  i18n.onLocaleChange(() => { render(); workspaceHelp(nav, "tissue." + tab, i18n.getLocale()); });
   show("overview");
   return {render,show,route,mobile,openBanks};
 }
