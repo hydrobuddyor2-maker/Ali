@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'printf "Android acceptance error at line %s (exit %s)\n" "$LINENO" "$?" >&2' ERR
 sdk="${ANDROID_HOME:?ANDROID_HOME not set}"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export PATH="$sdk/platform-tools:$sdk/emulator:$PATH"
@@ -51,7 +52,7 @@ trap cleanup EXIT
 # Detect a crashed emulator immediately rather than hiding its log for 4 min.
 for attempt in $(seq 1 120); do
   kill -0 "$emulator_pid" || { echo "Emulator exited before adb became ready"; exit 1; }
-  if adb devices | grep -Eq '^emulator-[0-9]+[[:space:]]+device([[:space:]]|$)'; then break; fi
+  if adb devices | grep -E '^emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' >/dev/null; then break; fi
   sleep 2
 done
 adb devices -l
@@ -132,7 +133,12 @@ apk_cert() {
   "$apksigner" verify --print-certs "$1" | sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\1/p'
 }
 assert_installed_version() {
-  adb shell dumpsys package "$id" | tr -d '\r' | grep -Eq "^[[:space:]]*versionCode=$1([[:space:]]|$)"
+  # Consume the full dumpsys output before matching. grep -q can close its
+  # pipe early and kill tr under pipefail even after a successful install.
+  local package_info="$out/package-version-$1.txt"
+  adb shell dumpsys package "$id" | tr -d '\r' > "$package_info"
+  grep -Eq "^[[:space:]]*versionCode=$1([[:space:]]|$)" "$package_info"
+  printf 'P0_INSTALLED_VERSION_OK %s\n' "$1"
 }
 product_version="$(apk_version "$product_apk")"
 [[ "$product_version" =~ ^[0-9]+$ ]]
@@ -163,12 +169,12 @@ else
 fi
 adb install "$product_apk" | tee "$out/install-clean.txt"
 grep -qx Success "$out/install-clean.txt"
-adb shell pm path "$id" | tr -d '\r' | grep -q '^package:'
+adb shell pm path "$id" | tr -d '\r' | grep '^package:' >/dev/null
 assert_installed_version "$product_version"
 adb install -r "$apk" | tee "$out/install-update.txt"
 grep -qx Success "$out/install-update.txt"
 assert_installed_version "$product_version"
-adb shell pm path "$id" | tr -d '\r' | grep -q '^package:'
+adb shell pm path "$id" | tr -d '\r' | grep '^package:' >/dev/null
 adb shell dumpsys package "$id" > "$out/installed-package.txt"
 # Start the real network probe in the app process, not the adb shell domain.
 mkdir -p "$out/canary"

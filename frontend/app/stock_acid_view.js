@@ -249,6 +249,7 @@ export function renderStockAcidControls({ direct, settings, container: temperatu
     for (const value of ["", "HNO3", "H2SO4", "H3PO4", "C6H8O7", "urea_sulfuric"]) select.add(new window.Option(value === "urea_sulfuric" ? t("stock.ureaSulfuric") : value || "—", value));
     select.value = saved.chemical || "";
     select.setAttribute("aria-label", t("stock.irrigationAcid"));
+    select.dataset.acidChemical = "irrigation";
     const acidLabel=textElement('label',t('stock.irrigationAcid'));acidLabel.append(select);section.append(acidLabel);
     const fields = {};
     const form = document.createElement("select");

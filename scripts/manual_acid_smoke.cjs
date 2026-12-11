@@ -40,11 +40,11 @@ const executablePath = process.env.HORTICALC_BROWSER_PATH || candidates.find(can
     await page.locator("#stockDeliveryMode").selectOption("direct");
     await page.locator('[data-acid-water-field="measured_ph"]').fill("7.5");
     await page.locator('[data-acid-water-field="alkalinity_mg_l_as_caco3"]').fill("120");
-    await page.locator('fieldset:has([data-acid-field="target_ph"]) > select').first().selectOption("HNO3");
+    await page.locator('select[data-acid-chemical="irrigation"]').first().selectOption("HNO3");
     await page.locator('[data-acid-field="target_ph"]').fill("5.8");
     await page.locator('[data-acid-field="concentration_wt_percent"]').fill("38");
     await page.locator('[data-acid-field="density_g_ml"]').fill("1.2335");
-    const acidChoice = page.locator('fieldset:has([data-acid-field="target_ph"]) > select').first();
+    const acidChoice = page.locator('select[data-acid-chemical="irrigation"]').first();
     await acidChoice.selectOption("H2SO4");
     assert.equal(await page.locator('[data-acid-field="concentration_wt_percent"]').inputValue(), "");
     assert.equal(await page.locator('[data-acid-field="density_g_ml"]').inputValue(), "");

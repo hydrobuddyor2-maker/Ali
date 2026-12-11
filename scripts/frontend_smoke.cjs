@@ -653,9 +653,15 @@ async function exerciseTargetProfileLoadModes(page, getLoadCount, savedFixedGram
       unblock();
       await cold.locator("html[data-startup-preview]").waitFor({ state: "attached" });
       await cold.locator("#homeDashboard").waitFor({ state: "visible" });
-      assert.equal(await cold.locator(".app-shell").evaluate(el => el.inert), true);
+      assert.equal(await cold.locator(".app-shell").evaluate(el => el.inert), false);
       assert.equal(await cold.locator("#appStartup").isVisible(), true);
       assert.equal(await cold.locator("#apiStatus").getAttribute("data-state"), "loading");
+      // The dashboard must respond even with the engine's real preferences request held.
+      await cold.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+      await cold.locator("#mobileModules").waitFor({ state: "visible" });
+      assert.equal(await cold.locator("#apiStatus").getAttribute("data-state"), "loading");
+      await cold.locator('#mobileAppNavigation [data-dashboard-route="home"]').click();
+      await cold.locator("#homeDashboard").waitFor({ state: "visible" });
       releasePreferences();
       await cold.locator("#appStartup").waitFor({ state: "hidden" });
       assert.equal(await cold.locator(".app-shell").evaluate(el => el.inert), false);
