@@ -230,6 +230,9 @@
 }
 
 #landStatus:not(:empty) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
   padding: 0.7rem;
   border: 1px solid var(--app-border);
   border-inline-start: 3px solid var(--app-teal);

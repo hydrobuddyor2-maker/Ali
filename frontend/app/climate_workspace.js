@@ -429,7 +429,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     q("climateV4").querySelectorAll("[data-cl-action=offline], [data-cl-action=online]").forEach(button => button.setAttribute("aria-pressed", String((button.dataset.clAction === "online") === online)));
   }
   q("climateOfflineMode").addEventListener("click", () => setMode(false));
-  q("climateOnlineMode").addEventListener("click", () => setMode(true));
+  q("climateOnlineMode").addEventListener("click", () => openOverviewDetail("online"));
   q("climatePrint").addEventListener("click", () => { if (report) printFarmerReport(q("climateResult"), i18n); });
   q("climateHistoryPrint").addEventListener("click", () => { if (dayReport?.entries.length) printFarmerReport(q("climateHistoryResult"), i18n); });
   setMode(false);
@@ -456,7 +456,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     if (action === "online") setMode(true);
     else if (onlineMode) setMode(false);
     const dialog = q("climateDialog");
-    if (!dialog.open) q("openClimate").click();
+    if (!dialog.open) dialog.showModal();
     if (action === "reference") renderReferences(referenceBank,i18n);
     else q("climateV4References").hidden = true;
     targetPicker?.refresh();

@@ -655,13 +655,13 @@
     flex: 1;
   }
 
-  :where(html[data-ui-platform="android"], html[data-ui-platform="ios"]) .app-shell:is([data-workspace="water-lab"], [data-workspace="soil"], [data-workspace="tissue"], [data-workspace="settings"]) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding-block-start: max(0.4rem, env(safe-area-inset-top, 0px));
-  }
-
   :where(html[data-ui-platform="android"], html[data-ui-platform="ios"]) .app-shell:is([data-workspace="water-lab"], [data-workspace="soil"], [data-workspace="tissue"], [data-workspace="settings"]) > .app-rail {
+    display: none;
+  }
+}
+
+@media screen and (pointer: coarse) {
+  :where(html[data-ui-layout="mobile"]) .app-shell:is([data-workspace="soil"], [data-workspace="tissue"]) > .app-rail {
     display: none;
   }
 }
@@ -751,7 +751,7 @@
     overflow: visible;
   }
 
-  :where(html[data-ui-layout="mobile"]) .app-shell:is([data-workspace="modules"], [data-workspace="map"]) > .app-rail {
+  :where(html[data-ui-layout="mobile"]) .app-shell:is([data-workspace="modules"], [data-workspace="map"], [data-workspace="climate"], [data-workspace="nutrition"], [data-workspace="stocks"]) > .app-rail {
     display: none;
   }
 

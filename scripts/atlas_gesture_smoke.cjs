@@ -80,4 +80,38 @@ async function assertAtlasGesturesAndRefresh(page) {
   await home.waitFor();
 }
 
-module.exports = { assertAtlasGesturesAndRefresh };
+async function assertAtlasSoilLink(page) {
+  const tabs = page.locator("#mobileAppNavigation");
+  await page.locator('#mobileAtlas [data-dashboard-route="soil"]').click();
+  await page.locator('#soilTestDialog .sl-tabs [data-sl-go="analysis"]').click();
+  const field = page.locator("#soilAtlasField option").filter({ hasText: "Atlas regression field" });
+  await field.waitFor({ state: "attached" });
+  const id = await field.getAttribute("value");
+  await page.waitForFunction(value => document.querySelector("#soilAtlasField").value === value, id);
+  await page.locator("#soilDepthStart").fill("0");
+  await page.locator("#soilDepthEnd").fill("30");
+  await page.locator("#soilRootDepth").fill("20");
+  await page.locator('#soilMeasurements input[aria-label="penetration_resistance"]').fill("2.2");
+  await page.locator('#soilMeasurements tr:has(input[aria-label="penetration_resistance"]) select').selectOption("cone_penetrometer_field_capacity");
+  await page.locator("#soilCalculate").click();
+  await page.locator("#soilReportDownload:not([disabled])").waitFor();
+  assert.match(await page.locator("#soilResult").innerText(), /20 cm/);
+  await page.locator("#soilSampleName").fill("Atlas soil regression");
+  await page.locator("#soilSampleSave").click();
+  await tabs.locator('[data-dashboard-route="map"]').click();
+  await page.locator("#atlasRecords").selectOption(id);
+  assert.match(await page.locator("#atlasSoilHistory").innerText(), /Atlas soil regression/);
+  await tabs.locator('[data-dashboard-route="home"]').click();
+}
+
+async function assertAtlasMapWithoutField(page) {
+  await page.locator('#mobileAtlas [data-atlas-layer="map"]').click();
+  await page.locator("#landAssessmentDialog[open]").waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === "landLon"
+    && document.querySelector("#landLayer").value === "map");
+  await page.keyboard.press("Escape");
+  await page.locator("#landAssessmentDialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !globalThis.history.state?.agrinestWorkspace?.dialog);
+}
+
+module.exports = { assertAtlasGesturesAndRefresh, assertAtlasSoilLink, assertAtlasMapWithoutField };

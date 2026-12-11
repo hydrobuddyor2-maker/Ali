@@ -61,6 +61,7 @@ values["UIViewControllerBasedStatusBarAppearance"] = True
 values["UIStatusBarHidden"] = False
 values["UIStatusBarStyle"] = "UIStatusBarStyleDarkContent"
 values["NSBluetoothAlwaysUsageDescription"] = "Read the explicitly selected irrigation gateway and send diagnostic receipt probes; no pump commands."
+values["NSLocationWhenInUseUsageDescription"] = "Fill the field center when you choose Use GPS in the Field Atlas."
 with info.open("wb") as stream:
     plistlib.dump(values, stream, sort_keys=False)
 PY
@@ -219,7 +220,9 @@ permissions = """
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 """

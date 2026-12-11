@@ -279,22 +279,30 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
       sampleOptions();
     } catch (error) { q("soilStatus").textContent = error.message; }
   });
-  async function refreshAtlasFields() {
+  let atlasFieldRequest = 0;
+  async function refreshAtlasFields(requestedId) {
     const select = q("soilAtlasField");
+    const version = ++atlasFieldRequest;
     const previous = select.value;
     try {
       const records = await listReports();
+      if (version !== atlasFieldRequest) return;
+      const selection = select.value === previous && records.some(record => record.id === requestedId)
+        ? requestedId : select.value;
       atlasRecords = records;
       const groups = new Map();
       for (const record of records) {
         const key = atlasFieldKey(record);
-        if (!groups.has(key) || record.id === previous) groups.set(key, record);
+        if (!groups.has(key) || record.id === selection) groups.set(key, record);
       }
       select.replaceChildren(option(t("none"), ""), ...[...groups.values()].map(record => option(record.field.name, record.id)));
-      preserveAtlasSelection(previous);
+      preserveAtlasSelection(selection);
+      if (selection !== previous && selection === requestedId) invalidate();
       q("soilAtlasStatus").textContent = "";
       if (soilSchema) sampleOptions(q("soilSavedSample").value);
-    } catch { q("soilAtlasStatus").textContent = i18n.t("land.storageFailed"); }
+    } catch {
+      if (version === atlasFieldRequest) q("soilAtlasStatus").textContent = i18n.t("land.storageFailed");
+    }
   }
   function preserveAtlasSelection(id) {
     const select = q("soilAtlasField");
@@ -378,5 +386,5 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
   });
   soilMobile = mountSoilMobile({i18n,format:displayNumber,getState:()=>({report:soilReport,input:soilInput,schema:soilSchema,stats:soilSampleStats(savedSamples,atlasRecords)})});
   syncNutrition();
-  return { activateSoil };
+  return { activateSoil, selectAtlasField: refreshAtlasFields };
 }

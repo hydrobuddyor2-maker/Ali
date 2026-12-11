@@ -55,12 +55,23 @@ async function assertApprovedHomeActions(page) {
   const climate = page.locator("#climateV4");
   await climate.waitFor();
   assert.equal(await climate.locator(".cl-tabs button").count(), 4);
+  assert.equal(await page.locator(".app-rail").isVisible(), false);
+  assert.equal(await page.locator("#nutritionOverview").isVisible(), false);
+  assert.equal(await page.locator("#solverMode").isVisible(), false);
   assert.equal(await climate.locator("#clGaugePointer").getAttribute("visibility"), "hidden");
   assert.equal(await climate.locator("#clTrendData circle").count(), 0);
   for (const [action, control] of [["readings","#climateFields"],["planning","#climateLightPlanner"],["history","#climateHistory"],["reference","#climateV4References"],["engineering","#climateEngineeringPlanner"],["targets","#climatePresetPicker"],["sensors","#climateSensorsPlanner"],["online","#climateCloudPlanner"],["report","#climateResult"]]) {
     await climate.locator('[data-cl-action="' + action + '"]').first().click();
     const climateDialog = page.locator("#climateDialog");
     await climateDialog.locator(control).waitFor();
+    if (action === "online") {
+      const scrollBefore = await page.locator(".app-shell").evaluate(node => node.scrollTop);
+      await climateDialog.locator('#climateDetailLinks [data-cl-detail="ventilation"]').click();
+      await climateDialog.locator("#climateVentPlanner[open]").waitFor();
+      await page.waitForFunction(() => document.activeElement?.id === "climateVentPlanner");
+      assert.equal(await page.locator("#climateCloudPlanner").isVisible(), false);
+      assert.equal(await page.locator(".app-shell").evaluate(node => node.scrollTop), scrollBefore);
+    }
     if (action === "report") {
       assert.ok(await climateDialog.locator("#climateEmptyReport").isVisible());
       assert.equal(await climateDialog.locator("#climatePrint").isEnabled(), false);

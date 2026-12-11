@@ -2,9 +2,9 @@ import { renderAtlasSoilHistory } from "./soil_atlas_history.js";
 import { SOIL_SAMPLE_CHANGE } from "./soil_lab_samples.js";
 import { bindViewport, zoomBounds } from "./gestures.js";
 import { rasterIndex } from "./land_raster.js";
+import { fieldKey } from "./dashboard_data.js";
 
 const INDEX_KEYS = ["ndvi", "ndmi", "ndwi", "ndre"];
-const fieldKey = ({ field }) => JSON.stringify([field.name, field.box]);
 const newest = (records) => [...records].sort((a, b) => b.saved.localeCompare(a.saved))[0];
 
 // Choose one acquired scene, never silently combine dates or different sources.
@@ -54,6 +54,8 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
   let fields = [];
   let allRecords = [];
   let archiveAvailable = false;
+  let evidenceRecords;
+  let evidenceField;
   let zoom = 1;
   let layer = "tcc";
   let displayedMap = null;
@@ -100,7 +102,7 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
   }
 
   function renderControls(field) {
-    root.querySelectorAll("[data-atlas-needs-field], [data-atlas-index], [data-atlas-layer]").forEach(b => { b.disabled = !field; });
+    root.querySelectorAll("[data-atlas-needs-field], [data-atlas-index]").forEach(b => { b.disabled = !field; });
     root.querySelectorAll("[data-atlas-layer]").forEach(b => {
       b.setAttribute("aria-pressed", String(b.dataset.atlasLayer === layer));
     });
@@ -108,7 +110,11 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
   }
 
   function renderEvidence(matches, format) {
-    evidence = atlasIndexEvidence(matches);
+    if (evidenceRecords !== allRecords || evidenceField !== selectedField()) {
+      evidence = atlasIndexEvidence(matches);
+      evidenceField = selectedField();
+      evidenceRecords = allRecords;
+    }
     for (const key of INDEX_KEYS) {
       const value = evidence.values[key];
       root.querySelector('[data-atlas-value="' + key + '"]').textContent = Number.isFinite(value) ? format.format(value) : "—";
@@ -132,9 +138,12 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     showImage(map);
     renderControls(field);
     renderEvidence(matches, format);
-    renderAtlasSoilHistory(byId("atlasSoilHistory"), field, allRecords, i18n);
-    onSelection(field);
+    renderSoilHistory();
     status.textContent = archiveAvailable ? "" : tr("storageFailed");
+  }
+
+  function renderSoilHistory() {
+    renderAtlasSoilHistory(byId("atlasSoilHistory"), selectedField(), allRecords, i18n);
   }
 
   function setRecords(records, selectedId) {
@@ -154,11 +163,13 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     const chosen = allRecords.find(record => record.id === selectedId) || previous;
     const matching = chosen && groups.get(fieldKey(chosen));
     picker.value = matching?.id || "";
-    if (previous?.id !== selectedField()?.id) {
-      layer = matching?.data?.layer || "tcc";
+    const requestedMap = allRecords.find(record => record.id === selectedId && record.data?.kind === "worldcover");
+    if (requestedMap || fieldKey(previous) !== fieldKey(selectedField())) {
+      layer = requestedMap?.data.layer || matching?.data?.layer || "tcc";
       setZoom(1);
     }
     render();
+    onSelection(selectedField());
   }
 
   function markUnavailable() {
@@ -169,7 +180,7 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
   function openDetails(route, options = {}) {
     const field = selectedField();
     const targets = {
-      "map-layers": "landLayer", "map-center": "landLon", "map-add": "landName",
+      "map-layers": field ? "landLayer" : "landLon", "map-center": "landLon", "map-add": "landName",
       "map-details": "landName", "map-report": field ? "landOutput" : "landRecords"
     };
     const target = options.target || targets[route];
@@ -181,19 +192,26 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
   function openTarget(target) {
     const targets = {
       archive: "landRecords", add: "landName", details: "landName", report: "landOutput",
-      layers: "landLayer", scenes: "landStart", soil: "landProperty", source: "landOutput", records: "landRecords"
+      scenes: "landStart", soil: "landProperty", source: "landOutput", records: "landRecords"
     };
-    const record = ["report", "source"].includes(target) ? newest(fieldRecords().filter(r => r.data)) : null;
-    const route = target === "add" ? "map-add" : "map-details";
+    const kinds = { scenes: ["sentinel", "eopf"], soil: ["soilgrids"] }[target];
+    const records = fieldRecords();
+    const record = kinds ? newest(records.filter(r => kinds.includes(r.data?.kind))) :
+      target === "source" ? newest(Object.values(evidence.records)) || displayedMap :
+      target === "report" ? newest(records.filter(r => r.data)) : null;
+    const route = { add: "map-add", layers: "map-layers" }[target] || "map-details";
     openDetails(route, { target: targets[target], record });
   }
 
   function selectLayer(value) {
-    if (!selectedField()) return;
+    if (!selectedField()) {
+      openDetails("map-layers", { layer: value });
+      return;
+    }
     layer = value;
     setZoom(1);
     render();
-    if (!displayedMap) openDetails("map-layers", { layer: value, target: "landYear" });
+    if (!displayedMap) openDetails("map-layers", { layer: value, target: "landWorld" });
   }
 
   function openIndex(value) {
@@ -218,7 +236,12 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     onHold: () => openDetails("map-details"),
     onReset: () => setZoom(1),
   });
-  picker.addEventListener("change", () => { layer = selectedField()?.data?.layer || "tcc"; setZoom(1); render(); });
+  picker.addEventListener("change", () => {
+    layer = selectedField()?.data?.layer || "tcc";
+    setZoom(1);
+    render();
+    onSelection(selectedField());
+  });
   zoomIn.addEventListener("click", () => setZoom(zoom + 0.5));
   zoomOut.addEventListener("click", () => setZoom(zoom - 0.5));
   recenter.addEventListener("click", () => setZoom(1));
@@ -228,8 +251,9 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
       status.textContent = tr("providerUnavailable");
     }
   });
-  window.addEventListener(SOIL_SAMPLE_CHANGE, render);
+  window.addEventListener(SOIL_SAMPLE_CHANGE, renderSoilHistory);
   setZoom(1);
+  renderControls();
 
   return { setRecords, markUnavailable, openDetails, refreshLocale: render };
 }

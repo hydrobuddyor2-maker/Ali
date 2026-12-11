@@ -86,13 +86,31 @@ export function renderClimateOverview(report, day, i18n, selected) {
   q("clNotes").replaceChildren(...notes.map(note=>{const li=document.createElement("li");li.textContent=note;return li;}));
   renderTrend(Array.isArray(day?.entries)?day.entries:[]);
 }
-export const detailRoutes = {readings:"climateFields",reference:"climateV4References",targets:"climatePresetPicker",planning:"climateLightPlanner",light:"climateLightPlanner",engineering:"climateEngineeringPlanner",ventilation:"climateVentPlanner",scenario:"climateDynamicPlanner",thermal:"climateThermalPlanner",history:"climateHistory",sensors:"climateSensorsPlanner",online:"climateCloudPlanner",report:"climateResult",vpd:"climateVpdGuide"};
+export const detailRoutes = {
+  context: "climateZone", readings: "climateFields", calculate: "climateCalculate",
+  reference: "climateV4References", targets: "climatePresetPicker",
+  planning: "climateLightPlanner", light: "climateLightPlanner",
+  engineering: "climateEngineeringPlanner", ventilation: "climateVentPlanner",
+  scenario: "climateDynamicPlanner", thermal: "climateThermalPlanner",
+  history: "climateHistory", sensors: "climateSensorsPlanner", online: "climateCloudPlanner",
+  report: "climateResult", vpd: "climateVpdGuide",
+};
+let revealFrame;
 export function revealClimateControl(action) {
   const target = q(detailRoutes[action]);
-  if (!target) return;
-  for (let node=target;node && node.id!=="climateDialog";node=node.parentElement) if (node.tagName==="DETAILS") node.open=true;
-  target.tabIndex=-1;
-  window.requestAnimationFrame(()=>{target.scrollIntoView({block:"start"});target.focus({preventScroll:true});});
+  const dialog = q("climateDialog");
+  if (!target || !dialog.open) return;
+  for (let node = target; node && node !== dialog; node = node.parentElement) {
+    if (node.tagName === "DETAILS") node.open = true;
+  }
+  window.cancelAnimationFrame(revealFrame);
+  revealFrame = window.requestAnimationFrame(() => {
+    if (!dialog.open || !target.getClientRects().length) return;
+    if (!target.matches("button, input, select")) target.tabIndex = -1;
+    const top = dialog.scrollTop + target.getBoundingClientRect().top - dialog.getBoundingClientRect().top - 12;
+    dialog.scrollTo({ top, behavior: "instant" });
+    target.focus({ preventScroll: true });
+  });
 }
 export function bindClimateOverview({openDetail, refresh, setOffline}) {
   q("climateV4").addEventListener("click",event=>{
@@ -112,7 +130,7 @@ export function bindClimateOverview({openDetail, refresh, setOffline}) {
       return button;
     }));
   }
-  nav.addEventListener("click",event=>{
+  q("climateDialog").addEventListener("click",event=>{
     const action=event.target.closest("[data-cl-detail]")?.dataset.clDetail;
     if (action) openDetail(action);
   });

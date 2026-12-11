@@ -4,7 +4,7 @@ import { bindTabNavigation } from "./gestures.js";
 const VIEW_CONFIG = {
   dashboard: { mode: "dashboard", anchor: "dashboard" },
   fertilizers: { mode: "calculator", anchor: "fertilizers" },
-  stocks: { mode: "calculator", anchor: "stocks" },
+  stocks: { mode: "stocks", anchor: "stocks" },
   water: { mode: "water", anchor: "water" },
   solver: { mode: "solver", anchor: "profile" },
   nutrition: { mode: "nutrition", anchor: "nutrition" },
@@ -190,13 +190,13 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
     home.classList.toggle("is-hidden", mode !== "dashboard");
     modulePage.classList.toggle("is-hidden", mode !== "modules");
     mapPage.classList.toggle("is-hidden", mode !== "map");
-    calculatorMode.classList.toggle("is-hidden", mode !== "calculator");
+    calculatorMode.classList.toggle("is-hidden", mode !== "calculator" && mode !== "stocks");
     solverMode.classList.toggle("is-hidden", mode !== "solver");
     nutritionOverview.classList.toggle("is-hidden", mode !== "nutrition");
     climateOverview.classList.toggle("is-hidden", mode !== "climate");
     editorMode.classList.toggle("is-hidden", mode !== "editor");
     waterSection.classList.toggle("is-hidden", mode !== "water");
-    profileSection.classList.toggle("is-hidden", mode !== "calculator" && mode !== "solver");
+    profileSection.classList.toggle("is-hidden", !["calculator", "solver", "stocks"].includes(mode));
     tissueSection.classList.toggle("is-hidden", mode !== "tissue");
     waterLabSection.classList.toggle("is-hidden", mode !== "water-lab");
     soilSection.classList.toggle("is-hidden", mode !== "soil");

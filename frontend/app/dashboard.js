@@ -16,7 +16,7 @@ const menuTitles = {
   laboratory: "home.laboratory", alerts: "home.alerts",
 };
 
-export function mountDashboard({ i18n, shell, landAssessment }) {
+export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
   const q = id => document.getElementById(id);
   const t = key => i18n.t("home." + key);
   const nav = q("mobileAppNavigation");
@@ -25,12 +25,17 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
   const mobileModules = q("mobileModules");
   const moduleCards = mobileModules.querySelectorAll(".dash-module-card");
   const search = q("dashboardSearch");
-  const atlas = mountMobileAtlas({ i18n, landAssessment, onSelection: selected => { mapRecord = selected; updateMap(); } });
+  const ndviCache = new WeakMap();
+  const atlas = mountMobileAtlas({ i18n, landAssessment, onSelection: selected => {
+    mapRecord = selected;
+    updateMap();
+  } });
   const isMobile = () => document.documentElement.dataset.uiLayout === "mobile";
   const mapImage = q("dashboardMapImage");
   let reading = storageGet(readingKey, null);
   let calculation;
   let mapRequest = 0;
+  let mapRefresh;
   let mapRecord;
   let mapRecords = [];
   let tissueReport;
@@ -279,8 +284,11 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
 
   function showMap(record, imageUrl) {
     q("dashboardMap").dataset.mapKind = imageUrl ? "field" : "example";
-    if (imageUrl) mapImage.src = imageUrl;
-    else mapImage.removeAttribute("src");
+    if (imageUrl) {
+      if (mapImage.getAttribute("src") !== imageUrl) mapImage.src = imageUrl;
+    } else {
+      mapImage.removeAttribute("src");
+    }
     q("dashboardSiteName").textContent = [record?.field?.name, record?.field?.crop].filter(Boolean).join(" · ") || "—";
     const kind = q("dashboardMapKind");
     kind.removeAttribute("data-i18n");
@@ -301,9 +309,13 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     q("dashboardPlot").textContent = mapRecord?.field?.name || "—";
     displayValue("dashboardArea", mapRecord?.field?.area_ha, "ha", 2);
     const index = matches.find(record => record.data?.kind === "raster" || (record.data?.kind === "index" && record.data.index === "ndvi"));
-    let ndvi;
-    try { ndvi = index?.data.kind === "raster" ? rasterIndex(index.data, "ndvi").mean : index?.data.values.mean; } catch { ndvi = null; }
-    q("dashboardNdvi").textContent = formatted(ndvi, 2);
+    if (index && !ndviCache.has(index)) {
+      let value;
+      try { value = index.data.kind === "raster" ? rasterIndex(index.data, "ndvi").mean : index.data.values.mean; }
+      catch { value = null; }
+      ndviCache.set(index, value);
+    }
+    q("dashboardNdvi").textContent = formatted(index && ndviCache.get(index), 2);
     updateFieldLog();
   }
 
@@ -316,10 +328,8 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
       atlas.markUnavailable();
       return;
     }
-    const selection = selectedId ?? mapRecord?.id;
     mapRecords = records;
-    atlas.setRecords(records, selection);
-    updateMap();
+    atlas.setRecords(records, selectedId);
   }
 
   // Refresh only existing read-only dashboard records; never reload the app,
@@ -330,7 +340,7 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     dashboardRefreshPending = true;
     const home = q("homeDashboard");
     home.setAttribute("aria-busy", "true");
-    try { await refreshMap(); updateFieldLog(); updateClimate(); updateLabMetrics(); }
+    try { mapRefresh = refreshMap(); await mapRefresh; updateClimate(); updateLabMetrics(); }
     finally { dashboardRefreshPending = false; home.removeAttribute("aria-busy"); }
   }
   // Keep the original read-only gesture on both explicit dashboard surfaces.
@@ -391,10 +401,11 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
   });
 
   function openMap(route, mobile) {
-    if (mobile) {
+    if (mobile || route === "map") {
       if (!shell.isActive("map")) shell.show("map");
-      void refreshMap();
-      if (route !== "map") atlas.openDetails(route);
+      if (route !== "map") void mapRefresh.then(() => {
+        if (shell.isActive("map")) atlas.openDetails(route);
+      });
       return;
     }
     temporaryMapTab = true;
@@ -429,11 +440,14 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     }
     if (menu.open) menu.close();
     if (route === "solver" && button.closest("#mobileModules")) shell.show("nutrition");
-    else if (route in routes) shell.show(routes[route]);
+    else if (route === "soil" && button.closest("#mobileAtlas")) {
+      shell.show("soil");
+      if (mapRecord) void onAtlasSoil(mapRecord.id);
+    } else if (route in routes) shell.show(routes[route]);
     else if (route === "reports") shell.show("reports");
     else if (route === "compare") shell.show("solver", { anchor: "solver-comparison" });
     else if (route.startsWith("map")) openMap(route, mobile);
-    else if (route === "climate" && button.closest("#mobileModules")) shell.show("climate");
+    else if (route === "climate" && button.closest("#mobileModules, #mobileAtlas")) shell.show("climate");
     else if (route === "climate") q("openClimate").click();
     else if (route === "settings" || route === "profile") shell.show("settings");
   });
@@ -461,7 +475,7 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
     if (!temporaryMapTab) setTab(workspaceTab);
   });
   q("landAssessmentDialog").addEventListener("close", () => {
-    void refreshMap(landAssessment.atlasSelection());
+    mapRefresh = refreshMap(landAssessment.atlasSelection());
     temporaryMapTab = false;
     setTab(workspaceTab);
   });
@@ -471,15 +485,16 @@ export function mountDashboard({ i18n, shell, landAssessment }) {
   i18n.onLocaleChange(onLocaleChange);
   updateClimate();
   updateLabMetrics();
-  void refreshMap();
+  mapRefresh = refreshMap();
   setTab("home");
   return {
     onView(view, previousView) {
       if (view === "settings" && previousView !== "settings") returnFromSettings = previousView;
       workspaceTab = { dashboard: "home", map: "map", settings: "profile", reports: "reports" }[view] ?? "modules";
       setTab(workspaceTab);
-      if (view === "dashboard") { void refreshMap(); updateFieldLog(); }
+      if (view === "dashboard") updateFieldLog();
     },
+    refreshAtlas(selectedId) { mapRefresh = refreshMap(selectedId); },
     onHistory: updateHistory,
     onTissue(next) { tissueReport = next; updateTissue(); },
     onSoil(next) { soilSample = next; updateLabMetrics(); },

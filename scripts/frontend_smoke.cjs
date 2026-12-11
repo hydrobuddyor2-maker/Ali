@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { assertAtlasGesturesAndRefresh } = require("./atlas_gesture_smoke.cjs");
+const { assertAtlasGesturesAndRefresh, assertAtlasSoilLink, assertAtlasMapWithoutField } = require("./atlas_gesture_smoke.cjs");
 const { assertApprovedHomeActions } = require("./home_actions_smoke.cjs");
 const { chromium } = require("playwright");
 const fs = require("node:fs");
@@ -29,31 +29,6 @@ const browserCandidates = process.platform === "win32"
   : ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
 const executablePath = process.env.HORTICALC_BROWSER_PATH
   || browserCandidates.find((candidate) => fs.existsSync(candidate));
-
-async function verifyAtlasSoilLink(page) {
-  const tabs = page.locator("#mobileAppNavigation");
-  await tabs.locator('[data-dashboard-route="modules"]').click();
-  await page.locator('#mobileModules [data-dashboard-route="soil"]').click();
-  await page.locator('#soilTestDialog .sl-tabs [data-sl-go="analysis"]').click();
-  const field = page.locator("#soilAtlasField option").filter({ hasText: "Atlas regression field" });
-  await field.waitFor({ state: "attached" });
-  const id = await field.getAttribute("value");
-  await page.locator("#soilAtlasField").selectOption(id);
-  await page.locator("#soilDepthStart").fill("0");
-  await page.locator("#soilDepthEnd").fill("30");
-  await page.locator("#soilRootDepth").fill("20");
-  await page.locator('#soilMeasurements input[aria-label="penetration_resistance"]').fill("2.2");
-  await page.locator('#soilMeasurements tr:has(input[aria-label="penetration_resistance"]) select').selectOption("cone_penetrometer_field_capacity");
-  await page.locator("#soilCalculate").click();
-  await page.locator("#soilReportDownload:not([disabled])").waitFor();
-  assert.match(await page.locator("#soilResult").innerText(), /20 cm/);
-  await page.locator("#soilSampleName").fill("Atlas soil regression");
-  await page.locator("#soilSampleSave").click();
-  await tabs.locator('[data-dashboard-route="map"]').click();
-  await page.locator("#atlasRecords").selectOption(id);
-  assert.match(await page.locator("#atlasSoilHistory").innerText(), /Atlas soil regression/);
-  await tabs.locator('[data-dashboard-route="home"]').click();
-}
 
 async function assertMobileHomeLayout(page) {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -104,8 +79,8 @@ async function assertMobileHomeLayout(page) {
       document.documentElement.style.setProperty("--safe-area-inset-bottom", `${bottom}px`);
     }, { top, bottom });
     const g = await geometry();
-    assert.ok(Math.abs(g.header.y - Math.max(24, top)) <= 1);
-    assert.ok(Math.abs(g.nav.y + g.nav.height - g.viewport + Math.max(20, bottom)) <= 1);
+    assert.ok(Math.abs(g.header.y - top) <= 1);
+    assert.ok(Math.abs(g.nav.y + g.nav.height - g.viewport + bottom) <= 1);
     assert.ok(g.header.y + g.header.height <= g.main.y + 1);
     assert.ok(g.main.y + g.main.height <= g.nav.y + 1);
     const surfaces = await page.evaluate(() => [document.documentElement, document.body, document.querySelector("#mobileAppNavigation")].map(node => globalThis.getComputedStyle(node).backgroundColor));
@@ -157,6 +132,7 @@ async function assertMobileHomeLayout(page) {
   assert.equal(await page.locator("#atlasMapImage").isVisible(), false);
   assert.equal(await page.locator("#atlasZoomIn").isDisabled(), true);
   assert.equal(await page.locator("#landAssessmentDialog").isVisible(), false);
+  await assertAtlasMapWithoutField(page);
   // Actual map zoom and recenter are exercised with a test-only saved raster by assertAtlasGesturesAndRefresh below.
   await page.locator("#mobileAtlas [data-atlas-target='add']").click();
   await page.locator("#landAssessmentDialog[open]").waitFor();
@@ -170,7 +146,7 @@ async function assertMobileHomeLayout(page) {
   await page.locator('#landAssessmentDialog form[method="dialog"] button').click();
   await page.locator("#atlasRecords option").filter({ hasText: "Atlas regression field" }).waitFor({ state: "attached" });
   assert.equal(await page.locator("#mobileAtlas").isVisible(), true);
-  await verifyAtlasSoilLink(page);
+  await assertAtlasSoilLink(page);
   await home.click();
   await assertAtlasGesturesAndRefresh(page);
 
@@ -645,6 +621,12 @@ async function exerciseTargetProfileLoadModes(page, getLoadCount, savedFixedGram
     const gate = new Promise(resolve => { unblock = resolve; });
     let releasePreferences;
     const preferencesGate = new Promise(resolve => { releasePreferences = resolve; });
+    let releaseCalculation;
+    const calculationGate = new Promise(resolve => { releaseCalculation = resolve; });
+    await cold.route("**/calculate", async route => {
+      await calculationGate;
+      await route.continue();
+    });
     await cold.route("**/preferences", async route => {
       if (route.request().method() === "GET") await preferencesGate;
       await route.continue();
@@ -678,9 +660,15 @@ async function exerciseTargetProfileLoadModes(page, getLoadCount, savedFixedGram
         node.ownerDocument.defaultView.getComputedStyle(node).gridTemplateColumns.split(" ").length), 6);
       assert.equal(await cold.evaluate(() => document.body.scrollTop), 0);
       await assertMobileHomeLayout(cold);
+      assert.equal(await cold.locator("#apiStatus").getAttribute("data-state"), "loading");
+      await cold.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+      await cold.locator("#mobileModules").waitFor({ state: "visible" });
+      releaseCalculation();
+      await cold.locator('#apiStatus[data-state="ready"]').waitFor({ state: "attached" });
     } finally {
       unblock();
       releasePreferences();
+      releaseCalculation();
       await cold.close();
     }
 

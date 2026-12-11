@@ -38,6 +38,7 @@ def _wait_for_server(url: str) -> None:
     "smoke_script,legacy",
     [
         ("frontend_smoke.cjs", True),
+        ("module_surfaces_smoke.cjs", False),
         ("state_smoke.cjs", True),
         ("greenhouse_catalogue_smoke.cjs", False),
         ("science_workspace_smoke.cjs", False),

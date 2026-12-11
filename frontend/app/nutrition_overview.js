@@ -63,6 +63,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       badge.append(icon(["home-sprout","home-layers","home-leaf","home-thermal"][index]));
       const content = node("span","nutrition-label");
       const select = node("select");
+      select.id = "nutrition-" + key;
       select.dataset.nutritionCrop = key;
       select.setAttribute("aria-label",t(key));
       if (source) {

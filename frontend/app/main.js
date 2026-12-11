@@ -609,8 +609,8 @@ async function init() {
   profiles.setProfiles({ recipeProfiles: resources.recipes, solutions: resources.solutions });
   profiles.mount();
   nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications });
-  const landAssessment = mountLandAssessment({ i18n });
-  dashboard = mountDashboard({ i18n, shell, landAssessment });
+  const landAssessment = mountLandAssessment({ i18n, onArchiveChange: () => dashboard.refreshAtlas() });
+  dashboard = mountDashboard({ i18n, shell, landAssessment, onAtlasSoil: id => scienceModules.selectAtlasField(id) });
   shell.mount({ version: resources.appVersion });
   mountSettingsOverview({ i18n, shell, api, settings });
   history.mount();
@@ -660,25 +660,28 @@ async function init() {
       solution_chemistry: snapshot.solution_chemistry,
       ph_adjuster_names: snapshot.ph_adjuster_names,
     }, { applyLiters: false });
-    try {
-      await calculator.calculateAndRender();
-    } catch (error) {
-      resources.errors.push({ error, message: i18n.t("errors.calculateFailed") });
-      notifications.reportError(error, i18n.t("errors.calculateFailed"));
+  } else {
+    const defaultRecipe = api.fetchDefaultRecipe(i18n.t("errors.loadDefaultRecipe"));
+    const [, recipe] = await Promise.allSettled([loadInitialWater(preferences, resources.errors), defaultRecipe]);
+    if (recipe.status === "fulfilled") {
+      calculator.applyRecipe(recipe.value, { applyLiters: false });
+    } else {
+      resources.errors.push({ error: recipe.reason, message: i18n.t("errors.loadDefaultRecipe") });
+      notifications.reportError(recipe.reason, i18n.t("errors.loadDefaultRecipe"));
+      calculator.refreshLocalized();
+      notifications.finishStartup(resources.errors);
+      return;
     }
-    notifications.finishStartup(resources.errors);
-    return;
   }
 
-  await loadInitialWater(preferences, resources.errors);
+  // Inputs and controllers are ready. The initial result can arrive while the
+  // user navigates. The calculator already discards results for edited inputs.
+  finishStartupDashboard();
   try {
-    const recipe = await api.fetchDefaultRecipe(i18n.t("errors.loadDefaultRecipe"));
-    calculator.applyRecipe(recipe, { applyLiters: false });
     await calculator.calculateAndRender();
   } catch (error) {
-    resources.errors.push({ error, message: i18n.t("errors.loadDefaultRecipe") });
-    notifications.reportError(error, i18n.t("errors.loadDefaultRecipe"));
-    calculator.refreshLocalized();
+    resources.errors.push({ error, message: i18n.t("errors.calculateFailed") });
+    notifications.reportError(error, i18n.t("errors.calculateFailed"));
   }
   notifications.finishStartup(resources.errors);
 }

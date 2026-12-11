@@ -9,7 +9,7 @@
     --shell-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
     --shell-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
     --shell-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
-    --shell-surface: #fff;
+    --shell-surface: #fffefa;
     --shell-touch: max(44px, calc(44px / var(--app-ui-scale, 1)));
 
     /* Font metrics and translated captions must not resize the shared chrome. */
@@ -178,24 +178,11 @@
   }
 }
 
-/* Central mobile shell: background fills system-bar area, controls remain inside. */
-html[data-ui-layout="mobile"] {
-  --shell-safe-top: max(24px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), env(safe-area-inset-top, 0px));
-  --shell-safe-bottom: max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px));
-}
-
 @media screen and (orientation: portrait) {
-  /* Some Android WebViews publish zero while the three-button bar overlays the page. */
+  /* Older Android WebViews can report zero over the three-button system bar. */
   html[data-ui-layout="mobile"][data-ui-platform="android"] {
     --shell-safe-top: max(28px, var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
     --shell-safe-bottom: max(48px, var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (orientation: landscape) and (height <= 500px) {
-  html[data-ui-layout="mobile"] {
-    --shell-safe-top: max(12px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), env(safe-area-inset-top, 0px));
-    --shell-safe-bottom: max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), env(safe-area-inset-bottom, 0px));
   }
 }
 

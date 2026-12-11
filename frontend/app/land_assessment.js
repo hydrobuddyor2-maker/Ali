@@ -6,13 +6,15 @@ import { bounds,areaHectares,searchSentinel,fetchSoilMap,STORAGE_KEY } from "./l
 import { centerBounds,mapPoint,cornerBounds,fetchWorld,searchEopf,fetchIndex,fieldRecord,reportRecord,validateData } from "./land_layers.js";
 import { listReports,saveReport,deleteReport } from "./land_store.js";
 
-export function mountLandAssessment({ i18n }) {
+export function mountLandAssessment({ i18n, onArchiveChange }) {
   const q=id=>document.getElementById(id);
   const t=k=>i18n.t("land."+k);
   const coords=["landWest","landSouth","landEast","landNorth"];
   const meta=["landName","landCrop","landUse","landNotes"];
   const selection=["landStart","landEnd","landYear","landLayer","landProperty","landDepth","landStatistic"];
   let revision=0, record=null, map=null, corner=null, eopf=null, sentinel=null, records=[];
+  let openRequest = 0;
+  let gpsRequest = 0;
   const status=v=>{q("landStatus").textContent=v;};
   const getBox=()=>bounds(...coords.map(id=>parseAssayInput(q(id).value)));
   function field() { return fieldRecord({name:q("landName").value,crop:q("landCrop").value,use:q("landUse").value,notes:q("landNotes").value,box:getBox()}); }
@@ -26,6 +28,13 @@ export function mountLandAssessment({ i18n }) {
     q("landAreaOutput").textContent=areaHectares(getBox()).toFixed(3)+" ha";
   }
   function clearMap() { map=null;corner=null;q("landPicker").hidden=true;q("landPicker").removeAttribute("src");q("landPickStatus").textContent=""; }
+  function showMap(data) {
+    map = data;
+    corner = null;
+    q("landPicker").src = data.image;
+    q("landPicker").hidden = false;
+    q("landPickStatus").textContent = t("pickHint");
+  }
   function dates() {
     const now=new Date();
     q("landEnd").value=now.toISOString().slice(0,10);
@@ -87,8 +96,11 @@ export function mountLandAssessment({ i18n }) {
     }
     line(root,d.source);line(root,t("scope"));
   }
-  async function refresh(selected) {
-    records=await listReports();const select=q("landRecords");select.replaceChildren();
+  async function refresh(selected, current = () => true) {
+    const next = await listReports();
+    if (!current()) return;
+    records = next;
+    const select=q("landRecords");select.replaceChildren();
     for(const r of records){const o=document.createElement("option");o.value=r.id;o.textContent=r.field.name+" | "+(r.data?.kind??t("field"))+" | "+r.saved.slice(0,10);select.append(o);}
     if(selected&&records.some(r=>r.id===selected))select.value=selected;
     renderAtlasSoilHistory(q("landSoilHistory"), record, records, i18n);
@@ -100,71 +112,105 @@ export function mountLandAssessment({ i18n }) {
   let explicitAtlasSelection;
   async function persist(r) {
     const version=revision;
-    try{await saveReport(r);await refresh(r.id);if(version===revision){explicitAtlasSelection=r.id;status(t("saved"));}}
-    catch{if(version===revision)status(t("saveFailed"));}
+    try {
+      await saveReport(r);
+      if (!q("landAssessmentDialog").open) onArchiveChange();
+      await refresh(r.id);
+      if (version === revision) {
+        explicitAtlasSelection = r.id;
+        status(t("saved"));
+      }
+    } catch { if (version === revision) status(t("saveFailed")); }
   }
   async function online(load,kind) {
-    let f;try{f=field();}catch(error){fail(error);return;}
+    const preview = kind === "worldcover" && !q("landName").value.trim();
+    let f, box;
+    try {
+      if (!preview) f = field();
+      box = f?.box ?? getBox();
+    } catch (error) {
+      fail(error);
+      return;
+    }
+    if (navigator.onLine === false) {
+      status(i18n.t("land.atlasOffline"));
+      return;
+    }
     if(!window.confirm(t("notice")))return;
     const version=++revision;
     // A failed provider refresh must not discard a previously verified result.
     // Keep it visible with its original source/date until a new result validates.
     status(t("loading"));
     try {
-      const data=validateData(await load(f.box));
+      const data=validateData(await load(box));
       if(version!==revision)return;
+      if (kind === "worldcover") showMap(data);
+      if (preview) { status(""); return; }
       record=makeRecord(f,data);
       if(kind==="eopf"){eopf=data;sentinel=null;}
       if(kind==="sentinel"){sentinel=data;eopf=null;}
-      if(kind==="worldcover") {map=data;corner=null;q("landPicker").src=data.image;q("landPicker").hidden=false;q("landPickStatus").textContent=t("pickHint");}
       render();await persist(record);
     }catch(error){if(version===revision)fail(error);}
   }
-  function restore(r) {
+  function restore(r, index) {
     explicitAtlasSelection = r.id;
     revision++;record=r;clearMap();eopf=null;sentinel=null;
     const f=r.field;[f.name,f.crop,f.use,f.notes].forEach((v,i)=>{q(meta[i]).value=v;});
     coords.forEach((id,i)=>{q(id).value=f.box[i];});
     q("landAreaOutput").textContent=f.area_ha.toFixed(3)+" ha";
+    const [west, south, east, north] = f.box;
+    q("landLon").value = ((west + east) / 2).toFixed(7);
+    q("landLat").value = ((south + north) / 2).toFixed(7);
     const d=r.data;
     if(d&&["sentinel","eopf"].includes(d.kind)){q("landStart").value=d.start;q("landEnd").value=d.end;if(d.kind==="eopf")eopf=d;else sentinel=d;}
     if(d?.kind==="soilgrids"){q("landProperty").value=d.property;q("landDepth").value=d.depth;q("landStatistic").value=d.statistic==="mean_prediction"?"mean":d.statistic;}
-    if(d?.kind==="worldcover"){q("landYear").value=d.year;q("landLayer").value=d.layer;map=d;q("landPicker").src=d.image;q("landPicker").hidden=false;}
+    if(d?.kind==="worldcover"){q("landYear").value=d.year;q("landLayer").value=d.layer;showMap(d);}
+    if (index && [...q("landIndex").options].some(o => o.value === index)) q("landIndex").value = index;
     render();status(t("restored"));
   }
   async function open({ fieldId, target, newField = false, layer, index } = {}) {
     const dialog = q("landAssessmentDialog");
-    explicitAtlasSelection = newField ? undefined : fieldId;
+    const request = ++openRequest;
+    explicitAtlasSelection = undefined;
     if (!dialog.open) dialog.showModal();
+    if (newField) q("landReset").click();
     try {
-      await refresh(fieldId);
-      if (!dialog.open) return;
-      if (newField) q("landReset").click();
+      await refresh(fieldId, () => dialog.open && request === openRequest);
+      if (!dialog.open || request !== openRequest) return;
       const selected = fieldId && records.find(entry => entry.id === fieldId);
-      if (selected) restore(selected);
+      if (selected) restore(selected, index);
+      else if (index && [...q("landIndex").options].some(o => o.value === index)) q("landIndex").value = index;
       if (layer && [...q("landLayer").options].some(o => o.value === layer)) q("landLayer").value = layer;
-      if (index && [...q("landIndex").options].some(o => o.value === index)) {
-        q("landIndex").value = index;
-        if (selected?.data?.kind === "raster") render();
-      }
       if (target) {
         const element = q(target);
         if (!element.matches("input, select")) element.tabIndex = -1;
         element.focus();
       }
     } catch {
-      fail(new Error("storageFailed"));
+      if (dialog.open && request === openRequest) fail(new Error("storageFailed"));
     }
   }
   dates();
+  q("landAssessmentDialog").addEventListener("close", () => { openRequest++; gpsRequest++; });
   q("openLandAssessment").addEventListener("click", () => void open());
   for(const id of [...coords,...meta,...selection])q(id).addEventListener("input",()=>{resetResults();if(coords.includes(id)){q("landAreaOutput").textContent="";clearMap();}});
   for(const id of ["landSort","landMaxCloud"])q(id).addEventListener("input",render);
   q("landCenter").addEventListener("click",()=>{try{clearMap();setBox(centerBounds(...["landLon","landLat","landRadius"].map(id=>parseAssayInput(q(id).value))));}catch(error){fail(error);}});
   q("landGPS").addEventListener("click",()=>{
     if(!navigator.geolocation){fail(new Error("gpsFailed"));return;}
-    navigator.geolocation.getCurrentPosition(p=>{q("landLon").value=p.coords.longitude;q("landLat").value=p.coords.latitude;status(t("gpsReady"));},()=>fail(new Error("gpsFailed")),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    const request = ++gpsRequest;
+    const version = revision;
+    const current = () => q("landAssessmentDialog").open && request === gpsRequest && version === revision;
+    navigator.geolocation.getCurrentPosition(p => {
+      if (!current()) return;
+      q("landLon").value = p.coords.longitude;
+      q("landLat").value = p.coords.latitude;
+      status(t("gpsReady"));
+    }, () => {
+      if (current()) fail(new Error("gpsFailed"));
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
+  for (const id of ["landLon", "landLat"]) q(id).addEventListener("input", () => { gpsRequest++; });
   q("landArea").addEventListener("click",()=>{try{q("landAreaOutput").textContent=areaHectares(getBox()).toFixed(3)+" ha";status("");}catch(error){fail(error);}});
   q("landWorld").addEventListener("click",()=>online(box=>fetchWorld(box,q("landYear").value,q("landLayer").value),"worldcover"));
   q("landPicker").addEventListener("click",event=>{
@@ -201,7 +247,13 @@ export function mountLandAssessment({ i18n }) {
   });
   q("landDelete").addEventListener("click",async()=>{
     const id=q("landRecords").value;if(!id||!window.confirm(t("confirmDelete")))return;
-    try{await deleteReport(id);if(record?.id===id)resetResults();await refresh();status(t("deleted"));}catch{fail(new Error("storageFailed"));}
+    try {
+      await deleteReport(id);
+      if (!q("landAssessmentDialog").open) onArchiveChange();
+      if (record?.id === id) resetResults();
+      await refresh();
+      status(t("deleted"));
+    } catch { fail(new Error("storageFailed")); }
   });
   q("landExport").addEventListener("click",()=>{
     if(!record)return;
