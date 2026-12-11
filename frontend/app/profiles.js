@@ -51,6 +51,7 @@ export function createProfilesController({ api, i18n, notifications, actions }) 
 
   function refreshSelectionActions() {
     const selected = select.value;
+    loadButton.disabled = !selected;
     plagronSchedules.hidden = mode !== "calculator" || !recipes.some((profile) =>
       !profile.deletable && profile.filename === selected && selected.startsWith("plagron_")
     );

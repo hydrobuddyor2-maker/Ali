@@ -27,13 +27,24 @@ function icon(symbol) {
   svg.append(use);
   return svg;
 }
-export function mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications, onLabIndustrialReview }) {
+const extraWords = {
+ en:["Advanced options","No matching documented formula. Change filters or enter targets manually.","Load a formula or enter nutrient targets first.","Select available fertilizers first.","Volume presets","Confirm volume"],
+ fa:["تنظیمات تخصصی","فرمول مستند منطبق موجود نیست؛ فیلترها را تغییر دهید یا اهداف را دستی وارد کنید.","ابتدا فرمول را بارگذاری کنید یا اهداف عناصر را وارد کنید.","ابتدا کودهای موجود خود را انتخاب کنید.","حجم‌های پیشنهادی","تأیید حجم"],
+ de:["Erweiterte Optionen","Keine passende Formel. Filter ändern oder Ziele eingeben.","Zuerst Formel laden oder Ziele eingeben.","Zuerst verfügbare Dünger wählen.","Volumenvorgaben","Volumen bestätigen"],
+ es:["Opciones avanzadas","No hay fórmula compatible. Cambie filtros o introduzca objetivos.","Cargue una fórmula o introduzca objetivos.","Seleccione fertilizantes disponibles.","Volúmenes sugeridos","Confirmar volumen"],
+ nl:["Geavanceerde opties","Geen passende formule. Wijzig filters of voer doelen in.","Laad een formule of voer doelen in.","Kies beschikbare meststoffen.","Volumevoorstellen","Volume bevestigen"],
+ zh:["高级选项","无匹配配方，请更改筛选或手动输入目标。","先载入配方或输入目标。","先选择可用肥料。","预设体积","确认体积"],
+};
+export function mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, units, notifications, onLabIndustrialReview }) {
   const root = q("nutritionOverview");
   const sectionRoot = q("nutritionSections");
   const dialog = q("nutritionDetailDialog");
   const body = q("nutritionDetailBody");
   const t = key => (words[i18n.getLocale()] || words.en)[names.indexOf(key)] || key;
+  const ex = i => (extraWords[i18n.getLocale()] || extraWords.en)[i];
   let moved = [];
+  let cleanup = [];
+  let returnPosition = null;
   let running = false;
   let scheduled = false;
   let reportRevision = 0;
@@ -105,9 +116,10 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     tile(formula,"fertilizer","gold","home-flask",solver.allowedFertilizers.length + " / " + solver.fertilizerCount + " " + t("fertilizers"));
     const solution = section("04","solutionGroup").grid;
     const setup = (() => { try { return stocks.attachment; } catch { return null; } })();
-    tile(solution,"volume","blue","home-drop",q("configLiters").value + " " + q("configVolumeUnitSymbol").textContent);
+    tile(solution,"volume","blue","home-drop",units.formatVolumeValue(units.litersToDisplayVolume(units.liters)) + " " + units.getVolumeUnitDefinition().symbol);
     tile(solution,"acid","purple","home-flask",setup?.irrigation_acid?.target_ph ?? "—");
-    tile(solution,"temperature","gold","home-thermal",setup?.irrigation_acid?.water_temperature_c == null ? "— °C" : setup.irrigation_acid.water_temperature_c + " °C");
+    const waterTemperature=setup?.carrier_temperature?.temperature_c ?? setup?.irrigation_acid?.water_temperature_c;
+    tile(solution,"temperature","gold","home-thermal",waterTemperature == null ? "— °C" : waterTemperature + " °C");
     const mode = q("stockDeliveryMode");
     tile(solution,"method","aqua","home-modules",setup?.mode ? mode.selectedOptions[0]?.textContent : t("methods"));
     const target = section("05","targets");
@@ -127,6 +139,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     if (activeCrop) sectionRoot.querySelector('[data-nutrition-crop="' + activeCrop + '"]')?.focus({ preventScroll: true });
   }
   function restore() {
+    for (const reset of cleanup.splice(0).reverse()) reset();
     for (const { element, placeholder, hidden } of moved.reverse()) {
       placeholder.replaceWith(element);
       if (hidden) element.classList.add("is-hidden");
@@ -134,29 +147,66 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     moved = [];
     body.replaceChildren();
   }
-  function transfer(element) {
+  function transfer(element, destination = body) {
     if (!element || moved.some(entry => entry.element === element)) return;
     const placeholder = document.createComment("nutrition original position");
     const hidden = element.classList.contains("is-hidden");
     element.before(placeholder);
     element.classList.remove("is-hidden");
-    body.append(element);
+    destination.append(element);
     moved.push({ element, placeholder, hidden });
   }
-  function open(key) {
+  function advanced(parent=body) {
+    const details=node("details","nutrition-advanced");
+    details.append(node("summary","",ex(0)));parent.append(details);return details;
+  }
+  function open(key, notice="") {
+    if(!dialog.open) returnPosition=[document.scrollingElement,document.querySelector(".workspace"),document.body].filter(Boolean).map(el=>[el,el.scrollTop]);
     restore();
     const revision = ++reportRevision;
     dialog.dataset.navigationKey = key;
     q("nutritionDetailTitle").textContent = t(key);
-    if (key === "formula") transfer(q("profileSection"));
-    else if (key === "fertilizer") transfer(q("solverAllowedFertilizers").closest(".solver-panel"));
+    if(notice)body.append(node("p","nutrition-notice",notice));
+    if(key==="formula"){
+      const section=q("profileSection");transfer(section);
+      const select=q("profileSelect"),originalSize=select.getAttribute("size");
+      const note=node("p","hint");select.before(note);
+      const update=()=>{note.textContent=Array.from(select.options).some(o=>o.value)?"":ex(1);select.size=Math.min(7,Math.max(2,select.options.length));};
+      update();const watch=new MutationObserver(update);watch.observe(select,{childList:true});
+      cleanup.push(()=>{watch.disconnect();note.remove();if(originalSize===null)select.removeAttribute("size");else select.setAttribute("size",originalSize);});
+      const options=advanced(section);
+      transfer(q("cropProfileFilters"),options);
+      transfer(q("profileName").closest(".water-control-group"),options);
+      transfer(q("solverProfileActions"),options);
+    }else if(key==="fertilizer"){
+      const panel=q("solverAllowedFertilizers").closest(".solver-panel");transfer(panel);
+      const options=advanced(panel);
+      for(const id of ["solverRecommend","solverAutoRecommend","solverAllowedFromRecipe"]){
+        const element=q(id);transfer(element.closest("label")||element,options);
+      }
+    }
     else if (key === "targets") transfer(q("solverTargetsTable").closest(".solver-panel"));
-    else if (key === "volume") transfer(q("configLitersStatus"));
+    else if(key==="volume"){
+      transfer(q("configLitersStatus"));transfer(q("configVolumeUnit").closest("label"));
+      const presets=node("div","nutrition-volume-presets");presets.append(node("p","",ex(4)));
+      for(const liters of [100,500,1000,2000,5000]){
+        const button=node("button","btn btn--outline",String(liters)+" L");button.type="button";
+        button.addEventListener("click",()=>{const input=q("configLiters");input.value=units.formatVolumeValue(units.litersToDisplayVolume(liters));input.dispatchEvent(new Event("input",{bubbles:true}));});
+        presets.append(button);
+      }
+      const done=node("button","btn btn--solver-primary",ex(5));done.type="button";
+      done.addEventListener("click",()=>{const input=q("configLiters");if(units.displayVolumeToLiters(input.value)>0){input.dispatchEvent(new Event("change",{bubbles:true}));dialog.close();}else input.focus();});
+      body.append(presets,done);
+    }
     else if (["acid","temperature","method"].includes(key)) {
       for (const element of stocks.manualSetupNodes(key)) transfer(element);
+      if(key==="temperature")body.querySelectorAll(".stock-temperature-advanced,#stockExplicitPoints").forEach(d=>d.open=false);
     } else if (key === "report") {
-      if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
-      else {
+      if (!solver.lastResult) {
+        body.append(node("p","hint",t("noResult")));
+        const calculate=node("button","btn btn--solver-primary",t("calculate"));calculate.type="button";
+        calculate.addEventListener("click",()=>{dialog.close();restore();root.querySelector('[data-nutrition-action="calculate"]').click();});body.append(calculate);
+      } else {
         const result = solver.lastResult;
         const output = node("pre","nutrition-printable",t("calculating"));
         body.append(output);
@@ -173,9 +223,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
           const comparison = node("button", "btn btn--outline", t("comparison"));
           comparison.type = "button";
           comparison.addEventListener("click", () => {
-            dialog.close();
-            restore();
-            shell.show("solver", { anchor: "solver-comparison" });
+            open("comparison");
           });
           const commands = node("div", "nutrition-report-actions");
           commands.append(download, copy, comparison);
@@ -193,31 +241,36 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
           }
         });
       }
+    } else if(key==="comparison"){
+      transfer(q("solverTargetsResultsTable").closest(".solver-panel"));
+    } else if(key==="inventory"||key==="chemistry"){
+      const section=q(key==="inventory"?"solverInventory":"solverSolutionChemistry");
+      const wasOpen=section.open;transfer(section);section.open=true;cleanup.push(()=>{section.open=wasOpen;});
     } else if (key === "checks") {
-      const choices = [["comparison",()=>shell.show("solver",{ anchor: "solver-comparison" })],["inventory",()=>showSolverControl("solverInventory")],["chemistry",()=>showSolverControl("solverSolutionChemistry")],["prepPlan",()=>q("makeSolverStocks").click()]];
+      const choices = [["comparison",()=>open("comparison")],["inventory",()=>open("inventory")],["chemistry",()=>open("chemistry")],["prepPlan",()=>q("makeSolverStocks").click()]];
       for (const [label,action] of choices) {
         const button = node("button","btn btn--outline",t(label));
         button.type = "button";
         if (label === "prepPlan") button.disabled = !solver.canApplyResult;
-        button.addEventListener("click",()=>{ dialog.close(); restore(); action(); });
+        if(label==="comparison"&&!solver.lastResult)button.disabled=true;
+        button.addEventListener("click",()=>{if(label==="prepPlan"){dialog.close();restore();}action();});
         body.append(button);
       }
       if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
     }
     workspaceHelp(body, "nutrition." + (["acid","temperature","method"].includes(key) ? "preparation" : key), i18n.getLocale(), { inside: true });
     if (!dialog.open) dialog.showModal();
-  }
-  function showSolverControl(id) {
-    shell.show("solver",{ anchor:"solver" });
-    const element = q(id);
-    element.open = true;
-    window.setTimeout(()=>element.scrollIntoView({ block:"start" }),0);
+    dialog.scrollTop=0;body.scrollTop=0;
+    dialog.querySelector("header button")?.focus({preventScroll:true});
+    requestAnimationFrame(()=>{if(dialog.open&&revision===reportRevision){dialog.scrollTop=0;body.scrollTop=0;}});
   }
   dialog.addEventListener("close",() => {
     if (dialog.open) return;
     reportRevision++;
     restore();
     refresh();
+    const position=returnPosition;returnPosition=null;
+    if(shell.isActive('nutrition')&&position)requestAnimationFrame(()=>{if(!dialog.open)for(const [el,top] of position)el.scrollTop=top;});
   });
   dialog.addEventListener("agrinest:dialog-replay",event => {
     event.preventDefault();
@@ -232,6 +285,8 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       if (key === "ro") window.setTimeout(()=>q("osmosisPercent").focus(),0);
     } else if (key === "calculate") {
       if (running) return;
+      if(!solver.hasWueDraft&&!Object.entries(solver.targets).some(([k,v])=>!["Na","Cl"].includes(k)&&Number.isFinite(v))){open("formula",ex(2));return;}
+      if(!solver.allowedFertilizers.length){open("fertilizer",ex(3));return;}
       running = true;
       refresh();
       let result;

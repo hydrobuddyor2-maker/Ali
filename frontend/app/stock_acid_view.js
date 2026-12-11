@@ -249,7 +249,7 @@ export function renderStockAcidControls({ direct, settings, container: temperatu
     for (const value of ["", "HNO3", "H2SO4", "H3PO4", "C6H8O7", "urea_sulfuric"]) select.add(new window.Option(value === "urea_sulfuric" ? t("stock.ureaSulfuric") : value || "—", value));
     select.value = saved.chemical || "";
     select.setAttribute("aria-label", t("stock.irrigationAcid"));
-    section.append(select);
+    const acidLabel=textElement('label',t('stock.irrigationAcid'));acidLabel.append(select);section.append(acidLabel);
     const fields = {};
     const form = document.createElement("select");
     for (const value of ["anhydrous", "monohydrate", "solution"]) form.add(new window.Option(t("stock.citric." + value), value));
@@ -287,7 +287,7 @@ export function renderStockAcidControls({ direct, settings, container: temperatu
       const parsed = readManualAcidInputs(select.value, { ...Object.fromEntries(Object.entries({ ...fields, ...endpointFields }).map(([key, field]) => [key, field.value])), water_temperature_source: provenance.value, citric_form: form.value }, water);
       formLabel.hidden = select.value !== "C6H8O7";
       refreshPreset();
-      endpointSection.hidden = !select.value;
+      endpointSection.hidden = select.value !== 'urea_sulfuric';
       if (select.value === "urea_sulfuric") endpointSection.open = true;
       endpointWarning.textContent = parsed.endpointIncomplete ? t("stock.ureaEndpointIncomplete") : "";
       fields.concentration_wt_percent.disabled = select.value === "urea_sulfuric";
@@ -336,7 +336,7 @@ export function renderStockAcidControls({ direct, settings, container: temperatu
     });
     refreshPreset();
     formLabel.hidden = select.value !== "C6H8O7";
-    endpointSection.hidden = !select.value;
+    endpointSection.hidden = select.value !== 'urea_sulfuric';
     endpointSection.open = select.value === "urea_sulfuric";
     fields.concentration_wt_percent.disabled = select.value === "urea_sulfuric";
     fields.density_g_ml.disabled = select.value === "C6H8O7" && form.value !== "solution";

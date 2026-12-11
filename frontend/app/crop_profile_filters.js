@@ -19,6 +19,7 @@ export function cropFilterValues(profiles, filters, key) {
     return meta ? [meta[key]].flat() : [];
   }))].sort();
 }
+export function availableStageChoices(profiles) { return cropFilterValues(profiles, {}, 'stage'); }
 export function createCropProfileFilters({ select, t, onChange }) {
   const stored = storageGet(storageKey, {}) || {};
   const filters = Object.fromEntries(order.map(key => [key, typeof stored[key] === "string" ? stored[key] : ""]));
@@ -63,7 +64,8 @@ export function createCropProfileFilters({ select, t, onChange }) {
     if (!enabled) return;
     legend.textContent = t("cropFilter.title");
     for (const { key, caption, control } of controls) {
-      const values = cropFilterValues(profiles, filters, key);
+      const matched = cropFilterValues(profiles, filters, key);
+      const values = key === 'stage' ? [...new Set([...matched,...availableStageChoices(profiles)])] : matched;
       if (profiles.length && !values.includes(filters[key])) filters[key] = "";
       caption.textContent = t("cropFilter." + key);
       control.replaceChildren(new window.Option(t("cropFilter.all"), ""), ...values.map(value =>

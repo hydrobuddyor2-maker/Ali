@@ -452,6 +452,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       const section = document.createElement("fieldset");
       section.className = "stock-liquid-fields";
       section.append(textElement("legend", t(labelKey)));
+      const advanced=document.createElement("details");advanced.className="stock-temperature-advanced";
+      advanced.open=!temperatureControls.closest("#nutritionDetailDialog");advanced.append(textElement("summary",t("stock.details")));
       for (const [key, translation] of [...liquidTemperatureFields, ...fields]) {
         const label = textElement("label", t(translation));
         const input = document.createElement("input");
@@ -472,12 +474,13 @@ export function createStocksController({ api, i18n, units, notifications, getRec
           changed();
         });
         label.append(input);
-        section.append(label);
+        (key==="temperature_c"?section:advanced).append(label);
       }
-      section.append(allocationControl(t(labelKey), settings[scope]?.chemistry_evidence, (choice) => {
+      advanced.append(allocationControl(t(labelKey), settings[scope]?.chemistry_evidence, (choice) => {
         const existing = settings[scope] || {};
         settings[scope] = { ...existing, chemistry_evidence: { ...existing.chemistry_evidence, ...choice } };
       }));
+      section.append(advanced);
       temperatureControls.append(section);
     }
   }

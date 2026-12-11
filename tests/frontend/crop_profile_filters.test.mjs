@@ -23,3 +23,9 @@ test("rockwool tomato stage selects actual UF profile and coir is not invented",
   assert.deepEqual(cropFilterValues(profiles, { cultivation: "hydro", substrates: "coir" }, "crop"), ["pepper"]);
   assert.deepEqual(cropFilterValues(profiles, { cultivation: "soil" }, "substrates"), ["soil"]);
 });
+
+test("stage choice bank does not fabricate unsupported soil formulas", async () => {
+ const {availableStageChoices}=await import("../../frontend/app/crop_profile_filters.js");
+ assert.ok(availableStageChoices(profiles).includes("flowering"));
+ assert.deepEqual(filterCropProfiles(profiles,{cultivation:"soil",crop:"pepper",stage:"flowering"}),[]);
+});

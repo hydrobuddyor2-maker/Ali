@@ -644,7 +644,7 @@ async function init() {
   profiles.setFavorites(preferences);
   profiles.setProfiles({ recipeProfiles: resources.recipes, solutions: resources.solutions });
   profiles.mount();
-  nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications, onLabIndustrialReview: openLabIndustrialReview });
+  nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, units, notifications, onLabIndustrialReview: openLabIndustrialReview });
   const landAssessment = mountLandAssessment({ i18n });
   dashboard = mountDashboard({ i18n, shell, landAssessment, onAtlasSoil: id => scienceModules.selectAtlasField(id) });
   shell.mount({ version: resources.appVersion });
