@@ -4,6 +4,18 @@ let boot;
 let queue = Promise.resolve();
 let storageFailed = false;
 
+// Only these audited API handlers return constants or pure schema definitions.
+// Unknown paths and every mutation retain the original durability barrier.
+const immutableReads = new Set([
+  "/health", "/schema/fertilizer-comp-keys", "/schema/solver-config",
+  "/schema/preferences", "/schema/units",
+]);
+
+export function requiresPersistence(method, path) {
+  return method !== "GET" || !immutableReads.has(path);
+}
+
+
 function sync(runtime, populate) {
   return new Promise((resolve, reject) => {
     runtime.FS.syncfs(populate, (error) => error ? reject(error) : resolve());
@@ -11,6 +23,7 @@ function sync(runtime, populate) {
 }
 
 async function start() {
+  const started = globalThis.performance.now();
   console.info("P0_RUNTIME: load interpreter");
   const { loadPyodide } = await import(asset("pyodide/pyodide.mjs"));
   const runtime = await loadPyodide({ indexURL: asset("pyodide/") });
@@ -67,7 +80,7 @@ from api.browser_transport import initialize, dispatch
 initialize()
 `);
   await sync(runtime, false);
-  console.info("P0_RUNTIME: ready");
+  console.info("P0_RUNTIME: ready; startup_ms=" + Math.round(globalThis.performance.now() - started));
   return runtime;
 }
 
@@ -79,12 +92,15 @@ export function localEngineRequest(method, path, body = "") {
     const dispatch = runtime.globals.get("dispatch");
     try {
       const result = await dispatch(method, path, body);
-      // Acknowledge mutations only after IndexedDB persistence succeeds.
-      try {
-        await sync(runtime, false);
-      } catch (error) {
-        storageFailed = true;
-        throw error;
+      // Keep the durability barrier for every route except the explicitly
+      // audited immutable reads. Startup already persisted initialization.
+      if (requiresPersistence(method, path)) {
+        try {
+          await sync(runtime, false);
+        } catch (error) {
+          storageFailed = true;
+          throw error;
+        }
       }
       return JSON.parse(result);
     } finally {
