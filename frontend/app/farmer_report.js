@@ -29,6 +29,16 @@ export function printFarmerReport(root, i18n) {
   try { window.print(); } catch (error) { cleanup(); throw error; }
 }
 
+export function downloadFarmerText(text, name) {
+  if (typeof text !== "string" || !text.trim()) return;
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "agrinest-nutrilab-" + name + "-report.txt";
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function createFarmerReportActions({ prefix, root, i18n, pdfEnabled = false, onPdfError = () => {} }) {
   const download = document.getElementById(prefix + "ReportDownload");
   const print = document.getElementById(prefix + "ReportPrint");
@@ -55,12 +65,7 @@ export function createFarmerReportActions({ prefix, root, i18n, pdfEnabled = fal
   });
   download.addEventListener("click", () => {
     if (download.disabled) return;
-    const url = URL.createObjectURL(new Blob([farmerReportText(root)], { type: "text/plain;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "agrinest-nutrilab-" + prefix + "-report.txt";
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFarmerText(farmerReportText(root), prefix);
   });
   print.addEventListener("click", () => {
     if (print.disabled) return;

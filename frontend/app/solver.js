@@ -1,3 +1,4 @@
+import { downloadFarmerText } from "./farmer_report.js";
 import { renderNutritionVisuals } from "./nutrition_visuals.js";
 import { createTissueContextView } from "./science_context_view.js";
 import { manualAcidSolveSettings } from "./stock_acid_view.js";
@@ -87,6 +88,8 @@ const AUTO_RECOMMEND_KEY = "horticalc.auto_recommend_fertilizers";
 const copySolverResultsButton = qs("#copySolverResults");
 const strictReportInput = qs("#solverStrictReport");
 const makeSolverStocksButton = qs("#makeSolverStocks");
+const downloadSolverReportButton = qs("#downloadSolverReport");
+const reviewSolverLabIndustrialButton = qs("#reviewSolverLabIndustrial");
 const solverAutoApplyInput = qs("#solverAutoApply");
 const applySolverToCalculatorInlineButton = qs("#applySolverToCalculatorInline");
 const saveSolverAsRecipeButton = qs("#saveSolverAsRecipe");
@@ -748,6 +751,19 @@ function resetSolverTargets() {
 
 const resultCanApply = (result = lastSolveResult) => !tissueContextView.wueDraft() && isSolverResultApplicable(result, lastRecommendation);
 
+function isLabReviewResult(result = lastSolveResult) {
+  return Boolean(result && (result.nutrient_diagnostics?.lab_priority_review || tissueContextView.wueDraft()));
+}
+
+async function downloadSolverReport() {
+  try {
+    const text = await buildSolverClipboardText();
+    if (text) downloadFarmerText(text, "nutrition");
+  } catch (error) {
+    notifications.reportError(error, t("errors.copyFailed"));
+  }
+}
+
 function updateSolverResultActions() {
   const hasResult = !!(lastSolveResult && Array.isArray(lastSolveResult.fertilizers));
   const canApply = hasResult && lastSolveResult.fertilizers.length > 0 && resultCanApply();
@@ -758,6 +774,12 @@ function updateSolverResultActions() {
   }
   saveSolverAsRecipeButton.disabled = !canApply;
   makeSolverStocksButton.disabled = !canApply;
+  if (downloadSolverReportButton) downloadSolverReportButton.disabled = !hasResult;
+  if (reviewSolverLabIndustrialButton) {
+    const available = hasResult && isLabReviewResult();
+    reviewSolverLabIndustrialButton.hidden = !available;
+    reviewSolverLabIndustrialButton.disabled = !available;
+  }
   applySolverToCalculatorButton.disabled = !canApply;
   if (copySolverResultsButton) {
     copySolverResultsButton.disabled = !hasResult;
@@ -994,6 +1016,7 @@ function mount({ configDefinitions = [], config = {} } = {}) {
   solveButton.addEventListener("click", () => runSolve());
   strictReportInput?.addEventListener("change", updateSolverResultActions);
   copySolverResultsButton?.addEventListener("click", copySolverResultsToClipboard);
+  downloadSolverReportButton?.addEventListener("click", downloadSolverReport);
   applySolverToCalculatorInlineButton?.addEventListener("click", () => onApplyResult({ switchToCalculator: true }));
 }
 
@@ -1034,6 +1057,7 @@ return {
   get phAdjusterNames() { return [...solverAdjusters]; },
   get lastResult() { return lastSolveResult; },
   get canApplyResult() { return resultCanApply(); },
+  get canReviewLabResult() { return isLabReviewResult(); },
   get resultRecipe() {
     if (!lastSolveResult || !lastSolveRequest || !resultCanApply()) return null;
     return JSON.parse(JSON.stringify({

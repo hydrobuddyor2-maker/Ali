@@ -57,7 +57,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const historyKey = "agrinestWorkspace";
   const waterTabs = new Set(["overview", "analysis", "ions", "charts", "history", "compare", "report", "settings"]);
   const tissueTabs = new Set(["overview", "analysis", "diagnosis", "history"]);
-  const normalizeDetail = (view, detail) => view === "water-lab" ? (waterTabs.has(detail) ? detail : "overview") : view === "tissue" ? (tissueTabs.has(detail) ? detail : "overview") : null;
+  const normalizeDetail = (view, detail) => view === "water-lab" ? (waterTabs.has(detail) ? detail : "overview") : view === "tissue" ? (tissueTabs.has(detail) ? detail : "overview") : view === "stocks" && detail === "lab-review" ? detail : null;
   const openDialog = () => {
     const dialogs = qsa("dialog[open]");
     return dialogs[dialogs.length - 1];
@@ -276,6 +276,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       backButton.hidden = nextView === "dashboard";
       backButton.classList.toggle("is-hidden", backButton.hidden);
     }
+    shell.dataset.workspaceDetail = nextDetail || "";
     setMode(VIEW_CONFIG[nextView].mode);
     qsa("[data-shell-view]").forEach((button) => {
       const active = button.dataset.shellView === nextView;
@@ -283,7 +284,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    if (!mounted || nextView !== previousView || (record && !changed)) onViewChange(nextView, previousView);
+    if (!mounted || nextView !== previousView || (record && !changed)) onViewChange(nextView, previousView, nextDetail);
     onDetailChange(nextView, nextDetail);
     updateLiveResult();
     const savedPosition = !record && changed ? positions.get(positionKey(nextView, nextAnchor, nextDetail)) : null;

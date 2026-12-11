@@ -1,3 +1,4 @@
+import { downloadFarmerText } from "./farmer_report.js";
 import { workspaceHelp } from "./workspace_help.js";
 const words = {
   en: ["Nutrition Engine","Manual nutrition · Fertilizer recipes","Recipe workspace","Not calculated","Calculation available","Water & treatment","Water analysis","Enter or load sample","RO & mixing","Not configured","Crop & growth profile","Cultivation","Substrate","Crop","Growth stage","Formula & fertilizer","Formula bank","matching formulas","Fertilizer bank","fertilizers","Solution & preparation","Final volume","Acid & pH","Water temperature","Preparation method","Direct / A/B / multi","Nutrient targets","Edit","Calculate","Report","Checks","Recipe history","No current calculation. Calculate first.","Preparation checks","Analytical uncertainty","Advanced chemistry","Nutrient comparison","Preparation plan","Copy report","Close","Calculating…"],
@@ -26,7 +27,7 @@ function icon(symbol) {
   svg.append(use);
   return svg;
 }
-export function mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications }) {
+export function mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications, onLabIndustrialReview }) {
   const root = q("nutritionOverview");
   const sectionRoot = q("nutritionSections");
   const dialog = q("nutritionDetailDialog");
@@ -166,7 +167,16 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
           const copy = node("button","btn btn--outline",t("copy"));
           copy.type = "button";
           copy.addEventListener("click",() => { if (solver.lastResult === result) void notifications.copyText(text); });
-          body.append(copy);
+          const download = node("button","btn btn--outline",i18n.t("tissue.manualDownload"));
+          download.type = "button";
+          download.addEventListener("click", () => { if (solver.lastResult === result) downloadFarmerText(text, "nutrition"); });
+          body.append(copy, download);
+          if (solver.canReviewLabResult) {
+            const review = node("button","btn btn--outline",i18n.t("tissue.industrialReview"));
+            review.type = "button";
+            review.addEventListener("click", () => { if (solver.lastResult === result) { dialog.close(); restore(); void onLabIndustrialReview(); } });
+            body.append(review);
+          }
         }).catch(error => {
           if (revision === reportRevision && dialog.open) {
             output.textContent = String(error.message || error);

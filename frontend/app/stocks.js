@@ -1,3 +1,4 @@
+import { downloadFarmerText } from "./farmer_report.js";
 import { renderTankPreparationVisual } from "./industrial_visuals.js";
 import { acidAccountingQuantities, irrigationAcidLines, appendAcidTransfer, createAcidReceiptView, renderStockAcidControls } from "./stock_acid_view.js";
 import { qs, qsa } from "./dom.js";
@@ -835,6 +836,10 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   }
 
   function close() {
+    panel.removeAttribute("data-lab-review");
+    qs("#stockLabReview").hidden = true;
+    qs("#stockLabReviewText").textContent = "";
+    qs("#stockLabReviewDownload").disabled = true;
     industrialOverview?.resetDetail();
     sensorMonitor.stop();
     injectionRequests.invalidate();
@@ -843,6 +848,17 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     panel.classList.add("is-hidden");
     calculatorMode.classList.remove("is-stock-view");
     displayResult();
+  }
+
+  function openLabReview(report) {
+    close();
+    active = false;
+    panel.classList.remove("is-hidden");
+    calculatorMode.classList.add("is-stock-view");
+    panel.dataset.labReview = "true";
+    qs("#stockLabReview").hidden = false;
+    qs("#stockLabReviewText").textContent = report || t("solver.noResult");
+    qs("#stockLabReviewDownload").disabled = !report;
   }
 
   function refreshBatch() {
@@ -925,6 +941,10 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       changed();
     });
     qs("#closeStocks").addEventListener("click", onClose);
+    qs("#stockLabReviewBack").addEventListener("click", () => onNavigate("solver"));
+    qs("#stockLabReviewDownload").addEventListener("click", () => {
+      if (!qs("#stockLabReviewDownload").disabled) downloadFarmerText(qs("#stockLabReviewText").textContent, "nutrition");
+    });
     updateButton.addEventListener("click", () => { freshStockSetup = false; update(); });
     suggestButton.addEventListener("click", () => { freshStockSetup = false; update(true); });
     const readingLink = qs("#stockReading");
@@ -1004,6 +1024,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   return {
     mount,
     close,
+    openLabReview,
+    get isLabReview() { return panel.dataset.labReview === "true"; },
     invalidate,
     refreshBatch,
     onBatchVolumeChange() { batchRefreshPending = opened; },

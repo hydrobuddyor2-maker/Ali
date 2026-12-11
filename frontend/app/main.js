@@ -57,6 +57,7 @@ let plantTissue;
 let scienceModules;
 let waterLab;
 let acidReportForReview = null;
+let labIndustrialReview = null;
 const acidSolverReview = document.getElementById("solverAcidSimulationReview");
 
 function renderAcidReview() {
@@ -183,6 +184,19 @@ stocks = createStocksController({
   onClose: () => shell.show("fertilizers"),
   onNavigate: view => shell.show(view),
 });
+
+async function openLabIndustrialReview() {
+  const result = solver.lastResult;
+  if (!solver.canReviewLabResult) return;
+  try {
+    const text = await solver.buildPrintableReport();
+    if (!text || result !== solver.lastResult || !solver.canReviewLabResult) return;
+    labIndustrialReview = text;
+    shell.show("stocks", { detail: "lab-review" });
+  } catch (error) {
+    notifications.reportError(error, i18n.t("errors.copyFailed"));
+  }
+}
 
 async function openSolverStocks() {
   if (!calculator.applySolverResult({ switchToCalculator: true })) return;
@@ -435,7 +449,7 @@ profiles = createProfilesController({
 
 shell = createShellController({
   i18n,
-  onViewChange(nextView, previousView) {
+  onViewChange(nextView, previousView, detail) {
     dashboard?.onView(nextView, previousView);
     if (nextView === "climate") document.dispatchEvent(new window.Event("agrinest:climate-overview-open"));
     if (previousView === "editor") editor.deactivate();
@@ -452,13 +466,20 @@ shell = createShellController({
     if (nextView === "tissue") plantTissue?.activate();
     if (nextView === "water-lab") waterLab?.activate();
     if (nextView === "soil") scienceModules?.activateSoil();
-    stocks.setActive(nextView === "stocks");
-    if (nextView === "stocks") stocks.open();
+    const normalStocks = nextView === "stocks" && detail !== "lab-review";
+    stocks.setActive(normalStocks);
+    if (normalStocks) stocks.open();
     else stocks.close();
   },
   onDetailChange(view, detail) {
     if (view === "water-lab") waterLab?.renderTab(detail);
     if (view === "tissue") plantTissue?.renderTab(detail);
+    if (view === "stocks" && detail === "lab-review") stocks.openLabReview(labIndustrialReview);
+    else if (view === "stocks" && stocks.isLabReview) {
+      stocks.close();
+      stocks.setActive(true);
+      stocks.open();
+    }
   },
 });
 
@@ -600,6 +621,7 @@ async function init() {
   calculator.mount();
   stocks.mount();
   document.querySelector("#makeSolverStocks").addEventListener("click", openSolverStocks);
+  document.querySelector("#reviewSolverLabIndustrial").addEventListener("click", openLabIndustrialReview);
   calculator.setFertilizers(resources.fertilizers);
   solver.setFertilizers(resources.fertilizers, { persist: false });
   solver.mount({ configDefinitions: resources.solverConfigDefinitions, config: preferences.solver_config || {} });
@@ -608,7 +630,7 @@ async function init() {
   profiles.setFavorites(preferences);
   profiles.setProfiles({ recipeProfiles: resources.recipes, solutions: resources.solutions });
   profiles.mount();
-  nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications });
+  nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications, onLabIndustrialReview: openLabIndustrialReview });
   const landAssessment = mountLandAssessment({ i18n });
   dashboard = mountDashboard({ i18n, shell, landAssessment, onAtlasSoil: id => scienceModules.selectAtlasField(id) });
   shell.mount({ version: resources.appVersion });
