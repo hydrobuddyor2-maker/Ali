@@ -107,12 +107,35 @@ export function revealClimateControl(action) {
   revealFrame = window.requestAnimationFrame(() => {
     if (!dialog.open || !target.getClientRects().length) return;
     if (!target.matches("button, input, select")) target.tabIndex = -1;
-    const top = dialog.scrollTop + target.getBoundingClientRect().top - dialog.getBoundingClientRect().top - 12;
+    const menuHeight = q("climateDetailLinks").getBoundingClientRect().height;
+    const top = dialog.scrollTop + target.getBoundingClientRect().top - dialog.getBoundingClientRect().top - menuHeight - 12;
     dialog.scrollTo({ top, behavior: "instant" });
     target.focus({ preventScroll: true });
   });
 }
-export function bindClimateOverview({openDetail, refresh, setOffline}) {
+const climateGroups = {
+  readings: ["context", "readings", "calculate", "targets"],
+  planning: ["light", "engineering", "ventilation", "scenario", "thermal"],
+  history: ["history", "report"],
+  analysis: ["sensors", "online", "reference", "vpd"],
+};
+
+export function selectClimateDetail(action) {
+  const normalized = action === "planning" ? "light" : action;
+  const group = Object.keys(climateGroups).find(key => climateGroups[key].includes(normalized));
+  const nav = q("climateDetailLinks");
+  for (const button of nav.querySelectorAll("[data-cl-group]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.clGroup === group));
+  }
+  for (const panel of nav.querySelectorAll("[data-cl-group-panel]")) {
+    panel.hidden = panel.dataset.clGroupPanel !== group;
+  }
+  for (const button of nav.querySelectorAll("[data-cl-detail]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.clDetail === normalized));
+  }
+}
+
+export function bindClimateOverview({openDetail, refresh, setOffline, i18n}) {
   q("climateV4").addEventListener("click",event=>{
     const action=event.target.closest("[data-cl-action]")?.dataset.clAction;
     if (!action) return;
@@ -122,15 +145,37 @@ export function bindClimateOverview({openDetail, refresh, setOffline}) {
   });
   const nav=q("climateDetailLinks");
   function localize() {
-    nav.replaceChildren(...["readings","targets","light","engineering","ventilation","scenario","thermal","sensors","history","reference","vpd","report"].map(action=>{
-      const button=document.createElement("button");
-      button.type="button";
-      button.dataset.clDetail=action;
-      button.textContent=t(action);
-      return button;
-    }));
+    const groups = document.createElement("div");
+    groups.className = "cl-detail-groups";
+    const panels = [];
+    for (const [group, actions] of Object.entries(climateGroups)) {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.dataset.clGroup = group;
+      tab.textContent = t(group);
+      groups.append(tab);
+      const panel = document.createElement("div");
+      panel.className = "cl-detail-actions";
+      panel.dataset.clGroupPanel = group;
+      for (const action of actions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.clDetail = action;
+        button.textContent = action === "context" ? i18n.t("science.readingContext")
+          : action === "calculate" ? i18n.t("tissue.calculate") : t(action);
+        panel.append(button);
+      }
+      panels.push(panel);
+    }
+    nav.replaceChildren(groups, ...panels);
+    selectClimateDetail(q("climateDialog").dataset.navigationKey || "context");
   }
   q("climateDialog").addEventListener("click",event=>{
+    const group = event.target.closest("[data-cl-group]")?.dataset.clGroup;
+    if (group && Object.prototype.hasOwnProperty.call(climateGroups, group)) {
+      openDetail(climateGroups[group][0]);
+      return;
+    }
     const action=event.target.closest("[data-cl-detail]")?.dataset.clDetail;
     if (action) openDetail(action);
   });

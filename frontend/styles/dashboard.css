@@ -239,8 +239,11 @@ html[data-startup-preview] #appStartup svg {
   object-fit: cover;
 }
 
+/* The home card is a cropped preview, not a georeferenced measurement view.
+ * The full field raster remains contained in the independent Atlas. */
 .dash-photo[data-map-kind="field"] img {
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   background: #172f24;
 }
 

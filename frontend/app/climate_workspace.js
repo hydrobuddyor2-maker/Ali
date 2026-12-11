@@ -1,4 +1,4 @@
-import { bindClimateOverview, renderClimateOverview, revealClimateControl, renderReferences, mountEquipment } from "./climate_overview.js";
+import { bindClimateOverview, renderClimateOverview, revealClimateControl, renderReferences, mountEquipment, selectClimateDetail } from "./climate_overview.js";
 import { climateText } from "./climate_v4_messages.js";
 import { mountTargetPicker, selectedClimateReference } from "./climate_target_picker.js";
 import { renderClimateHistoryVisuals, renderClimateReferenceVisuals } from "./climate_visuals.js";
@@ -434,7 +434,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   q("climateHistoryPrint").addEventListener("click", () => { if (dayReport?.entries.length) printFarmerReport(q("climateHistoryResult"), i18n); });
   setMode(false);
   q("openClimate").addEventListener("click", () => {
-    q("climateDialog").showModal();
+    openOverviewDetail("context");
     if (!onlineMode) {
       if (q("climateHistory").open) void loadHistory();
       else q("climateHistory").open = true;
@@ -456,13 +456,22 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     if (action === "online") setMode(true);
     else if (onlineMode) setMode(false);
     const dialog = q("climateDialog");
+    dialog.dataset.navigationKey = action;
+    selectClimateDetail(action);
     if (!dialog.open) dialog.showModal();
     if (action === "reference") renderReferences(referenceBank,i18n);
     else q("climateV4References").hidden = true;
     targetPicker?.refresh();
     revealClimateControl(action);
   }
-  const localizeDetailLinks = bindClimateOverview({openDetail:openOverviewDetail, refresh:refreshOverview, setOffline:()=>setMode(false)});
+  const localizeDetailLinks = bindClimateOverview({openDetail:openOverviewDetail, refresh:refreshOverview, setOffline:()=>setMode(false), i18n});
+  document.addEventListener("agrinest:climate-detail-open", event => {
+    if (["context", "history"].includes(event.detail)) openOverviewDetail(event.detail);
+  });
+  q("climateDialog").addEventListener("agrinest:dialog-replay", event => {
+    event.preventDefault();
+    openOverviewDetail(event.detail || "context");
+  });
   document.addEventListener("agrinest:climate-overview-open", () => {
     refreshOverview();
     void loadHistory();

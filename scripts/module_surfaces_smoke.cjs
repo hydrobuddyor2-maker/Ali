@@ -124,6 +124,26 @@ async function assertSharedNavigation(page, locale) {
   await page.locator("#dashboardMenu").waitFor({ state: "hidden" });
   await measuredRoute(page, header.locator('[data-dashboard-route="profile"]'), "settings", "#mobileSettings", locale + ":header:profile");
 
+  await measuredRoute(page, nav.locator('[data-dashboard-route="home"]'), "dashboard", "#homeDashboard", locale + ":home:climate");
+  // Check the real home entry, not just the module card.
+  await measuredRoute(page, page.locator('#homeDashboard .dash-tile[data-dashboard-route="climate"]'), "climate", "#climateV4", locale + ":home:climate-overview");
+  assert.equal(await page.locator("#climateDialog").isVisible(), false);
+  await page.locator('#climateV4 .cl-tabs [data-cl-action="planning"]').click();
+  const climateDialog = page.locator("#climateDialog[open]");
+  await climateDialog.waitFor({ state: "visible" });
+  assert.equal(await climateDialog.locator('[data-cl-group="planning"]').getAttribute("aria-pressed"), "true");
+  assert.equal(await climateDialog.locator('[data-cl-group-panel="readings"]').isVisible(), false);
+  await climateDialog.locator('#climateDetailLinks [data-cl-detail="ventilation"]').click();
+  assert.equal(await climateDialog.locator("#climateVentPlanner").getAttribute("open"), "");
+  await page.keyboard.press("Escape");
+  await page.locator("#climateDialog").waitFor({ state: "hidden" });
+  await measuredRoute(page, nav.locator('[data-dashboard-route="home"]'), "dashboard", "#homeDashboard", locale + ":home:reading");
+  await page.locator('#homeDashboard .dash-quick-button[data-dashboard-route="climate"]').click();
+  await climateDialog.waitFor({ state: "visible" });
+  assert.equal(await climateDialog.getAttribute("data-navigation-key"), "context");
+  await page.keyboard.press("Escape");
+  await page.locator("#climateDialog").waitFor({ state: "hidden" });
+
   const reports = nav.locator('[data-dashboard-route="reports"]');
   const cards = [
     ["water-lab", "water-lab", '#waterLab[data-active-water-tab="history"]'],
@@ -139,6 +159,8 @@ async function assertSharedNavigation(page, locale) {
   await measuredRoute(page, reports, "reports", "#mobileReports", locale + ":reports");
   await page.locator('#mobileReports [data-dashboard-route="climate"]').click();
   await page.locator("#climateDialog[open]").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#climateDialog").getAttribute("data-navigation-key"), "history");
+  assert.equal(await page.locator("#climateHistory").getAttribute("open"), "");
   await page.keyboard.press("Escape");
   await page.locator("#climateDialog").waitFor({ state: "hidden" });
 }

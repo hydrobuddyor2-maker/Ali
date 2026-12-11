@@ -605,3 +605,56 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
 #climatePresetSource {
   font-size: .85rem;
 }
+
+/* One localized navigation surface for all existing climate tools. */
+#climateDialog > .mobile-workspace-links {
+  display: none;
+}
+
+#climateDialog #climateDetailLinks {
+  display: grid;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  gap: 0.4rem;
+  padding: 0.45rem;
+  border: 1px solid var(--app-border, #e1e7dd);
+  border-radius: 0.8rem;
+  background: var(--app-surface, #fffefa);
+}
+
+#climateDetailLinks .cl-detail-groups,
+#climateDetailLinks .cl-detail-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+#climateDetailLinks .cl-detail-actions[hidden] {
+  display: none;
+}
+
+#climateDetailLinks button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--app-border, #e1e7dd);
+  border-radius: 0.6rem;
+  background: #fff6e4;
+  color: #563810;
+  font-size: 0.82rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#climateDetailLinks button[aria-pressed="true"] {
+  background: #a86413;
+  color: #fff;
+  border-color: #a86413;
+}
+
+@media (width <= 600px) {
+  #climateDetailLinks .cl-detail-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

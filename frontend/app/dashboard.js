@@ -451,8 +451,13 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
     else if (route === "reports") shell.show("reports");
     else if (route === "compare") shell.show("solver", { anchor: "solver-comparison" });
     else if (route.startsWith("map")) openMap(route, mobile);
-    else if (route === "climate" && button.closest("#mobileModules, #mobileAtlas")) shell.show("climate");
-    else if (route === "climate") q("openClimate").click();
+    else if (route === "climate") {
+      if (button.closest("#mobileReports")) {
+        document.dispatchEvent(new window.CustomEvent("agrinest:climate-detail-open", { detail: "history" }));
+      } else if (button.matches(".dash-quick-button")) {
+        document.dispatchEvent(new window.CustomEvent("agrinest:climate-detail-open", { detail: "context" }));
+      } else shell.show("climate");
+    }
     else if (route === "settings" || route === "profile") shell.show("settings");
   });
 
