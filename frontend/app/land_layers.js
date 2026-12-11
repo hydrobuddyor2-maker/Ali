@@ -108,7 +108,10 @@ export function validateData(item) {
   if (item.kind==="raster")return validateRaster(item);
   if (["sentinel","soilgrids"].includes(item.kind)) return validateSnapshot(item);
   if (item.kind==="worldcover") {
-    if (item.source!==worldURL(item.box,item.year,item.layer) || item.resolution_m!==(item.layer==="swir"?20:10) ||
+    const sourceBox=item.source_box??item.box;
+    bounds(...sourceBox);
+    if(item.box[0]<sourceBox[0]||item.box[1]<sourceBox[1]||item.box[2]>sourceBox[2]||item.box[3]>sourceBox[3])throw new Error("invalidProvider");
+    if (item.source!==worldURL(sourceBox,item.year,item.layer) || item.resolution_m!==(item.layer==="swir"?20:10) ||
       typeof item.image!=="string" || item.image.length>2100000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.image)) throw new Error("invalidProvider");
   } else if (item.kind==="eopf") {
     if (item.source!==eopfURL(item.box,item.start,item.end) || !Array.isArray(item.scenes) || item.scenes.length>20) throw new Error("invalidProvider");
@@ -141,4 +144,18 @@ export function reportRecord(raw) {
   const data=raw.data===null?null:validateData(raw.data);
   if(data && !data.box.every((value,i)=>value===field.box[i])) throw new Error("invalidProvider");
   return {id:raw.id,saved:raw.saved,field,data};
+}
+
+// Crop only existing provider pixels; retain original request bounds and resolution.
+export async function cropWorldMap(data, box) {
+  validateData(data);bounds(...box);
+  if(data.kind!=="worldcover"||box[0]<data.box[0]||box[1]<data.box[1]||box[2]>data.box[2]||box[3]>data.box[3])throw new Error("invalidBounds");
+  const img=new Image();img.src=data.image;await img.decode();
+  const [w,s,e,n]=data.box;
+  const x=(box[0]-w)/(e-w)*img.naturalWidth,y=(n-box[3])/(n-s)*img.naturalHeight;
+  const width=(box[2]-box[0])/(e-w)*img.naturalWidth,height=(box[3]-box[1])/(n-s)*img.naturalHeight;
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.floor(width));canvas.height=Math.max(1,Math.floor(height));
+  canvas.getContext("2d").drawImage(img,x,y,width,height,0,0,canvas.width,canvas.height);
+  return validateData({...data,box,source_box:data.source_box??data.box,image:canvas.toDataURL("image/png")});
 }

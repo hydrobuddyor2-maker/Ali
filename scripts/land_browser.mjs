@@ -69,6 +69,13 @@ try{
   await openTab("archive");
   await page.locator("#landSaveField").click();await saved();
   const fieldID=await page.locator("#landRecords").inputValue();
+  const savedCrop=await page.evaluate(async id=>{
+    const {listReports}=await import("/app/land_store.js");
+    return (await listReports()).find(r=>r.id===id);
+  },fieldID);
+  assert.equal(savedCrop.data.kind,"worldcover");
+  assert.deepEqual(savedCrop.data.box,savedCrop.field.box);
+  assert.ok(savedCrop.data.source_box,"Cropped historical image retains original provider bounds");
   await context.setOffline(true);
   await page.locator("#landReset").click();
   await page.locator("#landRecords").selectOption(fieldID);

@@ -6,7 +6,7 @@ import { SOIL_SAMPLE_CHANGE } from "./soil_lab_samples.js";
 import { downloadRaster,rasterIndex } from "./land_raster.js";
 import { parseAssayInput } from "./formatting.js";
 import { bounds,areaHectares,searchSentinel,fetchSoilMap,STORAGE_KEY } from "./land_core.js";
-import { centerBounds,mapPoint,cornerBounds,fetchWorld,searchEopf,fetchIndex,fieldRecord,reportRecord,validateData } from "./land_layers.js";
+import { centerBounds,mapPoint,cornerBounds,fetchWorld,searchEopf,fetchIndex,fieldRecord,reportRecord,validateData,cropWorldMap } from "./land_layers.js";
 import { listReports,saveReport,deleteReport } from "./land_store.js";
 
 export function mountLandAssessment({ i18n }) {
@@ -19,6 +19,13 @@ export function mountLandAssessment({ i18n }) {
   let openRequest = 0;
   let gpsRequest = 0;
   const status=v=>{q("landStatus").textContent=v;};
+  const sameBox=(a,b)=>a?.length===4&&b?.length===4&&a.every((value,i)=>value===b[i]);
+  function ensureName() {
+    if(!q("landName").value.trim()) {
+      const [w,s,e,n]=getBox();
+      q("landName").value=t("fieldDefault")+" "+((s+n)/2).toFixed(5)+", "+((w+e)/2).toFixed(5);
+    }
+  }
   const getBox=()=>bounds(...coords.map(id=>parseAssayInput(q(id).value)));
   function field() { return fieldRecord({name:q("landName").value,crop:q("landCrop").value,use:q("landUse").value,notes:q("landNotes").value,box:getBox()}); }
   function line(root,content,tag="p") { const el=document.createElement(tag);el.textContent=content;root.append(el); }
@@ -30,12 +37,15 @@ export function mountLandAssessment({ i18n }) {
     resetResults();
     q("landAreaOutput").textContent=areaHectares(getBox()).toFixed(3)+" ha";
   }
-  function clearMap() { map=null;corner=null;q("landPicker").hidden=true;q("landPicker").removeAttribute("src");q("landPickStatus").textContent=""; }
+  function clearMap() { map=null;corner=null;q("landPicker").hidden=true;q("landPicker").removeAttribute("src");q("landMapFrame").hidden=true;q("landSelection").hidden=true;q("landPickStatus").textContent="";q("landMapResolution").textContent=""; }
   function showMap(data) {
     map = data;
     corner = null;
     q("landPicker").src = data.image;
     q("landPicker").hidden = false;
+    q("landMapFrame").hidden=false;
+    q("landSelection").hidden=true;
+    q("landMapResolution").textContent=t("nativeResolution")+": "+data.resolution_m+" m · "+data.year;
     q("landPickStatus").textContent = t("pickHint");
   }
   function dates() {
@@ -127,7 +137,7 @@ export function mountLandAssessment({ i18n }) {
     const preview = kind === "worldcover" && !q("landName").value.trim();
     let f, box;
     try {
-      if (!preview) f = field();
+      if (!preview) { ensureName(); f = field(); }
       box = f?.box ?? getBox();
     } catch (error) {
       fail(error);
@@ -146,7 +156,7 @@ export function mountLandAssessment({ i18n }) {
       const data=validateData(await load(box));
       if(version!==revision)return;
       if (kind === "worldcover") showMap(data);
-      if (preview) { status(""); return; }
+      if (preview) { status(t("previewReady")); q("landMapFrame").scrollIntoView({block:"nearest"}); return; }
       record=makeRecord(f,data);
       if(kind==="eopf"){eopf=data;sentinel=null;}
       if(kind==="sentinel"){sentinel=data;eopf=null;}
@@ -190,7 +200,7 @@ export function mountLandAssessment({ i18n }) {
     for (const button of landNav.querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.dataset.landPage === landPage));
     }
-    q("landFieldActions").toggleAttribute("data-detail-hidden", focused && !["field", "layers", "archive"].includes(landPage));
+    q("landFieldActions").toggleAttribute("data-detail-hidden", false);
     q("landScope").toggleAttribute("data-detail-hidden", focused && !["scenes", "soil"].includes(landPage));
     q("landSoilHistory").toggleAttribute("data-detail-hidden", focused && !["soil", "archive"].includes(landPage));
     q("landOutput").toggleAttribute("data-detail-hidden", focused && landPage === "field");
@@ -202,7 +212,8 @@ export function mountLandAssessment({ i18n }) {
       button.type = "button";
       button.className = "btn";
       button.dataset.landPage = page;
-      button.textContent = i18n.t(key);
+      const symbol=document.createElement("span");symbol.className="land-tab-icon";symbol.setAttribute("aria-hidden","true");symbol.textContent={field:"▤",layers:"▧",scenes:"◉",soil:"≋",archive:"▣"}[page];
+      const label=document.createElement("span");label.textContent=i18n.t(key);button.append(symbol,label);
       return button;
     }));
     selectLandPage(landPage);
@@ -244,9 +255,10 @@ export function mountLandAssessment({ i18n }) {
     }
   }
   dates();
-  q("landAssessmentDialog").addEventListener("close", () => { openRequest++; gpsRequest++; });
+  q("landAssessmentDialog").addEventListener("close", () => { openRequest++; gpsRequest++; revision++; });
   q("openLandAssessment").addEventListener("click", () => void open());
-  for(const id of [...coords,...meta,...selection])q(id).addEventListener("input",()=>{resetResults();if(coords.includes(id)){q("landAreaOutput").textContent="";clearMap();}});
+  for(const id of [...coords,...selection])q(id).addEventListener("input",()=>{resetResults();if(coords.includes(id)){q("landAreaOutput").textContent="";clearMap();}});
+  for(const id of meta)q(id).addEventListener("input",()=>{revision++;if(record)try{record=reportRecord({...record,field:field()});}catch{record=null;}render();status("");});
   for(const id of ["landSort","landMaxCloud"])q(id).addEventListener("input",render);
   q("landCenter").addEventListener("click",()=>{try{clearMap();setBox(centerBounds(...["landLon","landLat","landRadius"].map(id=>parseAssayInput(q(id).value))));}catch(error){fail(error);}});
   q("landGPS").addEventListener("click",()=>{
@@ -258,7 +270,10 @@ export function mountLandAssessment({ i18n }) {
       if (!current()) return;
       q("landLon").value = p.coords.longitude;
       q("landLat").value = p.coords.latitude;
-      status(t("gpsReady"));
+      try {
+        clearMap();setBox(centerBounds(p.coords.longitude,p.coords.latitude,parseAssayInput(q("landRadius").value)));
+        status(t("gpsReady"));
+      }catch(error){fail(error);}
     }, () => {
       if (current()) fail(new Error("gpsFailed"));
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
@@ -269,8 +284,13 @@ export function mountLandAssessment({ i18n }) {
   q("landPicker").addEventListener("click",event=>{
     if(!map)return;
     try{const r=q("landPicker").getBoundingClientRect();const point=mapPoint(map.box,(event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height);
-      if(!corner){corner=point;q("landPickStatus").textContent=t("secondCorner");return;}
-      const box=cornerBounds(corner,point);corner=null;setBox(box);q("landPickStatus").textContent=t("selected");
+      const overlay=q("landSelection");
+      const relative=([lon,lat])=>[(lon-map.box[0])/(map.box[2]-map.box[0]),(map.box[3]-lat)/(map.box[3]-map.box[1])];
+      const mark=(a,b)=>{const [x,y]=relative(a),[u,v]=relative(b);
+        Object.assign(overlay.style,{left:Math.min(x,u)*100+"%",top:Math.min(y,v)*100+"%",width:Math.abs(x-u)*100+"%",height:Math.abs(y-v)*100+"%"});
+        overlay.hidden=false;};
+      if(!corner){corner=point;mark(point,point);q("landPickStatus").textContent=t("secondCorner");return;}
+      const box=cornerBounds(corner,point);mark(corner,point);corner=null;setBox(box);q("landPickStatus").textContent=t("selected");
     }catch(error){corner=null;fail(error);}
   });
   q("landSearch").addEventListener("click",()=>online(async box=>{
@@ -291,7 +311,20 @@ export function mountLandAssessment({ i18n }) {
   });
   q("landOfflineIndex").addEventListener("click",()=>{if(record?.data?.kind==="raster")try{render();status(t("offlineIndex"));}catch(error){fail(error);}});
   q("landMap").addEventListener("click",()=>online(box=>fetchSoilMap(box,q("landProperty").value,q("landDepth").value,q("landStatistic").value),"soilgrids"));
-  q("landSaveField").addEventListener("click",async()=>{try{const next=makeRecord(field(),null);revision++;record=next;render();await persist(record);}catch(error){fail(error);}});
+  q("landSaveField").addEventListener("click",async()=>{
+    const button=q("landSaveField");if(button.disabled)return;button.disabled=true;
+    const version=++revision;
+    try {
+      ensureName();const f=field();
+      let data=sameBox(record?.data?.box,f.box)?record.data:null;
+      if(!data&&map) {
+        if(sameBox(map.box,f.box))data=map;
+        else if(f.box[0]>=map.box[0]&&f.box[1]>=map.box[1]&&f.box[2]<=map.box[2]&&f.box[3]<=map.box[3])data=await cropWorldMap(map,f.box);
+      }
+      if(version!==revision)return;
+      record=makeRecord(f,data);render();await persist(record);
+    }catch(error){if(version===revision)fail(error);}finally{button.disabled=false;}
+  });
   q("landRestore").addEventListener("click",()=>{
     const r=records.find(r=>r.id===q("landRecords").value);if(r){restore(r);return;}
     try{const old=localStorage.getItem(STORAGE_KEY);if(!old){status(t("empty"));return;}const d=validateData(JSON.parse(old));

@@ -1,5 +1,8 @@
 export default {
   "en": {
+    "land.fieldDefault": "Field",
+    "land.nativeResolution": "Native source resolution",
+    "land.previewReady": "Map loaded. Select the field and save offline.",
     "land.atlasOffline": "Device reports offline. Open a saved map or reconnect to load imagery.",
     "land.atlasSubtitle": "Satellite map & field management",
     "land.atlasArchive": "Archive",
@@ -125,6 +128,9 @@ export default {
     "land.noScenes": "No scenes for these dates and bounds from this provider. Try other dates or Sentinel-2 catalog. No result is not zero."
   },
   "fa": {
+    "land.fieldDefault": "قطعه",
+    "land.nativeResolution": "وضوح واقعی منبع",
+    "land.previewReady": "نقشه بارگیری شد؛ محدوده قطعه را انتخاب و آفلاین ذخیره کنید.",
     "land.atlasOffline": "دستگاه آفلاین است. نقشهٔ ذخیره‌شده را باز کنید یا برای دریافت تصویر دوباره به اینترنت وصل شوید.",
     "land.atlasSubtitle": "نقشه ماهواره‌ای و مدیریت زمین",
     "land.atlasArchive": "آرشیو",
@@ -250,6 +256,9 @@ export default {
     "land.noScenes": "برای این محدوده و تاریخ، این سرویس تصویری ندارد. بازه دیگر یا کاتالوگ Sentinel-2 را امتحان کنید. نبود داده به معنی صفر نیست."
   },
   "de": {
+    "land.fieldDefault": "Fläche",
+    "land.nativeResolution": "Originalauflösung der Quelle",
+    "land.previewReady": "Karte geladen. Fläche auswählen und offline speichern.",
     "land.atlasOffline": "Das Gerät ist offline. Öffnen Sie eine gespeicherte Karte oder stellen Sie die Verbindung wieder her.",
     "land.atlasSubtitle": "Satellitenkarte & Feldverwaltung",
     "land.atlasArchive": "Archiv",
@@ -375,6 +384,9 @@ export default {
     "land.noScenes": "Keine Szenen für Zeitraum und Gebiet. Andere Daten oder Sentinel-2-Katalog versuchen; fehlende Daten sind nicht null."
   },
   "es": {
+    "land.fieldDefault": "Parcela",
+    "land.nativeResolution": "Resolución nativa de la fuente",
+    "land.previewReady": "Mapa cargado. Seleccione la parcela y guárdela sin conexión.",
     "land.atlasOffline": "El dispositivo está sin conexión. Abra un mapa guardado o vuelva a conectarse para cargar imágenes.",
     "land.atlasSubtitle": "Mapa satelital y gestión de parcelas",
     "land.atlasArchive": "Archivo",
@@ -500,6 +512,9 @@ export default {
     "land.noScenes": "No hay escenas para estas fechas y área. Pruebe otras fechas o el catálogo Sentinel-2. Sin datos no significa cero."
   },
   "nl": {
+    "land.fieldDefault": "Perceel",
+    "land.nativeResolution": "Oorspronkelijke bronresolutie",
+    "land.previewReady": "Kaart geladen. Selecteer het perceel en sla offline op.",
     "land.atlasOffline": "Het apparaat is offline. Open een opgeslagen kaart of maak opnieuw verbinding om beelden te laden.",
     "land.atlasSubtitle": "Satellietkaart en veldbeheer",
     "land.atlasArchive": "Archief",
@@ -625,6 +640,9 @@ export default {
     "land.noScenes": "Geen scènes voor dit gebied en deze datums. Probeer andere datums of Sentinel-2. Geen gegevens is niet nul."
   },
   "zh": {
+    "land.fieldDefault": "地块",
+    "land.nativeResolution": "原始数据分辨率",
+    "land.previewReady": "地图已加载。选择地块并离线保存。",
     "land.atlasOffline": "设备已离线。请打开已保存的地图，或重新联网加载影像。",
     "land.atlasSubtitle": "卫星地图与地块管理",
     "land.atlasArchive": "档案",

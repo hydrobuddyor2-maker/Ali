@@ -1753,7 +1753,8 @@
         </div>
         <button type="button" id="landWorld" data-i18n="land.worldButton">Load historical map online</button>
         <p data-i18n="land.pickHint">On a loaded historical map, click two opposite corners to select the field. The map is not today's image.</p>
-        <img id="landPicker" hidden alt="ESA WorldCover" />
+        <div id="landMapFrame" hidden><img id="landPicker" hidden alt="ESA WorldCover" /><span id="landSelection" hidden aria-hidden="true"></span></div>
+        <p id="landMapResolution" class="land-map-resolution"></p>
         <p id="landPickStatus" role="status"></p>
         <p data-i18n="land.worldCredit">© ESA WorldCover project / VITO (Terrascope), 2020–2021.</p>
       </fieldset>
