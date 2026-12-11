@@ -616,7 +616,8 @@ async function exerciseTargetProfileLoadModes(page, getLoadCount, savedFixedGram
 
   try {
     // Block startup resources so the initial HTML is inspected before the app mounts.
-    const cold = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    const coldContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    const cold = await coldContext.newPage();
     let unblock;
     const gate = new Promise(resolve => { unblock = resolve; });
     let releasePreferences;
@@ -669,7 +670,7 @@ async function exerciseTargetProfileLoadModes(page, getLoadCount, savedFixedGram
       unblock();
       releasePreferences();
       releaseCalculation();
-      await cold.close();
+      await coldContext.close();
     }
 
     await page.goto(baseUrl, { waitUntil: "networkidle" });
