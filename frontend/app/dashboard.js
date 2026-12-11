@@ -1,5 +1,5 @@
 import { bindSwipe } from "./gestures.js";
-import { listReports } from "./land_store.js";
+import { LAND_REPORTS_CHANGE, listReports } from "./land_store.js";
 import { storageGet, storageSet } from "./storage.js";
 import { mountMobileAtlas } from "./mobile_atlas.js";
 import { fieldKey, growthDay, irrigationEntry, irrigationSummary, localDay, tissueSummary, validDay } from "./dashboard_data.js";
@@ -474,7 +474,11 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
     if (menu.open) return;
     if (!temporaryMapTab) setTab(workspaceTab);
   });
-  q("landAssessmentDialog").addEventListener("close", () => {
+  const landDialog = q("landAssessmentDialog");
+  window.addEventListener(LAND_REPORTS_CHANGE, () => {
+    if (!landDialog.open) mapRefresh = refreshMap();
+  });
+  landDialog.addEventListener("close", () => {
     mapRefresh = refreshMap(landAssessment.atlasSelection());
     temporaryMapTab = false;
     setTab(workspaceTab);
@@ -494,7 +498,6 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
       setTab(workspaceTab);
       if (view === "dashboard") updateFieldLog();
     },
-    refreshAtlas(selectedId) { mapRefresh = refreshMap(selectedId); },
     onHistory: updateHistory,
     onTissue(next) { tissueReport = next; updateTissue(); },
     onSoil(next) { soilSample = next; updateLabMetrics(); },

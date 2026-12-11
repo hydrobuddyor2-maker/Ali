@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { URL } = require("node:url");
 
 // Exercise real browser touch input with a test-only raster fixture.
 // No imagery is fetched from a provider or included in the product.
@@ -7,28 +8,38 @@ async function assertAtlasGesturesAndRefresh(page) {
   const mapTab = page.locator('#mobileAppNavigation [data-dashboard-route="map"]');
   const homeTab = page.locator('#mobileAppNavigation [data-dashboard-route="home"]');
   const selectedBefore = await page.locator("#atlasRecords").inputValue();
-  const fixture = await page.evaluate(async () => {
-    const { listReports, saveReport } = await import("/app/land_store.js");
-    const { worldURL } = await import("/app/land_layers.js");
-    const base = (await listReports()).find(row => row.field.name === "Atlas regression field");
-    if (!base) throw new Error("Missing stored atlas field for gesture test");
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const context = canvas.getContext("2d");
-    context.fillStyle = "#d5e0bb";
-    context.fillRect(0,0,128,128);
-    context.fillStyle = "#597644";
-    context.fillRect(12,12,104,104);
-    const id = "test_atlas_gesture_" + Date.now();
-    const box = base.field.box;
-    const name = "Test-only atlas gesture fixture";
-    await saveReport({ id, saved: new Date().toISOString(), field: {...base.field,name},
-      data: {kind:"worldcover",box,year:"2021",layer:"map",source:worldURL(box,"2021","map"),
-        retrieved:new Date().toISOString(),resolution_m:10,image:canvas.toDataURL("image/png")} });
-    return {id,name};
-  });
+  // A write in a separate document does not notify the open dashboard.
+  const archiveWriter = await page.context().newPage();
+  const fixture = await (async () => {
+    try {
+      await archiveWriter.goto(new URL("/app/land_store.js", page.url()).href);
+      return await archiveWriter.evaluate(async () => {
+        const { listReports, saveReport } = await import("/app/land_store.js");
+        const { worldURL } = await import("/app/land_layers.js");
+        const base = (await listReports()).find(row => row.field.name === "Atlas regression field");
+        if (!base) throw new Error("Missing stored atlas field for gesture test");
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 128;
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#d5e0bb";
+        context.fillRect(0,0,128,128);
+        context.fillStyle = "#597644";
+        context.fillRect(12,12,104,104);
+        const id = "test_atlas_gesture_" + Date.now();
+        const box = base.field.box;
+        const name = "Test-only atlas gesture fixture";
+        await saveReport({ id, saved: new Date().toISOString(), field: {...base.field,name},
+          data: {kind:"worldcover",box,year:"2021",layer:"map",source:worldURL(box,"2021","map"),
+            retrieved:new Date().toISOString(),resolution_m:10,image:canvas.toDataURL("image/png")} });
+        return {id,name};
+      });
+    } finally {
+      await archiveWriter.close();
+    }
+  })();
   const touch = await page.context().newCDPSession(page);
   try {
+    assert.equal(await page.locator('#atlasRecords option[value="'+fixture.id+'"]').count(), 0);
     await touch.send("Emulation.setTouchEmulationEnabled", {enabled:true,maxTouchPoints:2});
     const brand = page.locator("#mobileSharedHeader .dash-brand small");
     await brand.scrollIntoViewIfNeeded();
@@ -75,6 +86,7 @@ async function assertAtlasGesturesAndRefresh(page) {
       const {deleteReport}=await import("/app/land_store.js");
       await deleteReport(id);
     },fixture.id);
+    await page.locator('#atlasRecords option[value="'+fixture.id+'"]').waitFor({state:"detached"});
   }
   await homeTab.click();
   await home.waitFor();

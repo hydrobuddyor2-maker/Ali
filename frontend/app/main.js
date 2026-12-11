@@ -609,7 +609,7 @@ async function init() {
   profiles.setProfiles({ recipeProfiles: resources.recipes, solutions: resources.solutions });
   profiles.mount();
   nutritionOverview = mountNutritionOverview({ i18n, shell, solver, water, stocks, profiles, notifications });
-  const landAssessment = mountLandAssessment({ i18n, onArchiveChange: () => dashboard.refreshAtlas() });
+  const landAssessment = mountLandAssessment({ i18n });
   dashboard = mountDashboard({ i18n, shell, landAssessment, onAtlasSoil: id => scienceModules.selectAtlasField(id) });
   shell.mount({ version: resources.appVersion });
   mountSettingsOverview({ i18n, shell, api, settings });

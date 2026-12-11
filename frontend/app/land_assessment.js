@@ -6,7 +6,7 @@ import { bounds,areaHectares,searchSentinel,fetchSoilMap,STORAGE_KEY } from "./l
 import { centerBounds,mapPoint,cornerBounds,fetchWorld,searchEopf,fetchIndex,fieldRecord,reportRecord,validateData } from "./land_layers.js";
 import { listReports,saveReport,deleteReport } from "./land_store.js";
 
-export function mountLandAssessment({ i18n, onArchiveChange }) {
+export function mountLandAssessment({ i18n }) {
   const q=id=>document.getElementById(id);
   const t=k=>i18n.t("land."+k);
   const coords=["landWest","landSouth","landEast","landNorth"];
@@ -114,12 +114,9 @@ export function mountLandAssessment({ i18n, onArchiveChange }) {
     const version=revision;
     try {
       await saveReport(r);
-      if (!q("landAssessmentDialog").open) onArchiveChange();
+      if (version === revision) explicitAtlasSelection = r.id;
       await refresh(r.id);
-      if (version === revision) {
-        explicitAtlasSelection = r.id;
-        status(t("saved"));
-      }
+      if (version === revision) status(t("saved"));
     } catch { if (version === revision) status(t("saveFailed")); }
   }
   async function online(load,kind) {
@@ -249,7 +246,6 @@ export function mountLandAssessment({ i18n, onArchiveChange }) {
     const id=q("landRecords").value;if(!id||!window.confirm(t("confirmDelete")))return;
     try {
       await deleteReport(id);
-      if (!q("landAssessmentDialog").open) onArchiveChange();
       if (record?.id === id) resetResults();
       await refresh();
       status(t("deleted"));

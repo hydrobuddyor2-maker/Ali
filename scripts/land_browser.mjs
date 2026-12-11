@@ -18,7 +18,11 @@ try{
   await page.locator("#mobileSettings #languageSelect").selectOption("fa");
   await page.waitForFunction(()=>document.documentElement.lang==="fa" && document.documentElement.dir==="rtl");
   await page.locator('#homeDashboard .home-v7-rail [data-dashboard-route="map"]').click();
-  assert.ok(await page.locator("#landAssessmentDialog").isVisible());
+  const atlas = page.locator("#mobileAtlas");
+  await atlas.waitFor();
+  assert.equal(await page.locator("#landAssessmentDialog").isVisible(), false);
+  await atlas.locator('[data-atlas-target="add"]').click();
+  await page.locator("#landAssessmentDialog").waitFor();
   for(const [id,value] of Object.entries({landName:"قطعه فلفل آزمون",landCrop:"فلفل",landWest:"۵۷٫۱",landSouth:"۲۷٫۲",landEast:"۵۷٫۱۱",landNorth:"۲۷٫۲۱",landStart:"2025-01-01",landEnd:"2025-01-31"})){
     await page.locator("#"+id).fill(value);
   }

@@ -210,6 +210,7 @@ async function exerciseMobileNavigation() {
     check(atlas.hidden && q("#atlasZoomIn").disabled, "Native map must clear on deselection");
   } finally {
     await deleteReport(id);
+    await until(() => ![...picker.options].some(option => option.value === id), "Native atlas archive removal");
   }
   open("reports");
 
