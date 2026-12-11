@@ -23,11 +23,20 @@ try{
   assert.equal(await page.locator("#landAssessmentDialog").isVisible(), false);
   await atlas.locator('[data-atlas-target="add"]').click();
   await page.locator("#landAssessmentDialog").waitFor();
-  for(const [id,value] of Object.entries({landName:"قطعه فلفل آزمون",landCrop:"فلفل",landWest:"۵۷٫۱",landSouth:"۲۷٫۲",landEast:"۵۷٫۱۱",landNorth:"۲۷٫۲۱",landStart:"2025-01-01",landEnd:"2025-01-31"})){
+  for(const [id,value] of Object.entries({landName:"قطعه فلفل آزمون",landCrop:"فلفل",landWest:"۵۷٫۱",landSouth:"۲۷٫۲",landEast:"۵۷٫۱۱",landNorth:"۲۷٫۲۱"})){
     await page.locator("#"+id).fill(value);
   }
   await page.locator("#landArea").click();
   assert.match(await page.locator("#landAreaOutput").textContent(),/ha/);
+  const openTab=async key=>{
+    const button=page.locator(`[data-land-page="${key}"]`);
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"),"true");
+  };
+  await openTab("scenes");
+  assert.equal(await page.locator("#landName").isVisible(),false);
+  await page.locator("#landStart").fill("2025-01-01");
+  await page.locator("#landEnd").fill("2025-01-31");
   // A primary catalog plus explicitly approved fallback can each use two bounded attempts.
   // Wait for the same real persisted-success condition; no error is treated as a pass.
   const saved=async()=>page.waitForFunction(()=>document.querySelector("#landStatus").textContent.includes("ذخیره شد"),null,{timeout:120000});
@@ -41,11 +50,14 @@ try{
   await page.locator("#landOfflineIndex").click();
   assert.match(await page.locator("#landOutput").textContent(),/NDMI/);
   await context.setOffline(false);
+  await openTab("archive");
   await page.locator("#landRecords").selectOption(rasterID);
   await page.locator("#landRestore").click();
+  await openTab("soil");
   await page.locator("#landMap").click();await saved();
   await page.locator("#landOutput img").first().evaluate(img=>img.decode());
   assert.equal(await page.locator("#landOutput img").count(),2);
+  await openTab("layers");
   await page.locator("#landWorld").click();await saved();
   await page.locator("#landPicker").evaluate(img=>img.decode());
   const worldID=await page.locator("#landRecords").inputValue();
@@ -54,6 +66,7 @@ try{
   await map.click({position:{x:rect.width*.2,y:rect.height*.2}});
   await map.click({position:{x:rect.width*.8,y:rect.height*.8}});
   assert.equal(await page.locator("#landWest").inputValue(),"57.102");
+  await openTab("archive");
   await page.locator("#landSaveField").click();await saved();
   const fieldID=await page.locator("#landRecords").inputValue();
   await context.setOffline(true);
@@ -64,7 +77,10 @@ try{
   assert.equal(await page.locator("#landWest").inputValue(),"57.102");
   await page.locator("#landRecords").selectOption(worldID);
   await page.locator("#landRestore").click();
+  await openTab("layers");
+  assert.equal(await page.locator("#landPicker").isVisible(),true);
   await page.locator("#landPicker").evaluate(img=>img.decode());
+  await openTab("archive");
   const download=page.waitForEvent("download");
   await page.locator("#landExport").click();
   assert.equal((await download).suggestedFilename(),"agrinest-nutrilab-land.json");
