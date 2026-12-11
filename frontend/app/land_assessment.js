@@ -115,6 +115,8 @@ export function mountLandAssessment({ i18n }) {
     if (!current()) return;
     records = next;
     const select=q("landRecords");select.replaceChildren();
+    if(!records.length){const empty=document.createElement("option");empty.value="";empty.textContent=t("empty");select.append(empty);}
+    q("landDelete").disabled=!records.length;
     for(const r of records){const o=document.createElement("option");o.value=r.id;o.textContent=r.field.name+" | "+(r.data?.kind??t("field"))+" | "+r.saved.slice(0,10);select.append(o);}
     if(selected&&records.some(r=>r.id===selected))select.value=selected;
     renderAtlasSoilHistory(q("landSoilHistory"), record, records, i18n);
@@ -126,12 +128,13 @@ export function mountLandAssessment({ i18n }) {
   let explicitAtlasSelection;
   async function persist(r) {
     const version=revision;
+    const previousSelection=explicitAtlasSelection;
+    explicitAtlasSelection=r.id;
     try {
       await saveReport(r);
-      if (version === revision) explicitAtlasSelection = r.id;
       await refresh(r.id);
       if (version === revision) status(t("saved"));
-    } catch { if (version === revision) status(t("saveFailed")); }
+    } catch { if (version === revision) { explicitAtlasSelection=previousSelection;status(t("saveFailed")); } }
   }
   async function online(load,kind) {
     const preview = kind === "worldcover" && !q("landName").value.trim();
@@ -237,6 +240,7 @@ export function mountLandAssessment({ i18n }) {
       : target === "landOutput" ? "archive" : q(target)?.closest("[data-land-pane]")?.dataset.landPane;
     selectLandPage(page || "field");
     if (!dialog.open) dialog.showModal();
+    dialog.scrollTo({top:0,behavior:"instant"});
     if (newField) q("landReset").click();
     try {
       await refresh(fieldId, () => dialog.open && request === openRequest);
@@ -247,6 +251,7 @@ export function mountLandAssessment({ i18n }) {
       if (layer && [...q("landLayer").options].some(o => o.value === layer)) q("landLayer").value = layer;
       if (target) {
         const element = q(target);
+        if (!element) return;
         if (!element.matches("input, select")) element.tabIndex = -1;
         element.focus({ preventScroll: true });
       }

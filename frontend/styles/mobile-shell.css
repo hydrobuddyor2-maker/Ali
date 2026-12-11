@@ -249,11 +249,6 @@ html[data-ui-layout="mobile"] #mobileSharedHeader .dash-icon-button:last-child {
 }
 
 @media screen {
-  html[data-ui-layout="mobile"] #workspaceBack:not([hidden]) {
-    display: inline-flex;
-    width: fit-content;
-    min-height: 44px;
-    margin: 4px clamp(9px, 2.5vw, 16px);
-    padding-inline: 0.75rem;
-  }
+  /* Preserve the native Back controller without reserving layout space. */
+  html[data-ui-layout="mobile"] #workspaceBack { display: none !important; }
 }

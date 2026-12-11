@@ -232,3 +232,22 @@ html[lang="fa"] .solar-date-trigger {
   #landAssessmentDialog .land-grid label:has(textarea) { grid-column:1/-1; }
   #landAssessmentDialog { overscroll-behavior:contain; }
 }
+
+@media screen {
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) {
+    padding:0; overflow-y:auto; scroll-padding-top:4.7rem; overscroll-behavior:contain;
+  }
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > :not(header) { margin-inline:.75rem; }
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header.detail-dialog-heading {
+    position:sticky; top:0; inset-block-start:0; z-index:12;
+    margin:0; padding:.7rem .75rem; background:var(--app-surface,#fffefa);
+    border-radius:0; border-bottom:1px solid var(--app-border);
+  }
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header h2 { margin:0; }
+  html[data-ui-layout="mobile"] :is(#landAssessmentDialog,#climateDialog) > header button { min-height:44px; padding:.5rem .85rem; }
+  #landAssessmentDialog .land-grid .land-crop-bank { margin-top:.4rem; }
+  #landAssessmentDialog .land-grid label:has(.land-crop-bank) { grid-row:span 2; align-self:start; }
+  #landAssessmentDialog #landStatus:not(:empty) { position:static; }
+  #landAssessmentDialog #landFieldActions { margin-block-end:0; padding-block-end:max(.55rem,env(safe-area-inset-bottom)); }
+  #landAssessmentDialog :is(input,select,textarea):focus { scroll-margin-block:5rem; }
+}

@@ -10,7 +10,8 @@ export function bindCropSuggestions(input, i18n, bank = () => crops) {
   const picker = input.id === "landCrop" ? document.createElement("select") : null;
   if (picker) {
     picker.id = input.id + "-bank";
-    input.closest("label").after(picker);
+    picker.className = "land-crop-bank";
+    input.closest("label").append(picker);
     picker.addEventListener("change", () => {
       if (!picker.value) return;
       input.value = picker.value;

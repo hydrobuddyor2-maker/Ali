@@ -103,16 +103,20 @@ function validateEnvelope(item) {
   bounds(...item.box);
 }
 
-export function validateData(item) {
-  validateEnvelope(item);
-  if (item.kind==="raster")return validateRaster(item);
-  if (["sentinel","soilgrids"].includes(item.kind)) return validateSnapshot(item);
-  if (item.kind==="worldcover") {
+function validateWorldMap(item) {
     const sourceBox=item.source_box??item.box;
     bounds(...sourceBox);
     if(item.box[0]<sourceBox[0]||item.box[1]<sourceBox[1]||item.box[2]>sourceBox[2]||item.box[3]>sourceBox[3])throw new Error("invalidProvider");
     if (item.source!==worldURL(sourceBox,item.year,item.layer) || item.resolution_m!==(item.layer==="swir"?20:10) ||
       typeof item.image!=="string" || item.image.length>2100000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.image)) throw new Error("invalidProvider");
+}
+
+export function validateData(item) {
+  validateEnvelope(item);
+  if (item.kind==="raster")return validateRaster(item);
+  if (["sentinel","soilgrids"].includes(item.kind)) return validateSnapshot(item);
+  if (item.kind==="worldcover") {
+    validateWorldMap(item);
   } else if (item.kind==="eopf") {
     if (item.source!==eopfURL(item.box,item.start,item.end) || !Array.isArray(item.scenes) || item.scenes.length>20) throw new Error("invalidProvider");
     for (const scene of item.scenes) if (!validId(scene.id) || !Number.isFinite(Date.parse(scene.datetime)) ||
@@ -150,7 +154,7 @@ export function reportRecord(raw) {
 export async function cropWorldMap(data, box) {
   validateData(data);bounds(...box);
   if(data.kind!=="worldcover"||box[0]<data.box[0]||box[1]<data.box[1]||box[2]>data.box[2]||box[3]>data.box[3])throw new Error("invalidBounds");
-  const img=new Image();img.src=data.image;await img.decode();
+  const img=document.createElement("img");img.src=data.image;await img.decode();
   const [w,s,e,n]=data.box;
   const x=(box[0]-w)/(e-w)*img.naturalWidth,y=(n-box[3])/(n-s)*img.naturalHeight;
   const width=(box[2]-box[0])/(e-w)*img.naturalWidth,height=(box[3]-box[1])/(n-s)*img.naturalHeight;

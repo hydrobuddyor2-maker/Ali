@@ -96,7 +96,7 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     image.hidden = !map;
     frame.dataset.mapKind = map ? "field" : "empty";
     byId("atlasEmpty").hidden = Boolean(map);
-    source.textContent = tr("atlasMapSource") + ": " + (map ? `ESA WorldCover · ${map.data.year} · ${map.data.layer}` : "—");
+    source.textContent = tr("atlasMapSource") + ": " + (map ? `ESA WorldCover · ${map.data.year} · ${map.data.layer} · ${map.data.resolution_m} m` : "—");
     image.alt = map ? `ESA WorldCover ${map.data.year} ${map.data.layer}` : "";
     updateZoomButtons();
   }
@@ -159,8 +159,8 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     archiveAvailable = true;
     fields = Array.from(groups.values());
     picker.replaceChildren(new window.Option(i18n.t("home.chooseField"), ""), ...fields.map(record => new window.Option(record.field.name, record.id)));
-    picker.disabled = false;
-    const chosen = allRecords.find(record => record.id === selectedId) || previous;
+    picker.disabled = !fields.length;
+    const chosen = allRecords.find(record => record.id === selectedId) || previous || fields[0];
     const matching = chosen && groups.get(fieldKey(chosen));
     picker.value = matching?.id || "";
     const requestedMap = allRecords.find(record => record.id === selectedId && record.data?.kind === "worldcover");

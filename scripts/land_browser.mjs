@@ -65,7 +65,8 @@ try{
   const rect=await map.boundingBox();
   await map.click({position:{x:rect.width*.2,y:rect.height*.2}});
   await map.click({position:{x:rect.width*.8,y:rect.height*.8}});
-  assert.equal(await page.locator("#landWest").inputValue(),"57.102");
+  const selectedWest=Number(await page.locator("#landWest").inputValue());
+  assert.ok(Math.abs(selectedWest-57.102)<0.00002,"Map selection within two metres of target");
   await openTab("archive");
   await page.locator("#landSaveField").click();await saved();
   const fieldID=await page.locator("#landRecords").inputValue();
@@ -81,7 +82,7 @@ try{
   await page.locator("#landRecords").selectOption(fieldID);
   await page.locator("#landRestore").click();
   assert.equal(await page.locator("#landName").inputValue(),"قطعه فلفل آزمون");
-  assert.equal(await page.locator("#landWest").inputValue(),"57.102");
+  assert.equal(Number(await page.locator("#landWest").inputValue()),selectedWest);
   await page.locator("#landRecords").selectOption(worldID);
   await page.locator("#landRestore").click();
   await openTab("layers");

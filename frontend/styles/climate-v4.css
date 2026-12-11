@@ -659,3 +659,13 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
   grid-column: 1 / -1;
   margin-block: 0.65rem 0.15rem;
 }
+
+#climateDetailLinks [data-cl-group="readings"],#climateDetailLinks [data-cl-group-panel="readings"] button { --cl-tab:#e0f0e2; --cl-ink:#245f3b; }
+#climateDetailLinks [data-cl-group="planning"],#climateDetailLinks [data-cl-group-panel="planning"] button { --cl-tab:#ffefcf; --cl-ink:#7b4c18; }
+#climateDetailLinks [data-cl-group="history"],#climateDetailLinks [data-cl-group-panel="history"] button { --cl-tab:#e8e2fa; --cl-ink:#56408b; }
+#climateDetailLinks [data-cl-group="analysis"],#climateDetailLinks [data-cl-group-panel="analysis"] button { --cl-tab:#dceef6; --cl-ink:#225c7a; }
+#climateDetailLinks button { background:var(--cl-tab,#fff6e4); color:var(--cl-ink,#563810); }
+#climateDetailLinks button[aria-pressed="true"] { border:2px solid currentColor; background:var(--cl-tab,#fff6e4); color:var(--cl-ink,#563810); font-weight:700; }
+@media (width <= 600px) {
+  #climateDetailLinks .cl-detail-groups,#climateDetailLinks .cl-detail-actions:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+}
