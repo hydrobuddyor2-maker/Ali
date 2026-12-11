@@ -439,7 +439,11 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
       return;
     }
     if (menu.open) menu.close();
-    if (route === "solver" && button.closest("#mobileModules")) shell.show("nutrition");
+    // Reports must open the existing saved-record workspaces, not the
+    // generic lab overview. The same shell owns Back and Forward.
+    if (button.closest("#mobileReports") && ["water-lab", "tissue"].includes(route)) {
+      shell.show(route, { detail: "history" });
+    } else if (route === "solver" && button.closest("#mobileModules")) shell.show("nutrition");
     else if (route === "soil" && button.closest("#mobileAtlas")) {
       shell.show("soil");
       if (mapRecord) void onAtlasSoil(mapRecord.id);
