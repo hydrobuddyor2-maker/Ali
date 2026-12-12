@@ -1838,6 +1838,7 @@
           <label><span data-i18n="science.station">Station (optional)</span><input id="climateStation" maxlength="80" /></label>
           <label><span data-i18n="science.timestamp">Timestamp (local)</span><input type="datetime-local" id="climateTimestamp" /></label>
         </div>
+        <button type="button" id="climateContextNext" class="cl-next" data-cl-detail="readings" data-cl-next-label="nextReading"></button>
       </fieldset>
         <div id="climateOverviewMetrics" aria-live="polite">
           <h3 data-i18n="science.readingContext">Greenhouse and time</h3>
@@ -1861,7 +1862,10 @@
       <fieldset class="climate-card">
         <legend data-i18n="science.measurements">Measured conditions</legend>
         <div id="climateFields" class="climate-grid"></div>
-        <div id="climateEquipmentFields" class="climate-grid"></div>
+        <details class="cl-advanced">
+          <summary data-i18n="science.additionalClimate">Additional observations</summary>
+          <div id="climateEquipmentFields" class="climate-grid"></div>
+        </details>
         <details>
           <summary data-i18n="science.additionalClimate">Outside air, light and root zone</summary>
           <div id="climateExtraFields" class="climate-grid"></div>
@@ -1890,6 +1894,10 @@
         <button type="button" id="climatePrint" disabled data-i18n="science.climatePrint">Print report</button>
       </div>
       <p id="climateStatus" role="status"></p><div id="climateResult"></div>
+      <nav id="climateReportNavigation" class="cl-tool-actions" aria-label="Climate report">
+        <button type="button" data-cl-detail="readings" data-cl-next-label="editReading"></button>
+        <button type="button" data-cl-detail="history" data-cl-next-label="viewJournal"></button>
+      </nav>
       <details id="climateLightPlanner" class="climate-card">
         <summary data-i18n="science.lightPlanner">Light and DLI planner</summary>
         <div id="climateLightForm"></div>

@@ -1,5 +1,5 @@
 import { workspaceHelp } from "./workspace_help.js";
-import { climateText } from "./climate_v4_messages.js";
+import { climateText, climateDetailText } from "./climate_v4_messages.js";
 const q = id => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
 const series = [["air_temp_c","reading","#de8d24","°C","meanTemp"],["rh_percent","reading","#208dbd","%","meanRh"],["air_vpd_kpa","physics","#278b50","kPa","meanVpd"]];
@@ -124,6 +124,7 @@ export function revealClimateControl(action) {
     if (!target.matches("button, input, select")) target.tabIndex = -1;
     dialog.scrollTo({ top: 0, behavior: "instant" });
     target.focus({ preventScroll: true });
+    if (measurementActions.has(action)) target.scrollIntoView({ block: "center", behavior: "instant" });
   });
 }
 const climateGroups = {
@@ -148,8 +149,8 @@ export function selectClimateDetail(action) {
   for (const panel of nav.querySelectorAll("[data-cl-group-panel]")) {
     panel.hidden = panel.dataset.clGroupPanel !== group;
   }
-  for (const button of nav.querySelectorAll("[data-cl-detail]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.clDetail === normalized));
+  for (const button of nav.querySelectorAll("[data-cl-detail], [data-cl-flow]")) {
+    button.setAttribute("aria-pressed", String((button.dataset.clDetail || button.dataset.clFlow) === normalized));
   }
   workspaceHelp(nav, "climate." + group, locale());
   const dialog = q("climateDialog");
@@ -164,30 +165,35 @@ export function selectClimateDetail(action) {
   const targetFields = q("climatePresetPicker").closest("details");
   const results = [actions, q("climateStatus"), q("climateResult")];
   const views = {
-    context: [overview],
+    context: [overview, q("climateStatus")],
     readings: [measurement, ...results],
     calculate: [measurement, ...results],
     targets: [measurement],
     history: [overview],
-    report: results,
+    report: [...results, q("climateReportNavigation")],
     online: [mode, q("climateModeNotice")],
   };
   const visible = new Set(views[normalized] || []);
   const target = q(detailRoutes[normalized]);
   if (target?.parentElement === dialog) visible.add(target);
   for (const child of dialog.children) {
-    if (child.matches("header, nav, .workspace-detail-help")) continue;
+    if (child.matches("header, #climateDetailLinks, .mobile-workspace-links, .workspace-detail-help")) continue;
     child.toggleAttribute("data-detail-hidden", focused && !visible.has(child));
   }
   for (const child of overview.children) {
-    const pane = history ? child.id === "climateHistory" : child.classList.contains("climate-zone-panel");
+    const pane = child.classList.contains("climate-zone-panel") || (history && child.id === "climateHistory");
     child.toggleAttribute("data-detail-hidden", focused && !pane);
   }
+  const zonePanel = overview.querySelector(".climate-zone-panel");
+  for (const label of zonePanel.querySelectorAll(".climate-grid > label")) {
+    label.toggleAttribute("data-detail-hidden", focused && history && !label.querySelector("#climateZone, #climateStation"));
+  }
+  q("climateContextNext").hidden = focused && history;
   for (const child of measurement.children) {
     if (child.tagName === "LEGEND") continue;
     child.toggleAttribute("data-detail-hidden", focused && ((normalized === "targets") !== (child === targetFields)));
   }
-  for (const id of ["climateCalculate", "climateSave", "climateReset"]) {
+  for (const id of ["climateCalculate", "climateReset"]) {
     q(id).toggleAttribute("data-detail-hidden", focused && report);
   }
 }
@@ -204,6 +210,17 @@ export function bindClimateOverview({openDetail, refresh, setOffline, i18n}) {
     else if (Object.prototype.hasOwnProperty.call(detailRoutes, action) || measurementActions.has(action)) openDetail(action);
   });
   const nav=q("climateDetailLinks");
+  function refreshContextSummary() {
+    const summary=q("climateContextSummary");
+    if (!summary) return;
+    const crop=q("climateExpertCrop"), period=q("climateExpertPeriod");
+    summary.textContent = [t("zone_id")+" · "+(q("climateZone").value||"—"), crop.selectedOptions[0]?.textContent, period.selectedOptions[0]?.textContent].filter(Boolean).join("  |  ");
+  }
+  function localizeNextButtons() {
+    for (const button of q("climateDialog").querySelectorAll("[data-cl-next-label]")) button.textContent=climateDetailText(locale(),button.dataset.clNextLabel);
+  }
+  q("climateDialog").addEventListener("input",refreshContextSummary);
+  q("climateDialog").addEventListener("change",refreshContextSummary);
   function localize() {
     const groups = document.createElement("div");
     groups.className = "cl-detail-groups";
@@ -227,7 +244,21 @@ export function bindClimateOverview({openDetail, refresh, setOffline, i18n}) {
       }
       panels.push(panel);
     }
-    nav.replaceChildren(groups, ...panels);
+    const flow = document.createElement("div");
+    flow.className = "cl-flow";
+    for (const [action,key] of [["context","contextStep"],["readings","readingsStep"],["report","reportStep"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.clFlow = action;
+      button.textContent = climateDetailText(locale(),key);
+      flow.append(button);
+    }
+    const context = document.createElement("p");
+    context.className = "cl-context-summary";
+    context.id = "climateContextSummary";
+    nav.replaceChildren(flow, context, groups, ...panels);
+    refreshContextSummary();
+    localizeNextButtons();
     selectClimateDetail(q("climateDialog").dataset.navigationKey || "context");
   }
   q("climateDialog").addEventListener("click",event=>{
@@ -236,7 +267,8 @@ export function bindClimateOverview({openDetail, refresh, setOffline, i18n}) {
       openDetail(climateGroups[group][0]);
       return;
     }
-    const action=event.target.closest("[data-cl-detail]")?.dataset.clDetail;
+    const control=event.target.closest("[data-cl-detail], [data-cl-flow]");
+    const action=control?.dataset.clDetail || control?.dataset.clFlow;
     if (action) openDetail(action);
   });
   localize();

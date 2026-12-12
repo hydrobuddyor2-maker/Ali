@@ -424,3 +424,22 @@ const words = {
 export function climateText(locale, key) {
   return (words[locale] || words.en)[keys.indexOf(key)] || key;
 }
+
+const detailWords = {
+  nextReading: ["Continue to readings","ادامه و ورود اندازه‌گیری‌ها","Weiter zu Messwerten","Continuar a mediciones","Verder naar metingen","继续输入测量值"],
+  editReading: ["Edit readings","ویرایش اندازه‌گیری‌ها","Messwerte bearbeiten","Editar mediciones","Metingen bewerken","编辑测量值"],
+  viewJournal: ["View saved readings","مشاهده سوابق ذخیره‌شده","Gespeicherte Messwerte","Ver registros guardados","Opgeslagen metingen","查看已保存记录"],
+  optional: ["Optional equipment and measurements","تجهیزات و اندازه‌گیری‌های اختیاری","Optionale Geräte und Messwerte","Equipos y mediciones opcionales","Optionele apparatuur en metingen","可选设备与测量"],
+  required: ["Required fields","اطلاعات ضروری","Pflichtfelder","Campos obligatorios","Verplichte velden","必填字段"],
+  advanced: ["Optional details","اطلاعات تکمیلی (اختیاری)","Optionale Details","Detalles opcionales","Optionele details","可选详情"],
+  review: ["Results and report","نتیجه و گزارش","Ergebnisse und Bericht","Resultados e informe","Resultaten en rapport","结果与报告"],
+  contextStep: ["1 · Greenhouse","۱ · مشخصات گلخانه","1 · Gewächshaus","1 · Invernadero","1 · Kas","1 · 温室"],
+  readingsStep: ["2 · Measurements","۲ · اندازه‌گیری‌ها","2 · Messwerte","2 · Mediciones","2 · Metingen","2 · 测量"],
+  reportStep: ["3 · Report","۳ · گزارش","3 · Bericht","3 · Informe","3 · Rapport","3 · 报告"],
+  missing: ["Enter the required measurement","اطلاعات ضروری را وارد کنید","Pflichtmesswert eingeben","Introduzca la medición requerida","Vul de vereiste meting in","输入必填测量值"],
+  interval: ["Measurement interval","بازه اندازه‌گیری نور","Messintervall","Intervalo de medición","Meetinterval","测量时段"],
+  scenarioStep: ["Scenario interval","بازه سناریو","Szenariointervall","Intervalo del escenario","Scenario-interval","情景时段"],
+};
+export function climateDetailText(locale, key) {
+  return detailWords[key]?.[Math.max(0, ["en","fa","de","es","nl","zh"].indexOf(locale))] || key;
+}

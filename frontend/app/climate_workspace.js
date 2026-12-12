@@ -1,6 +1,6 @@
 import { bindFormDraft, draftFields } from "./form_draft.js";
 import { bindClimateOverview, renderClimateOverview, revealClimateControl, renderReferences, mountEquipment, selectClimateDetail } from "./climate_overview.js";
-import { climateText } from "./climate_v4_messages.js";
+import { climateText, climateDetailText } from "./climate_v4_messages.js";
 import { mountTargetPicker, selectedClimateReference } from "./climate_target_picker.js";
 import { renderClimateHistoryVisuals, renderClimateReferenceVisuals } from "./climate_visuals.js";
 import { reportDial, reportVisuals } from "./report_visuals.js";
@@ -146,7 +146,8 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     const input = element("input");
     input.inputMode = "decimal";
     input.setAttribute("aria-label", key);
-    input.addEventListener("input", clearReport);
+    if (index < 2) input.required = true;
+    input.addEventListener("input", () => { input.removeAttribute("aria-invalid"); clearReport(); });
     label.append(title, input);
     q(index < 3 ? "climateFields" : index < 12 ? "climateExtraFields" : "climateTargetFields").append(label);
     inputs.set(key, { title, input, unit });
@@ -215,7 +216,12 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       metrics.append(element("p", `${t(key)} · ${formatNumber(data.physics[key])} ${unit}`));
     }
     summary.append(dial, metrics);
-    root.replaceChildren(summary);
+    const meta = element("section");
+    meta.className = "cl-report-meta";
+    for (const [key,value] of [["zone",data.reading.zone_id],["station",data.reading.station_id],["crop",data.reading.crop ? t("lightCrop_"+data.reading.crop) : null],["expertPeriod",data.reading.period ? t(data.reading.period==="day"?"expertDay":"expertNight") : null],["timestamp",data.reading.timestamp]]) {
+      if (value) meta.append(element("p", t(key)+" · "+value));
+    }
+    root.replaceChildren(meta, summary);
     const overview = q("climateOverviewMetrics");
     overview.replaceChildren(element("h3", data.reading.zone_id));
     const band = data.vpd_chart.target_kpa;
@@ -359,9 +365,21 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     }
   }
 
-  async function calculate(save) {
+  function validateReading() {
+    const zone = q("climateZone");
+    const required = [zone, q("climateTimestamp"), inputs.get("air_temp_c").input, inputs.get("rh_percent").input];
+    const missing = required.find(field => !field.value.trim());
+    if (!missing) return true;
+    openOverviewDetail(missing.id ? "context" : "readings");
+    missing.setAttribute("aria-invalid","true");
+    q("climateStatus").textContent = climateDetailText(i18n.getLocale(),"missing");
+    window.requestAnimationFrame(() => { missing.focus(); missing.scrollIntoView({block:"center"}); });
+    return false;
+  }
+  async function calculate(save, automatic = false) {
     window.clearTimeout(autoTimer);
     if (busy) return;
+    if (!automatic && !validateReading()) return;
     clearReport();
     const revision = readingRevision;
     busy = true;
@@ -376,6 +394,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       onReading?.(data);
       q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = false;
       q("climateStatus").textContent = t(save ? (data.inserted ? "readingSaved" : "alreadySaved") : "done");
+      if (!automatic && q("climateDialog").open && q("climateDialog").dataset.clFocused === "true") openOverviewDetail("report");
       if (save) {
         q("climateHistoryDate").value = data.reading.timestamp.slice(0, 10);
         readingDraft?.save();
@@ -491,7 +510,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       const air = parseAssayInput(inputs.get("air_temp_c").input.value);
       const rh = parseAssayInput(inputs.get("rh_percent").input.value);
       if (!Number.isFinite(air) || !Number.isFinite(rh) || !q("climateZone").value.trim()) return;
-      void calculate(false);
+      void calculate(false, true);
     }, 450);
   }
   targetPicker = mountTargetPicker({i18n,getBank:()=>referenceBank,onChange:refreshOverview});
