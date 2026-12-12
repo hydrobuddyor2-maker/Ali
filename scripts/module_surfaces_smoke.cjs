@@ -93,6 +93,47 @@ async function measuredRoute(page, control, workspace, selector, name) {
   navigationTimings.push({ name, ms: Math.round(globalThis.performance.now() - start) });
 }
 
+async function assertClimateContextCards(page) {
+  for (const [metric, route, id] of [["zone_id", "zone", "climateZone"], ["crop", "crop", "climateExpertCrop"], ["period", "period", "climateExpertPeriod"]]) {
+    await page.locator('#climateV4 button:has([data-cl-value="' + metric + '"])').click();
+    const dialog = page.locator("#climateDialog[open]");
+    await dialog.waitFor({ state: "visible" });
+    assert.equal(await dialog.getAttribute("data-navigation-key"), route);
+    await page.waitForFunction(id => document.activeElement?.id === id, id);
+    assert.equal(await dialog.locator("#climateFields").isVisible(), false);
+    await page.keyboard.press("Escape");
+    await page.locator("#climateDialog").waitFor({ state: "hidden" });
+  }
+}
+
+async function assertNutritionAndSoilRoutes(page, locale) {
+  const nav = page.locator("#mobileAppNavigation");
+  await measuredRoute(page, nav.locator('[data-dashboard-route="modules"]'), "modules", "#mobileModules", locale + ":nutrition:modules");
+  await measuredRoute(page, page.locator('#mobileModules [data-dashboard-route="solver"]'), "nutrition", "#nutritionOverview", locale + ":nutrition:overview");
+  await page.locator('#nutritionOverview [data-nutrition-action="history"]').click();
+  const history = page.locator('#nutritionDetailPanel[data-navigation-key="history"]');
+  await history.waitFor({ state: "visible" });
+  assert.equal(await history.locator("#solverHistoryCard").isVisible(), true);
+  await page.locator("#nutritionReturn").click();
+  await page.locator("#nutritionDetailPanel").waitFor({ state: "hidden" });
+  await measuredRoute(page, nav.locator('[data-dashboard-route="modules"]'), "modules", "#mobileModules", locale + ":soil:modules");
+  await measuredRoute(page, page.locator('#mobileModules [data-dashboard-route="soil"]'), "soil", "#soilTestDialog", locale + ":soil:overview");
+  const soil = page.locator("#soilTestDialog");
+  await soil.locator("#soilCalculate:not([disabled])").waitFor({ state: "attached" });
+  await soil.locator('.sl-tabs [data-sl-go="analysis"]').click();
+  await soil.locator("#soilSampleName").fill("route-test");
+  await soil.locator('#soilMeasurements input[aria-label="pH"]').fill("7");
+  await soil.locator('.sl-tabs [data-sl-go="overview"]').click();
+  await soil.locator("[data-sl-new]").click();
+  assert.equal(await soil.locator("#soilSampleName").inputValue(), "");
+  assert.equal(await soil.locator('#soilMeasurements input[aria-label="pH"]').inputValue(), "");
+  await soil.locator('.sl-tabs [data-sl-go="overview"]').click();
+  await soil.locator('.sl-actions [data-sl-go="compare"]').click();
+  assert.equal(await soil.locator("#soilSavedSample").isVisible(), true);
+  assert.equal(await soil.locator("#soilCompareWith").isVisible(), true);
+  assert.equal(await soil.locator("#soilSearch").isVisible(), true);
+}
+
 async function assertSharedNavigation(page, locale) {
   const nav = page.locator("#mobileAppNavigation");
   const header = page.locator("#mobileSharedHeader");
@@ -128,6 +169,7 @@ async function assertSharedNavigation(page, locale) {
   // Check the real home entry, not just the module card.
   await measuredRoute(page, page.locator('#homeDashboard .dash-tile[data-dashboard-route="climate"]'), "climate", "#climateV4", locale + ":home:climate-overview");
   assert.equal(await page.locator("#climateDialog").isVisible(), false);
+  await assertClimateContextCards(page);
   await page.locator('#climateV4 .cl-tabs [data-cl-action="planning"]').click();
   const climateDialog = page.locator("#climateDialog[open]");
   await climateDialog.waitFor({ state: "visible" });
@@ -170,6 +212,7 @@ async function assertSharedNavigation(page, locale) {
   await page.locator("#industrialOverviewBack").click();
   assert.equal(await page.locator("#industrialOverview").isVisible(), true);
 
+  await assertNutritionAndSoilRoutes(page, locale);
   const reports = nav.locator('[data-dashboard-route="reports"]');
   const cards = [
     ["water-lab", "water-lab", '#waterLab[data-active-water-tab="history"]'],

@@ -204,6 +204,18 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     panel.hidden = true;
     root.classList.remove("nutrition-detail-active");
   }
+  function renderChecks() {
+    const choices = [["comparison",()=>open("comparison")],["inventory",()=>open("inventory")],["chemistry",()=>open("chemistry")],["prepPlan",()=>q("makeSolverStocks").click()]];
+    for (const [label,action] of choices) {
+      const button = node("button","btn btn--outline",t(label));
+      button.type = "button";
+      if (label === "prepPlan") button.disabled = !solver.canApplyResult;
+      if(label==="comparison"&&!solver.lastResult)button.disabled=true;
+      button.addEventListener("click",()=>{if(label==="prepPlan"){open("overview");}action();});
+      body.append(button);
+    }
+    if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
+  }
   function renderDetail(key) {
     if (!key || key === "overview") { refresh(); return; }
     panel.hidden = false;
@@ -352,16 +364,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       const section=q(key==="inventory"?"solverInventory":"solverSolutionChemistry");
       const wasOpen=section.open;transfer(section);section.open=true;cleanup.push(()=>{section.open=wasOpen;});
     } else if (key === "checks") {
-      const choices = [["comparison",()=>open("comparison")],["inventory",()=>open("inventory")],["chemistry",()=>open("chemistry")],["prepPlan",()=>q("makeSolverStocks").click()]];
-      for (const [label,action] of choices) {
-        const button = node("button","btn btn--outline",t(label));
-        button.type = "button";
-        if (label === "prepPlan") button.disabled = !solver.canApplyResult;
-        if(label==="comparison"&&!solver.lastResult)button.disabled=true;
-        button.addEventListener("click",()=>{if(label==="prepPlan"){open("overview");}action();});
-        body.append(button);
-      }
-      if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
+      renderChecks();
     }
     workspaceHelp(body, "nutrition." + (["acid","temperature","method"].includes(key) ? "preparation" : key), i18n.getLocale(), { inside: true });
     q("nutritionDetailTitle").tabIndex = -1;

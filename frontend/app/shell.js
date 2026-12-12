@@ -59,7 +59,7 @@ export function createShellController({ i18n, onViewChange, onDetailChange = () 
   const tissueTabs = new Set(["overview", "analysis", "diagnosis", "history"]);
   const soilTabs = new Set(["overview", "analysis", "texture", "fertility", "history", "reference", "compare", "report", "fields", "physical"]);
   const workspaceTabs = new Map([["water-lab", waterTabs], ["tissue", tissueTabs], ["soil", soilTabs]]);
-  workspaceTabs.set("nutrition", new Set(["water", "ro", "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "report", "checks", "comparison", "inventory", "chemistry"]));
+  workspaceTabs.set("nutrition", new Set(["water", "ro", "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "report", "history", "checks", "comparison", "inventory", "chemistry"]));
   function normalizeDetail(view, detail) {
     const tabs = workspaceTabs.get(view);
     if (tabs) return tabs.has(detail) ? detail : "overview";
