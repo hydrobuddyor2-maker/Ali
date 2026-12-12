@@ -77,6 +77,8 @@ async function exerciseRecipe(page){
   assert.equal(payload.liters,1000);assert.equal(payload.targets.N_total,131);
   assert.equal(payload.stock_settings.mode,"direct");
   const result=await solved.json();assert.ok(result.fertilizers.length);
+  assert.equal(result.delivery_plan.mode,"direct");
+  assert.equal(result.delivery_plan.precipitation_chemistry.recipe_linked.physical_approval,false);
   await page.locator('#nutritionDetailPanel[data-navigation-key="report"]').waitFor();
   panel=page.locator("#nutritionDetailPanel");
   await panel.locator('[data-nutrition-report="pdf"]').waitFor();

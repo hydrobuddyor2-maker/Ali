@@ -56,6 +56,7 @@ def test_documented_formula_delivery_matrix(api_client, profile, ro_percent, mod
             "water_profile": water,
             "fertilizers_allowed": ALLOWED,
             "solver_config": {"balanced_nutrients": True},
+            "stock_settings": settings,
         },
     )
     assert solved.status_code == 200, solved.text
@@ -78,6 +79,9 @@ def test_documented_formula_delivery_matrix(api_client, profile, ro_percent, mod
     )
     assert response.status_code == 200, response.text
     plan = response.json()
+    reviewed = result["delivery_plan"]
+    assert reviewed["mode"] == mode
+    assert reviewed["final_solution"]["elements_mg_per_l"] == pytest.approx(plan["final_solution"]["elements_mg_per_l"])
     assert plan["mode"] == mode
     assert len(plan["settings"]["tanks"]) == count
     assert plan["complete"], plan["findings"]

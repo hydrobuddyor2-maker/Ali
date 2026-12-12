@@ -105,6 +105,7 @@ async function manual(page, dialog) {
   await dialog.locator('#climateReportNavigation [data-cl-detail="history"]').click();
   await dialog.locator("#climateHistoryExport:not([disabled])").waitFor();
   assert.equal(await dialog.locator("#climateZone").isVisible(),true);
+  await page.waitForFunction(()=>document.querySelector("#climateHistoryResult").textContent.includes("QA-Climate")&&!document.querySelector("#climateHistoryExport").disabled);
   assert.match(await dialog.locator("#climateHistoryResult").innerText(),/QA-Climate/);
   await download(page,dialog.locator("#climateHistoryExport"),".json");
   await download(page,dialog.locator("#climateHistoryPdf"),".pdf");

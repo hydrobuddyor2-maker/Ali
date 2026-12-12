@@ -151,6 +151,7 @@ let solverConfigDefinitions = [...FALLBACK_SOLVER_CONFIG_DEFINITIONS];
 let fertilizerOptions = [];
 let lastSolveResult = null;
 let lastSolveRequest = null;
+let deliverySolvePending = false;
 let solverTargetScaleFactor = 1;
 let solverAllowedContext = "global";
 let solverAllowedFilter = "";
@@ -483,6 +484,7 @@ function renderSolverResults(data) {
     if (recommendationStatus) recommendationStatus.textContent = "";
     solveRequests.invalidate();
     lastSolveRequest = null;
+    deliverySolvePending = false;
   }
   lastSolveResult = data || null;
   inventory.render(data?.nutrient_diagnostics?.inventory_uncertainty);
@@ -564,10 +566,10 @@ async function copySolverResultsToClipboard() {
 async function solveRecipe(stockSettings = null) {
   const payload = buildSolvePayload();
   const data = await api.solve({ ...payload, evaluate_remedies: true, ...(stockSettings ? { stock_settings: stockSettings } : {}) }, t("errors.solveFailed"));
-  return { data, payload };
+  return { data, payload: { ...payload, ...(stockSettings ? { stock_settings: stockSettings } : {}) } };
 }
 
-async function runSolve({ allowAutoApply = true, stockSettings } = {}) {
+async function runSolve({ allowAutoApply = true, stockSettings, includeDelivery = false } = {}) {
   if (recommendationTimer) window.clearTimeout(recommendationTimer);
   try { if (stockSettings === undefined) stockSettings = getStockSettings(); }
   catch (error) { notifications.reportError(error, t("errors.solveFailed")); return; }
@@ -575,11 +577,13 @@ async function runSolve({ allowAutoApply = true, stockSettings } = {}) {
     notifications.reportError(null, t("solver.noAllowed"));
     return;
   }
-  const acidSettings = manualAcidSolveSettings(stockSettings, solverAdjusters);
+  const deliverySettings = manualAcidSolveSettings(stockSettings, solverAdjusters)
+    || (includeDelivery ? stockSettings || { schema_version: 2, mode: "direct", tanks: {} } : null);
   renderSolverResults(null);
   const version = solveRequests.reserve();
+  deliverySolvePending = Boolean(deliverySettings);
   try {
-    const { data, payload } = await solveRecipe(acidSettings);
+    const { data, payload } = await solveRecipe(deliverySettings);
     if (!solveRequests.isCurrent(version)) return;
     lastSolveRequest = payload;
     renderSolverResults(data);
@@ -590,6 +594,8 @@ async function runSolve({ allowAutoApply = true, stockSettings } = {}) {
     return data;
   } catch (error) {
     if (solveRequests.isCurrent(version)) notifications.reportError(error, t("errors.solveFailed"));
+  } finally {
+    if (solveRequests.isCurrent(version)) deliverySolvePending = false;
   }
 }
 
@@ -627,7 +633,7 @@ async function recommendFromBank({ automatic = false } = {}) {
 
 function invalidateRecommendation() {
   // A delivery screen only authorizes the settings used in that proposal.
-  if (lastRecommendation || recommendationRequest !== null) renderSolverResults(null);
+  if (lastRecommendation || recommendationRequest !== null || deliverySolvePending || lastSolveRequest?.stock_settings) renderSolverResults(null);
 }
 
 function scheduleRecommendation() {
