@@ -1,3 +1,4 @@
+import { mountLocationPicker } from "./atlas_location_picker.js";
 import { renderAtlasSoilHistory } from "./soil_atlas_history.js";
 import { SOIL_SAMPLE_CHANGE } from "./soil_lab_samples.js";
 import { bindViewport, zoomBounds } from "./gestures.js";
@@ -66,6 +67,16 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     return field ? allRecords.filter(r => fieldKey(r) === fieldKey(field)) : [];
   };
 
+  const mapPicker = mountLocationPicker(frame, i18n, pickedBounds => {
+    void landAssessment.open({ newField: true, pickedBounds, target: "landName", layer });
+  });
+  const openMap = () => mapPicker.open(selectedField()?.field.box);
+  const pickButton = document.createElement("button");
+  pickButton.type = "button";
+  pickButton.className = "btn btn--outline atlas-pick-location";
+  byId("atlasEmpty").append(pickButton);
+  pickButton.addEventListener("click", openMap);
+
   function updateZoomButtons() {
     const available = frame.dataset.mapKind === "field";
     zoomIn.disabled = !available || zoom === maxZoom;
@@ -106,6 +117,9 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     root.querySelectorAll("[data-atlas-layer]").forEach(b => {
       b.setAttribute("aria-pressed", String(b.dataset.atlasLayer === layer));
     });
+    pickButton.textContent = mapPicker.label();
+    const locationOption = picker.querySelector('[data-pick-location]');
+    if (locationOption) locationOption.textContent = mapPicker.label();
     picker.options[0].textContent = i18n.t("home.chooseField");
   }
 
@@ -159,10 +173,14 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     archiveAvailable = true;
     fields = Array.from(groups.values());
     picker.replaceChildren(new window.Option(i18n.t("home.chooseField"), ""), ...fields.map(record => new window.Option(record.field.name, record.id)));
-    picker.disabled = !fields.length;
+    const locationOption = new window.Option(mapPicker.label(), "$pick");
+    locationOption.dataset.pickLocation = "";
+    picker.add(locationOption);
+    picker.disabled = false;
     const chosen = allRecords.find(record => record.id === selectedId) || previous || fields[0];
     const matching = chosen && groups.get(fieldKey(chosen));
     picker.value = matching?.id || "";
+    picker.dataset.previousField = picker.value;
     const requestedMap = allRecords.find(record => record.id === selectedId && record.data?.kind === "worldcover");
     if (requestedMap || fieldKey(previous) !== fieldKey(selectedField())) {
       layer = requestedMap?.data.layer || matching?.data?.layer || "tcc";
@@ -205,7 +223,9 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
 
   function selectLayer(value) {
     if (!selectedField()) {
-      openDetails("map-layers", { layer: value, target: "landLon" });
+      layer = value;
+      renderControls();
+      openMap();
       return;
     }
     layer = value;
@@ -237,6 +257,13 @@ export function mountMobileAtlas({ i18n, landAssessment, onSelection = () => {} 
     onReset: () => setZoom(1),
   });
   picker.addEventListener("change", () => {
+    if (picker.selectedOptions[0]?.hasAttribute("data-pick-location")) {
+      picker.value = picker.dataset.previousField || "";
+      openMap();
+      return;
+    }
+    mapPicker.close();
+    picker.dataset.previousField = picker.value;
     layer = selectedField()?.data?.layer || "tcc";
     setZoom(1);
     render();

@@ -403,3 +403,85 @@ html[data-ui-layout="mobile"] #mobileAtlas {
 #mobileAtlas .atlas-indices button:disabled {
   opacity: .88;
 }
+
+#mobileAtlas .atlas-empty:has(.atlas-pick-location) .atlas-empty-icon {
+  display: none;
+}
+
+#mobileAtlas .atlas-picking {
+  height: clamp(320px, 57dvh, 560px);
+}
+
+#mobileAtlas .atlas-picking > :not(.atlas-location-picker) {
+  visibility: hidden;
+}
+
+.atlas-location-picker:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  background: #edf2eb;
+  overflow: hidden;
+}
+
+.atlas-location-tiles {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#mobileAtlas .atlas-location-tiles img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  pointer-events: none;
+}
+
+.atlas-location-boundary:not([hidden]) {
+  position: absolute;
+  z-index: 1;
+  background: #47834940;
+  border: 2px solid #205e38;
+  pointer-events: none;
+}
+
+.atlas-location-credit {
+  position: absolute;
+  inset: 0 0 auto auto;
+  font-size: 11px;
+  background: white;
+}
+
+.atlas-location-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 4px;
+}
+
+.atlas-location-actions button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.atlas-location-picker small {
+  padding: 0 8px 6px;
+  text-align: center;
+}
+
+.atlas-saved-boundary:not([hidden]) {
+  border-style: dashed;
+  background: transparent;
+}
+
+.atlas-pick-location::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}

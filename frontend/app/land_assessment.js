@@ -18,6 +18,7 @@ export function mountLandAssessment({ i18n }) {
   let revision=0, record=null, map=null, corner=null, eopf=null, sentinel=null, records=[];
   let openRequest = 0;
   let gpsRequest = 0;
+  let returnToAtlasAfterSave = false;
   const status=v=>{q("landStatus").textContent=v;};
   const sameBox=(a,b)=>a?.length===4&&b?.length===4&&a.every((value,i)=>value===b[i]);
   function ensureName() {
@@ -136,6 +137,7 @@ export function mountLandAssessment({ i18n }) {
       await saveReport(r);
       await refresh(r.id);
       if (version === revision) status(t("saved"));
+      return version === revision;
     } catch { if (version === revision) { explicitAtlasSelection=previousSelection;status(t("saveFailed")); } }
   }
   async function online(load,kind) {
@@ -232,18 +234,25 @@ export function mountLandAssessment({ i18n }) {
   });
   renderLandNav();
   i18n.onLocaleChange(renderLandNav);
-  async function open({ fieldId, target, newField = false, layer, index } = {}) {
+  async function open({ fieldId, target, newField = false, pickedBounds, layer, index } = {}) {
     const dialog = q("landAssessmentDialog");
     const request = ++openRequest;
+    returnToAtlasAfterSave = Boolean(pickedBounds);
     explicitAtlasSelection = undefined;
     dialog.dataset.landFocused = String(Boolean(target) || document.documentElement.dataset.uiLayout === "mobile");
-    const page = layer || target === "landWorld"
+    const page = !pickedBounds && (layer || target === "landWorld")
       ? "layers"
       : target === "landOutput" ? "archive" : q(target)?.closest("[data-land-pane]")?.dataset.landPane;
     selectLandPage(page || "field");
     if (!dialog.open) dialog.showModal();
     dialog.scrollTo({top:0,behavior:"instant"});
     if (newField) q("landReset").click();
+    if (pickedBounds) {
+      setBox(pickedBounds);
+      const [west,south,east,north] = pickedBounds;
+      q("landLon").value = ((west + east) / 2).toFixed(7);
+      q("landLat").value = ((south + north) / 2).toFixed(7);
+    }
     try {
       await refresh(fieldId, () => dialog.open && request === openRequest);
       if (!dialog.open || request !== openRequest) return;
@@ -329,7 +338,8 @@ export function mountLandAssessment({ i18n }) {
         else if(f.box[0]>=map.box[0]&&f.box[1]>=map.box[1]&&f.box[2]<=map.box[2]&&f.box[3]<=map.box[3])data=await cropWorldMap(map,f.box);
       }
       if(version!==revision)return;
-      record=makeRecord(f,data);render();await persist(record);
+      record=makeRecord(f,data);render();
+      if (await persist(record) && returnToAtlasAfterSave && landDialog.open) landDialog.close();
     }catch(error){if(version===revision)fail(error);}finally{button.disabled=false;}
   });
   q("landRestore").addEventListener("click",()=>{

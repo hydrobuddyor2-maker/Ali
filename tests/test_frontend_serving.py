@@ -7,7 +7,7 @@ from horticalc import __version__
 from tests.frontend_assets import frontend_app_sources, frontend_module_entry, read_frontend_file
 
 EXPECTED_CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; "
     "connect-src 'self' https://earth-search.aws.element84.com "
     "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com "
     "https://planetarycomputer.microsoft.com https://maps.isric.org "
