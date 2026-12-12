@@ -415,6 +415,13 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
     void landAssessment.open({ fieldId: mapRecord?.id, target });
   }
 
+  function openReportRoute(button, route) {
+    if (!button.closest("#mobileReports")) return false;
+    if (["water-lab", "tissue", "soil"].includes(route)) shell.show(route, { detail: "history" });
+    else if (route === "solver") shell.show("nutrition", { detail: "history" });
+    else return false;
+    return true;
+  }
   document.addEventListener("click", event => {
     const button = event.target.closest("[data-dashboard-route]");
     if (!button) return;
@@ -442,10 +449,8 @@ export function mountDashboard({ i18n, shell, landAssessment, onAtlasSoil }) {
     if (menu.open) menu.close();
     // Reports must open the existing saved-record workspaces, not the
     // generic lab overview. The same shell owns Back and Forward.
-    if (button.closest("#mobileReports") && ["water-lab", "tissue", "soil"].includes(route)) {
-      shell.show(route, { detail: "history" });
-    } else if (route === "solver" && button.closest("#mobileReports")) shell.show("nutrition", { detail: "history" });
-    else if (route === "solver" && (mobile || button.closest("#mobileModules"))) shell.show("nutrition");
+    if (openReportRoute(button, route)) return;
+    if (route === "solver" && (mobile || button.closest("#mobileModules"))) shell.show("nutrition");
     else if (route === "stocks" && mobile) shell.show("stocks", { detail: "overview" });
     else if (route === "soil" && button.closest("#mobileAtlas")) {
       shell.show("soil", { detail: "analysis" });

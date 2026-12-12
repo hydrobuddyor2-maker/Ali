@@ -1,7 +1,6 @@
 import { workspaceHelp } from "./workspace_help.js";
 // Mobile Soil Laboratory view. Existing controller owns every measurement, report and persistence operation.
 import { renderSoilAssessment, renderSoilTexture } from "./soil_lab_visuals.js";
-import metadata from "./crop_profile_metadata.js";
 const ns="http://www.w3.org/2000/svg";
 const icons={samples:"home-layers",fields:"home-map",ph:"home-flask",coverage:"home-reports",ec:"home-drop",om:"home-leaf",physical:"home-layers",plus:"home-flask",compare:"home-modules",report:"home-reports"};
 const icon=id=>'<svg class="sl-icon" aria-hidden="true"><use href="#'+id+'"/></svg>';
@@ -72,12 +71,12 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  const texture=node("section","sl-mobile-detail");texture.dataset.slPane="texture";root.append(texture);
  const fertility=node("section","sl-mobile-detail");fertility.dataset.slPane="fertility";root.append(fertility);
  const physical=node("section","sl-mobile-detail");physical.dataset.slPane="physical";root.append(physical);
- const picker=document.createElement("dialog");picker.id="soilBankPicker";picker.className="sl-picker";root.append(picker);
+ const picker=document.createElement("section");picker.id="soilBankPicker";picker.className="sl-picker";picker.hidden=true;root.append(picker);
  const mobile=()=>document.documentElement.dataset.uiLayout==="mobile";
  const measurementTools=node("label","sl-measurement-tools");measurementTools.dataset.slPane="analysis";
  const groupTitle=node("span","");const groupSelect=node("select","");groupSelect.id="soilMeasurementGroup";
  measurementTools.append(groupTitle,groupSelect);q("soilMeasurements").before(measurementTools);
- let selectedGroup="basic";
+ let selectedGroup="all";
  function refreshMeasurementGroups(){
   const words=groupLabels[i18n.getLocale()]||groupLabels.en;
   groupTitle.textContent=words[5];
@@ -86,44 +85,46 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   for(const row of q("soilMeasurements").tBodies[0].rows){const key=row.querySelector("input")?.getAttribute("aria-label")||"";const group=soilMeasurementGroup(key);row.toggleAttribute("data-sl-physical",group==="physical");row.toggleAttribute("data-sl-filter-hidden",selectedGroup!=="all"&&selectedGroup!==group);}
  }
  groupSelect.addEventListener("change",()=>{selectedGroup=groupSelect.value;refreshMeasurementGroups();});
- function show(key){root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ function show(key){if(root.dataset.slPage!==key)closePicker(false);root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   root.querySelectorAll("[data-sl-pane]").forEach(e=>{e.toggleAttribute("data-sl-visible",e.dataset.slPane.split(" ").includes(key))});
   refreshMeasurementGroups();
   update();
  }
  function choices(id){const el=q(id);if(el.tagName==="SELECT")return [...el.options].filter(x=>!x.disabled).map(x=>[x.value,x.textContent]);
   const state=getState();if(id==="soilCrop")return Object.entries(state.schema?.crops||{}).map(([k,v])=>[k,i18n.getLocale()==="fa"?v:k]);
-  if(id==="soilStage"){const crop=q("soilCrop").value.toLowerCase().trim();
-   const documented=Object.values(metadata).filter(m=>m.crop===crop&&m.stage&&m.stage!=="base").map(m=>m.stage);
+  if(id==="soilStage"){
    const standard={vegetative:["Vegetative","رشد رویشی","Vegetativ","Vegetativo","Vegetatief","营养生长"],flowering:["Flowering","گل‌دهی","Blüte","Floración","Bloei","开花"],fruiting:["Fruiting","میوه‌دهی","Fruchtbildung","Fructificación","Vruchtvorming","结果"]};
    const index=Math.max(0,["en","fa","de","es","nl","zh"].indexOf(i18n.getLocale()));
-   return [...new Set([...Object.keys(standard),...documented])].map(k=>[k,standard[k]?.[index]||i18n.t("cropFilter.value."+k)]);
+   return Object.entries(standard).map(([k, names])=>[k,names[index]]);
   }return [];
  }
  let previousFocus=null;
+ function closePicker(restoreFocus=true){picker.hidden=true;picker.removeAttribute("open");if(restoreFocus)previousFocus?.focus({preventScroll:true});}
  function openPicker(id){const el=q(id);if(!el)return;previousFocus=document.activeElement;picker.dataset.navigationKey=id;picker.replaceChildren();
+  (el.closest("label")||el).after(picker);
   const h=node("h3","");h.textContent=el.closest("label")?.querySelector("span")?.textContent||el.getAttribute("aria-label")||local("method");picker.append(h);
-  const close=node("button","sl-close");close.type="button";close.textContent=text(25);close.onclick=()=>picker.close();picker.append(close);
+  const close=node("button","sl-close");close.type="button";close.textContent=text(25);close.onclick=()=>closePicker();picker.append(close);
   const search=document.createElement("input");search.type="search";search.placeholder=text(26);search.setAttribute("aria-label",text(26));picker.append(search);
   const list=node("div","sl-options");picker.append(list);
-  const render=()=>{list.replaceChildren();const term=search.value.toLocaleLowerCase();for(const [v,n] of choices(id)){if(!String(n).toLocaleLowerCase().includes(term))continue;const b=node("button","");b.type="button";b.textContent=n;b.setAttribute("aria-pressed",String(el.value===v));b.onclick=()=>{el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));picker.close()};list.append(b)}
+  const render=()=>{list.replaceChildren();const term=search.value.toLocaleLowerCase();for(const [v,n] of choices(id)){if(!String(n).toLocaleLowerCase().includes(term))continue;const b=node("button","");b.type="button";b.textContent=n;b.setAttribute("aria-pressed",String(el.value===v));b.onclick=()=>{el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));closePicker()};list.append(b)}
    if(!list.children.length){const p=node("p","");p.textContent=text(23);list.append(p)}};
-  search.addEventListener("input",render);render();if(!picker.open)picker.showModal();search.focus();
+  search.addEventListener("input",render);render();picker.hidden=false;picker.setAttribute("open","");search.focus();picker.scrollIntoView({block:"nearest"});
  }
- picker.addEventListener("close",()=>previousFocus?.focus({preventScroll:true}));
- picker.addEventListener("agrinest:dialog-replay",e=>{e.preventDefault();openPicker(e.detail)});
+ picker.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closePicker();}});
  const addChoice=(id)=>{const el=q(id);if(!el||el.dataset.slPicker)return;const b=node("button","sl-choice");b.type="button";b.dataset.slLabel="24";b.textContent=text(24);b.onclick=()=>openPicker(id);el.after(b);el.dataset.slPicker="1"};
- ["soilReference","soilCrop","soilStage","soilAtlasField","soilSavedSample","soilCompareWith"].forEach(addChoice);
+ ["soilCrop","soilStage"].forEach(addChoice);
  root.addEventListener("click", event => {
   const button = event.target.closest("[data-sl-go]");
   if (!button || !mobile()) return;
   const measure = button.dataset.slMeasure;
   if (button.dataset.slNew === "true") {
-    selectedGroup = "basic";
+    selectedGroup = "all";
     q("soilReset").click();
   }
   if(measure)selectedGroup=soilMeasurementGroup(measure);
   onNavigate(button.dataset.slGo, { scroll: !measure });
+  const bank = {reference:"soilReference",fields:"soilAtlasField"}[button.dataset.slGo];
+  if(bank){openPicker(bank);return;}
   if (!measure) return;
   const input = Array.from(q("soilMeasurements").querySelectorAll("input"))
     .find(field => field.getAttribute("aria-label") === measure);

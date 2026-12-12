@@ -108,10 +108,12 @@ export const detailRoutes = {
   history: "climateHistory", sensors: "climateSensorsPlanner", online: "climateCloudPlanner",
   report: "climateResult", vpd: "climateVpdGuide",
 };
+const measurementActions = new Set(["air_temp_c", "rh_percent", "co2_ppm", "ppfd_umol_m2_s", "leaf_temp_c"]);
 let revealFrame;
 export function revealClimateControl(action) {
-  const target = q(detailRoutes[action]);
   const dialog = q("climateDialog");
+  const target = measurementActions.has(action)
+    ? dialog.querySelector('input[aria-label="' + action + '"]') : q(detailRoutes[action]);
   if (!target || !dialog.open) return;
   for (let node = target; node && node !== dialog; node = node.parentElement) {
     if (node.tagName === "DETAILS") node.open = true;
@@ -131,8 +133,13 @@ const climateGroups = {
   analysis: ["sensors", "online", "reference", "vpd"],
 };
 
+function normalizeClimateAction(action) {
+  if (measurementActions.has(action)) return "readings";
+  if (["zone", "crop", "period"].includes(action)) return "context";
+  return action === "planning" ? "light" : action;
+}
 export function selectClimateDetail(action) {
-  const normalized = action === "planning" ? "light" : ["zone", "crop", "period"].includes(action) ? "context" : action;
+  const normalized = normalizeClimateAction(action);
   const group = Object.keys(climateGroups).find(key => climateGroups[key].includes(normalized));
   const nav = q("climateDetailLinks");
   for (const button of nav.querySelectorAll("[data-cl-group]")) {
@@ -189,10 +196,11 @@ export function bindClimateOverview({openDetail, refresh, setOffline, i18n}) {
     const button = event.target.closest("[data-cl-action]");
     if (!button) return;
     const metric = button.querySelector("[data-cl-value]")?.dataset.clValue;
-    const action = ({ zone_id: "zone", crop: "crop", period: "period" })[metric] || button.dataset.clAction;
+    const action = measurementActions.has(metric) ? metric
+      : ({ zone_id: "zone", crop: "crop", period: "period", dewpoint_c: "report" })[metric] || button.dataset.clAction;
     if (action==="overview") refresh();
     else if (action==="offline") setOffline();
-    else if (Object.prototype.hasOwnProperty.call(detailRoutes, action)) openDetail(action);
+    else if (Object.prototype.hasOwnProperty.call(detailRoutes, action) || measurementActions.has(action)) openDetail(action);
   });
   const nav=q("climateDetailLinks");
   function localize() {

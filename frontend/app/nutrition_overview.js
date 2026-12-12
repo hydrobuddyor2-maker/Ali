@@ -226,7 +226,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     panel.dataset.navigationKey = key;
     q("nutritionDetailTitle").textContent = t(key);
     const menu = q("nutritionStepMenu");
-    const steps = ["water", "ro", "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "checks", "report", "history"];
+    const steps = ["water", "ro", ...cropKeys, "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "checks", "report", "history"];
     if (!steps.includes(key)) steps.push(key);
     menu.replaceChildren(...steps.map(step => {
       const option = node("option", "", t(step));
@@ -236,8 +236,14 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     menu.value = key;
     menu.setAttribute("aria-label", t("workspace"));
     if(notice)body.append(node("p","nutrition-notice",notice));
-    if (key === "water") {
-      transfer(q("waterProfileSelect").closest(".water-control-group"));
+    if (cropKeys.includes(key)) {
+      transfer(q("cropFilter-" + key).closest("label"));
+    } else if (key === "water") {
+      const waterBank = q("waterProfileSelect");
+      transfer(waterBank.closest(".water-control-group"));
+      const loadSelection = () => { if (waterBank.value) q("loadWaterProfile").click(); };
+      waterBank.addEventListener("change", loadSelection);
+      cleanup.push(() => waterBank.removeEventListener("change", loadSelection));
       const saveWater = q("waterProfileName").closest(".water-control-group");
       transfer(q("waterUnitToggle").closest("label"));
       const table = q("waterValuesTable").parentElement;
@@ -368,7 +374,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     }
     workspaceHelp(body, "nutrition." + (["acid","temperature","method"].includes(key) ? "preparation" : key), i18n.getLocale(), { inside: true });
     q("nutritionDetailTitle").tabIndex = -1;
-    const entry = { ro: "osmosisPercent", volume: "configLiters" }[key];
+    const entry = { ro: "osmosisPercent", volume: "configLiters", water: "waterProfileSelect", cultivation: "cropFilter-cultivation", substrates: "cropFilter-substrates", crop: "cropFilter-crop", stage: "cropFilter-stage" }[key];
     (q(entry) || q("nutritionDetailTitle")).focus({ preventScroll: true });
   }
   q("nutritionStepMenu").addEventListener("change", event => open(event.target.value));
