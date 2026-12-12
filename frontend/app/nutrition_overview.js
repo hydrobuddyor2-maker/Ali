@@ -1,4 +1,4 @@
-import { downloadFarmerText } from "./farmer_report.js";
+import { addNutritionReportActions } from "./nutrition_report_actions.js";
 import { workspaceHelp } from "./workspace_help.js";
 const words = {
   en: ["Nutrition Engine","Manual nutrition · Fertilizer recipes","Recipe workspace","Not calculated","Calculation available","Water & treatment","Water analysis","Enter or load sample","RO & mixing","Not configured","Crop & growth profile","Cultivation","Substrate","Crop","Growth stage","Formula & fertilizer","Formula bank","matching formulas","Fertilizer bank","fertilizers","Solution & preparation","Final volume","Acid & pH","Water temperature","Preparation method","Direct / A/B / multi","Nutrient targets","Edit","Calculate","Report","Checks","Recipe history","No current calculation. Calculate first.","Preparation checks","Analytical uncertainty","Advanced chemistry","Nutrient comparison","Preparation plan","Copy report","Close","Calculating…"],
@@ -11,6 +11,16 @@ const words = {
 const names = ["title","subtitle","workspace","uncalculated","calculated","waterGroup","water","waterHint","ro","notConfigured","cropGroup","cultivation","substrates","crop","stage","formulaGroup","formula","matching","fertilizer","fertilizers","solutionGroup","volume","acid","temperature","method","methods","targets","edit","calculate","report","checks","history","noResult","prepChecks","inventory","chemistry","comparison","prepPlan","copy","close","calculating"];
 const elements = ["N_total","P","K","Ca","Mg","S","Fe","Mn","Zn","Cu","B","Mo"];
 const cropKeys = ["cultivation","substrates","crop","stage"];
+const guidedSteps = ["water", "ro", ...cropKeys, "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "report"];
+const guideLabels = {
+  en:["Previous","Continue","Calculate recipe","Step","Select formula"],
+  fa:["مرحله قبل","ادامه","محاسبه نسخه","مرحله","انتخاب فرمول"],
+  de:["Zurück","Weiter","Rezept berechnen","Schritt","Formel wählen"],
+  es:["Anterior","Continuar","Calcular receta","Paso","Elegir fórmula"],
+  nl:["Vorige","Verder","Recept berekenen","Stap","Formule kiezen"],
+  zh:["上一步","继续","计算配方","步骤","选择配方"],
+};
+
 const q = id => document.getElementById(id);
 const node = (tag, cls, value) => {
   const result = document.createElement(tag);
@@ -79,6 +89,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
   let running = false;
   let scheduled = false;
   let reportRevision = 0;
+  let checkReport = () => {};
   function section(number, title) {
     const panel = node("section", "nutrition-panel");
     const heading = node("h3");
@@ -177,6 +188,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     if (activeCrop) sectionRoot.querySelector('[data-nutrition-crop="' + activeCrop + '"]')?.focus({ preventScroll: true });
   }
   function restore() {
+    checkReport = () => {};
     for (const reset of cleanup.splice(0).reverse()) reset();
     for (const { element, placeholder, hidden } of moved.reverse()) {
       placeholder.replaceWith(element);
@@ -216,6 +228,30 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     }
     if (!solver.lastResult) body.append(node("p","hint",t("noResult")));
   }
+  function calculateFromOverview() {
+    open("overview");
+    root.querySelector('[data-nutrition-action="calculate"]').click();
+  }
+  function renderJourney(key) {
+    const bar = q("nutritionJourney");
+    const index = guidedSteps.indexOf(key);
+    bar.replaceChildren();
+    bar.hidden = index < 0;
+    if (index < 0) return;
+    const labels = guideLabels[i18n.getLocale()] || guideLabels.en;
+    const progress = node("progress");
+    progress.max = guidedSteps.length;
+    progress.value = index + 1;
+    progress.setAttribute("aria-label", labels[3]);
+    bar.append(node("span", "", labels[3]+" "+(index+1)+" / "+guidedSteps.length+" · "+t(key)), progress);
+    const add = (label, action, primary) => {
+      const button = node("button", primary ? "btn btn--solver-primary" : "btn btn--outline", label);
+      button.type = "button";button.addEventListener("click", action);bar.append(button);
+    };
+    if(index>0)add(labels[0],()=>open(guidedSteps[index-1]),false);
+    if(key==="method")add(labels[2],calculateFromOverview,true);
+    else if(index<guidedSteps.length-1)add(labels[1],()=>open(guidedSteps[index+1]),true);
+  }
   function renderDetail(key) {
     if (!key || key === "overview") { refresh(); return; }
     panel.hidden = false;
@@ -224,6 +260,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     pendingNotice = "";
     const revision = ++reportRevision;
     panel.dataset.navigationKey = key;
+    renderJourney(key);
     q("nutritionDetailTitle").textContent = t(key);
     const menu = q("nutritionStepMenu");
     const steps = ["water", "ro", ...cropKeys, "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "checks", "comparison", "inventory", "chemistry", "report", "history"];
@@ -271,11 +308,12 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
           if (!option.value || !option.textContent.toLocaleLowerCase().includes(query)) continue;
           const item = node("button", "btn btn--outline", option.textContent);
           item.type = "button";
+          item.dataset.formulaId = option.value;
           item.setAttribute("aria-pressed", String(option.selected));
           item.addEventListener("click", async () => {
             select.value = option.value;
             select.dispatchEvent(new Event("change", { bubbles: true }));
-            if (await profiles.loadSelected() && revision === reportRevision) open("overview");
+            if (await profiles.loadSelected() && revision === reportRevision) open("fertilizer");
           });
           list.append(item);
         }
@@ -323,29 +361,31 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
       if (!solver.lastResult) {
         body.append(node("p","hint",t("noResult")));
         const calculate=node("button","btn btn--solver-primary",t("calculate"));calculate.type="button";
-        calculate.addEventListener("click",()=>{open("overview");root.querySelector('[data-nutrition-action="calculate"]').click();});body.append(calculate);
+        calculate.addEventListener("click",calculateFromOverview);body.append(calculate);
       } else {
         const result = solver.lastResult;
+        const reportContent = node("section","nutrition-report-content");
         const output = node("pre","nutrition-printable",t("calculating"));
-        body.append(output);
+        reportContent.append(output);
+        body.append(reportContent);
         solver.buildPrintableReport().then(text => {
           if (revision !== reportRevision || panel.hidden || solver.lastResult !== result) return;
           output.textContent = text || t("noResult");
           if (!text) return;
-          const copy = node("button","btn btn--outline",t("copy"));
-          copy.type = "button";
-          copy.addEventListener("click",() => { if (solver.lastResult === result) void notifications.copyText(text); });
-          const download = node("button","btn btn--outline",i18n.t("tissue.manualDownload"));
-          download.type = "button";
-          download.addEventListener("click", () => { if (solver.lastResult === result) downloadFarmerText(text, "nutrition"); });
+          const current = () => revision === reportRevision && !panel.hidden && solver.lastResult === result;
           const comparison = node("button", "btn btn--outline", t("comparison"));
           comparison.type = "button";
           comparison.addEventListener("click", () => {
             open("comparison");
           });
           const commands = node("div", "nutrition-report-actions");
-          commands.append(download, copy, comparison);
-          body.insertBefore(commands, output);
+          addNutritionReportActions({ commands, output:reportContent, text, i18n, notifications, current });
+          commands.append(comparison);
+          body.insertBefore(commands, reportContent);
+          checkReport = () => {
+            if (current()) return;
+            commands.remove();output.textContent = t("noResult");
+          };
           const industrial = node("label", "toggle");
           const toggle = node("input");
           toggle.type = "checkbox";
@@ -413,7 +453,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
   function queueRefresh() {
     if (scheduled || (!shell.isActive("nutrition") && panel.hidden)) return;
     scheduled = true;
-    window.requestAnimationFrame(()=>{ scheduled = false; refresh(); });
+    window.requestAnimationFrame(()=>{ scheduled = false; checkReport(); refresh(); });
   }
   const observer = new window.MutationObserver(queueRefresh);
   for (const id of ["profileSelect","solverTargetsTable","solverAllowedCount","solverTargetsResultsTable","profileName","cropProfileFilters"]) {
@@ -425,6 +465,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     if (panel.hidden) return;
     const key = panel.dataset.navigationKey;
     q("nutritionDetailTitle").textContent = t(key);
+    renderJourney(key);
     workspaceHelp(body, "nutrition." + (["acid","temperature","method"].includes(key) ? "preparation" : key), i18n.getLocale(), { inside: true });
   });
   return { refresh, renderDetail, leaveDetail, startIndustrialRecipe() {
