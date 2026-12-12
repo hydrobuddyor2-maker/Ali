@@ -185,6 +185,7 @@ export function selectClimateDetail(action) {
     child.toggleAttribute("data-detail-hidden", focused && !pane);
   }
   const zonePanel = overview.querySelector(".climate-zone-panel");
+  q("climateReportNavigation").hidden = !report;
   for (const label of zonePanel.querySelectorAll(".climate-grid > label")) {
     label.toggleAttribute("data-detail-hidden", focused && history && !label.querySelector("#climateZone, #climateStation"));
   }
@@ -193,6 +194,8 @@ export function selectClimateDetail(action) {
     if (child.tagName === "LEGEND") continue;
     child.toggleAttribute("data-detail-hidden", focused && ((normalized === "targets") !== (child === targetFields)));
   }
+  if (report) q("climateResult").after(actions);
+  else q("climateStatus").before(actions);
   for (const id of ["climateCalculate", "climateReset"]) {
     q(id).toggleAttribute("data-detail-hidden", focused && report);
   }

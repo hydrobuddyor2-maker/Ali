@@ -119,7 +119,7 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
       spectrum.closest("label").hidden=unit.value!=="lux";
       for(const input of [factor,calibration])input.closest("label").hidden=unit.value!=="lux"||spectrum.value!=="calibrated";
     };
-    unit.addEventListener("change",updateSpectrum);spectrum.addEventListener("change",updateSpectrum);updateSpectrum();
+    unit.addEventListener("change",updateSpectrum);spectrum.addEventListener("change",updateSpectrum);row.updateSpectrum=updateSpectrum;updateSpectrum();
     intervals.append(wrap);
     invalidate();
   }
@@ -206,7 +206,7 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
     setBank(bank) {
       referenceBank = bank;
       refreshBankSelect(crop, Object.keys(bank.crop_dli || {}), "lightCrop_");
-      for (const row of rows) refreshSpectrum(row.spectrum);
+      for (const row of rows) {refreshSpectrum(row.spectrum);row.updateSpectrum();}
       picker.setBank(bank);
     },
   };

@@ -699,6 +699,10 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
   --cl-detail-accent: #378657;
 
   color: var(--app-text);
+  max-inline-size: min(100% - 1rem, 66rem);
+  max-block-size: calc(100dvh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
+  scroll-padding-block: 5rem 1rem;
 }
 
 #climateDialog[data-cl-detail-group="planning"] {
@@ -805,13 +809,6 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
 
 
 /* Climate detail only: farmer-oriented hierarchy, no dashboard changes. */
-#climateDialog {
-  max-inline-size: min(100% - 1rem, 66rem);
-  max-block-size: calc(100dvh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  overscroll-behavior: contain;
-  scroll-padding-block: 5rem 1rem;
-}
-
 #climateDialog .cl-flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -10,7 +10,8 @@ import { mountLightPlanner } from "./climate_light_planner.js";
 import { mountClimateEngineering } from "./climate_engineering.js";
 import { mountClimateCloud } from "./climate_cloud.js";
 import { mountClimateSensors } from "./climate_sensors.js";
-import { printFarmerReport } from "./farmer_report.js";
+import { printFarmerReport, farmerReportText } from "./farmer_report.js";
+import { makeWaterReportPdf } from "./water_lab_pdf.js";
 
 const fields = [
   ["air_temp_c", "°C"], ["rh_percent", "%"], ["leaf_temp_c", "°C"],
@@ -128,7 +129,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     renderEmptyReport();
     clearOverview();
     q("climateStatus").textContent = "";
-    q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = true;
+    q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = q("climatePdf").disabled = true;
   }
 
   function clearHistory() {
@@ -137,7 +138,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     refreshOverview();
     q("climateHistoryResult").replaceChildren();
     q("climateHistoryStatus").textContent = "";
-    q("climateHistoryExport").disabled = q("climateHistoryPrint").disabled = true;
+    q("climateHistoryExport").disabled = q("climateHistoryPrint").disabled = q("climateHistoryPdf").disabled = true;
   }
 
   fields.forEach(([key, unit], index) => {
@@ -220,6 +221,9 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     meta.className = "cl-report-meta";
     for (const [key,value] of [["zone",data.reading.zone_id],["station",data.reading.station_id],["crop",data.reading.crop ? t("lightCrop_"+data.reading.crop) : null],["expertPeriod",data.reading.period ? t(data.reading.period==="day"?"expertDay":"expertNight") : null],["timestamp",data.reading.timestamp]]) {
       if (value) meta.append(element("p", t(key)+" · "+value));
+    }
+    for (const [key,unit] of fields.slice(0,12)) {
+      if (Number.isFinite(data.reading[key])) meta.append(element("p",t(key)+" · "+formatNumber(data.reading[key])+" "+unit));
     }
     root.replaceChildren(meta, summary);
     const overview = q("climateOverviewMetrics");
@@ -340,7 +344,11 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     const scroller = element("div");
     scroller.className = "climate-table-scroll";
     scroller.append(table);
-    root.append(legend, canvas, scroller);
+    const context=element("div");context.className="cl-report-meta";
+    for (const [key,value] of [["zone",q("climateZone").value],["station",q("climateStation").value],["journalDate",q("climateHistoryDate").value]]) {
+      if(value)context.append(element("p",t(key)+" · "+value));
+    }
+    root.append(context, legend, canvas, scroller);
     drawTimeline(canvas, data.entries, formatNumber);
     renderClimateHistoryVisuals(root,data.entries,t,formatNumber);
   }
@@ -359,7 +367,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       dayReport = data;
       renderHistory(data);
       refreshOverview();
-      q("climateHistoryExport").disabled = q("climateHistoryPrint").disabled = !data.entries.length;
+      q("climateHistoryExport").disabled = q("climateHistoryPrint").disabled = q("climateHistoryPdf").disabled = !data.entries.length;
     } catch (error) {
       if (revision === journalRevision) q("climateHistoryStatus").textContent = `${t("journalError")} · ${error.message}`;
     }
@@ -392,7 +400,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       renderReading(data);
       refreshOverview();
       onReading?.(data);
-      q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = false;
+      q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = q("climatePdf").disabled = false;
       q("climateStatus").textContent = t(save ? (data.inserted ? "readingSaved" : "alreadySaved") : "done");
       if (!automatic && q("climateDialog").open && q("climateDialog").dataset.clFocused === "true") openOverviewDetail("report");
       if (save) {
@@ -433,7 +441,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   q("climateCopy").addEventListener("click", async () => {
     if (!report) return;
     try {
-      await copyText("Agrinest NutriLab\n" + t("expertTitle") + "\n" + q("climateResult").innerText, i18n.t("errors.copyFailed"));
+      await copyText(farmerReportText(q("climateResult")), i18n.t("errors.copyFailed"));
     } catch (error) { q("climateStatus").textContent = error.message; }
   });
   lightPicker = mountLightPlanner({ api, i18n, exportReport });
@@ -457,6 +465,23 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
   q("climateOnlineMode").addEventListener("click", () => openOverviewDetail("online"));
   q("climatePrint").addEventListener("click", () => { if (report) printFarmerReport(q("climateResult"), i18n); });
   q("climateHistoryPrint").addEventListener("click", () => { if (dayReport?.entries.length) printFarmerReport(q("climateHistoryResult"), i18n); });
+  function bindPdf(id,rootId,statusId,revisionNow) {
+    const button=q(id);
+    button.addEventListener("click",async()=>{
+      if(button.disabled)return;
+      const revision=revisionNow();button.disabled=true;
+      try {
+        const blob=await makeWaterReportPdf(farmerReportText(q(rootId)),i18n.getLocale()==="fa");
+        if(revision!==revisionNow())return;
+        const url=window.URL.createObjectURL(blob),link=element("a");
+        link.href=url;link.download="agrinest-"+id+".pdf";link.click();
+        window.setTimeout(()=>window.URL.revokeObjectURL(url),1000);
+      }catch(error){if(revision===revisionNow())q(statusId).textContent=error.message;}
+      finally{if(revision===revisionNow())button.disabled=false;}
+    });
+  }
+  bindPdf("climatePdf","climateResult","climateStatus",()=>readingRevision);
+  bindPdf("climateHistoryPdf","climateHistoryResult","climateHistoryStatus",()=>journalRevision);
   setMode(false);
   q("openClimate").addEventListener("click", () => {
     openOverviewDetail("context", document.documentElement.dataset.uiLayout === "mobile");
@@ -466,6 +491,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     }
   });
   for (const id of ["climateZone", "climateStation"]) q(id).addEventListener("input", () => {
+    q(id).removeAttribute("aria-invalid");
     clearReport();
     if (q("climateHistory").open) void loadHistory();
     else clearHistory();
