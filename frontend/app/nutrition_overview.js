@@ -214,7 +214,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     panel.dataset.navigationKey = key;
     q("nutritionDetailTitle").textContent = t(key);
     const menu = q("nutritionStepMenu");
-    const steps = ["water", "ro", "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "checks", "report"];
+    const steps = ["water", "ro", "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "checks", "report", "history"];
     if (!steps.includes(key)) steps.push(key);
     menu.replaceChildren(...steps.map(step => {
       const option = node("option", "", t(step));
@@ -294,6 +294,12 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     else if (["acid","temperature","method"].includes(key)) {
       for (const element of stocks.manualSetupNodes(key)) transfer(element);
       if (key === "method") body.prepend(routeSwitch());
+    } else if (key === "history") {
+      const card = q("solverHistoryCard");
+      const wasOpen = card.open;
+      transfer(card);
+      card.open = true;
+      cleanup.push(() => { card.open = wasOpen; });
     } else if (key === "report") {
       if (!solver.lastResult) {
         body.append(node("p","hint",t("noResult")));
@@ -370,8 +376,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
   root.addEventListener("click",async event => {
     const key = event.target.closest("[data-nutrition-action]")?.dataset.nutritionAction;
     if (!key) return;
-    if (key === "history") shell.show("reports");
-    else if (key === "calculate") {
+    if (key === "calculate") {
       if (running) return;
       if(!solver.hasWueDraft&&!Object.entries(solver.targets).some(([k,v])=>!["Na","Cl"].includes(k)&&Number.isFinite(v))){open("formula",ex(2));return;}
       if(!solver.allowedFertilizers.length){open("fertilizer",ex(3));return;}

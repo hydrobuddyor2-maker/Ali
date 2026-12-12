@@ -99,7 +99,8 @@ export function renderClimateOverview(report, day, i18n, selected) {
   renderTrend(entries);
 }
 export const detailRoutes = {
-  context: "climateZone", readings: "climateFields", calculate: "climateCalculate",
+  context: "climateZone", zone: "climateZone", crop: "climateExpertCrop", period: "climateExpertPeriod",
+  readings: "climateFields", calculate: "climateCalculate",
   reference: "climateV4References", targets: "climatePresetPicker",
   planning: "climateLightPlanner", light: "climateLightPlanner",
   engineering: "climateEngineeringPlanner", ventilation: "climateVentPlanner",
@@ -131,7 +132,7 @@ const climateGroups = {
 };
 
 export function selectClimateDetail(action) {
-  const normalized = action === "planning" ? "light" : action;
+  const normalized = action === "planning" ? "light" : ["zone", "crop", "period"].includes(action) ? "context" : action;
   const group = Object.keys(climateGroups).find(key => climateGroups[key].includes(normalized));
   const nav = q("climateDetailLinks");
   for (const button of nav.querySelectorAll("[data-cl-group]")) {
@@ -185,8 +186,10 @@ export function selectClimateDetail(action) {
 
 export function bindClimateOverview({openDetail, refresh, setOffline, i18n}) {
   q("climateV4").addEventListener("click",event=>{
-    const action=event.target.closest("[data-cl-action]")?.dataset.clAction;
-    if (!action) return;
+    const button = event.target.closest("[data-cl-action]");
+    if (!button) return;
+    const metric = button.querySelector("[data-cl-value]")?.dataset.clValue;
+    const action = ({ zone_id: "zone", crop: "crop", period: "period" })[metric] || button.dataset.clAction;
     if (action==="overview") refresh();
     else if (action==="offline") setOffline();
     else if (Object.prototype.hasOwnProperty.call(detailRoutes, action)) openDetail(action);
