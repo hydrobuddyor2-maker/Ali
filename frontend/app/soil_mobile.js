@@ -173,12 +173,13 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   editReport.textContent=text(1);editReport.hidden=current==="analysis";
   emptyReport.textContent=text(23);emptyReport.hidden=Boolean(report);
  }
+ function displayStat(key,value,set){const percent=["coverage","score"].includes(key);set(key,percent&&Number.isFinite(value)?Math.round(value*10)/10:value,percent?"%":"");}
  function update(){const {report,input,stats,schema}=getState();refreshNavigation(report);const rows=report?.laboratory_report?.rows||[];const find=k=>rows.find(r=>r.key===k);const f=report?.fertility_screen;
   ui.querySelectorAll("[data-sl-label]").forEach(e=>e.textContent=text(Number(e.dataset.slLabel)));
   root.querySelectorAll(".sl-choice").forEach(e=>e.textContent=text(24));
   const values={samples:schema?stats.samples:null,fields:schema?stats.fields:null,coverage:f?.coverage_percent,score:f?.score_percent};
   const set=(key,value,suffix="")=>ui.querySelectorAll('[data-sl-value="'+key+'"]').forEach(e=>e.textContent=Number.isFinite(value)?format(value)+suffix:"—");
-  for(const k of ["samples","fields","coverage","score"])set(k,["coverage","score"].includes(k)&&Number.isFinite(values[k])?Math.round(values[k]*10)/10:values[k],["coverage","score"].includes(k)?"%":"");
+  for(const k of ["samples","fields","coverage","score"])displayStat(k,values[k],set);
   for(const k of [...nutrients,"pH","EC","OM","sand","silt","clay"]){const r=find(k);const valid=r&&(!nutrients.includes(k)||r.unit==="mg/kg_dry_soil");set(k,valid?r.value:null,["OM","sand","silt","clay"].includes(k)?"%":"")}
   const assessed=ui.querySelector("[data-sl-assessed]");assessed.dir="ltr";assessed.textContent=(Number.isFinite(f?.assessed_count)?format(f.assessed_count):"—")+" / "+format(6);
   const arc=ui.querySelector("[data-sl-arc]");

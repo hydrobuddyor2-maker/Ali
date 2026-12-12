@@ -289,7 +289,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
         row.method.value = measurement.method;
       }
       soilDraft?.save();
-      if (document.documentElement.dataset.uiLayout === "mobile") onSoilNavigate?.("analysis");
+      if (document.documentElement.dataset.uiLayout === "mobile" || q("soilTestDialog").dataset.slRouted === "true") onSoilNavigate?.("analysis");
       q("soilCalculate").click();
     } catch (error) { q("soilStatus").textContent = error.message; }
   });
