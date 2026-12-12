@@ -122,6 +122,38 @@ export function manualReportAllowed(result) {
   return eligible && (!checks || checks.can_export_manual === true) && (!result?.delivery_plan || result.delivery_plan.exportable);
 }
 
+function reportCalculationStatus(result, verified, t) {
+  const diagnostics = result?.nutrient_diagnostics;
+  const labReview = diagnostics?.lab_priority_review;
+  const appliedLabSources = new Set(
+    (labReview?.decisions || []).filter(decision => decision.applied === true)
+      .flatMap(decision => (decision.evidence || []).map(row => row.laboratory)),
+  );
+  const waterUsed = Object.values(diagnostics?.elements || {}).some(row =>
+    row.water_state === "reported" || row.water_known_contribution_mg_per_l > 0,
+  );
+  const reportStatus = verified && result.delivery_checks?.can_apply === true
+    && result.delivery_plan?.exportable === true;
+  const status = "solver.reportStatus.";
+  const inputs = [
+    ["water.title", waterUsed ? "used" : "waterUnquantified"],
+    ["contextTools.soil", labInputStatus(appliedLabSources.has("soil"), labReview?.soil_linked)],
+    ["contextTools.tissue", labInputStatus(
+      appliedLabSources.has("tissue") || Boolean(diagnostics?.tissue_wue_draft), labReview?.tissue_linked,
+    )],
+  ];
+  return [
+    t(status + "title", { status: t(status + (reportStatus ? "executable" : "draft")) }),
+    ...(verified && !reportStatus ? [t(status + "deliveryUnverified")] : []),
+    ...inputs.map(([label, state]) => `${t(label)} — ${t(status + state)}`),
+  ].join("\n");
+}
+
+function labInputStatus(used, linked) {
+  if (used) return "used";
+  return linked ? "reviewedOnly" : "notLinked";
+}
+
 export function buildReviewedSolverPrintableText(options) {
   const { result, t, units, allowManualReport = false } = options;
   const plan = result?.delivery_plan;
@@ -134,7 +166,8 @@ export function buildReviewedSolverPrintableText(options) {
   const deliveryText = verified && plan?.exportable ? buildStockClipboardText(plan, t, units) : "";
   // Unverified output is never a stock/injection instruction, even when a manual dose report is requested.
   const heading = verified ? "" : manual ? t("solver.diagnostic.manualAdvisory") : t("solver.diagnostic.draft_only");
-  return [heading, text, review, deliveryText].filter(Boolean).join("\n\n");
+  const status = reportCalculationStatus(result, verified, t);
+  return [status, heading, text, review, deliveryText].filter(Boolean).join("\n\n");
 }
 
 export async function buildCurrentSolverPrintableText({ result, request, api, t, units, allowManualReport, isCurrent, getScienceReport }) {

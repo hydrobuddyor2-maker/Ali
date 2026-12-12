@@ -6,6 +6,7 @@ import {
   formatSolverHistorySummary,
 } from "../../frontend/app/history.js";
 import { buildReviewedSolverPrintableText, buildSolverPrintableText, manualReportAllowed } from "../../frontend/app/solver_printable.js";
+import solverReports from "../../frontend/i18n/solver_reports.js";
 import { createUnitService } from "../../frontend/app/units.js";
 
 const t = (key, params = {}) => `${key}${params.unit ? ` (${params.unit})` : ""}`;
@@ -118,4 +119,62 @@ test("manual report override never changes the dose or unlocks unverified stock 
   const unknown = { ...result, nutrient_diagnostics: { ...result.nutrient_diagnostics, manual_nutrient_limits: { can_export_with_warning: false } } };
   assert.equal(manualReportAllowed(unknown), false);
   assert.doesNotMatch(buildReviewedSolverPrintableText({ ...options, result: unknown, allowManualReport: true }), /Calcium material/);
+});
+
+test("farmer report uses applied evidence and separates a reviewed laboratory from a used laboratory", () => {
+  const result = {
+    nutrient_diagnostics: {
+      feasibility: { application_status: "draft_only", warnings: [] },
+      elements: { Ca: { water_state: "reported", water_known_contribution_mg_per_l: 0 } },
+      lab_priority_review: {
+        soil_linked: true,
+        tissue_linked: true,
+        decisions: [
+          { element: "K", applied: true, direction: "over", priority: 1, evidence: [{ laboratory: "soil", value: 120, unit: "mg/kg" }] },
+          { element: "N_total", applied: false, reason: "no_active_target", evidence: [{ laboratory: "tissue", value: 2, unit: "%" }] },
+        ],
+      },
+    },
+  };
+  const labels = { "water.title": "آزمایش آب", "contextTools.soil": "آزمایش خاک", "contextTools.tissue": "بافت گیاه" };
+  const translate = (key, params = {}) =>
+    (solverReports.fa[key] ?? labels[key] ?? key).replace("{status}", params.status ?? "");
+  const text = buildReviewedSolverPrintableText({ result, units: createUnitService(), t: translate, liters: 10 });
+  assert.match(text, /^وضعیت نسخه — پیش‌نویس/m);
+  assert.match(text, /^آزمایش آب — در محاسبه استفاده شد$/m);
+  assert.match(text, /^آزمایش خاک — در محاسبه استفاده شد$/m);
+  assert.match(text, /^بافت گیاه — بررسی شد، اثری در محاسبه نداشت$/m);
+  assert.doesNotMatch(text, /نسخه قابل اجرا/);
+});
+
+test("farmer report reserves executable status for verified targets and an approved exportable delivery plan", () => {
+  const units = createUnitService();
+  const result = {
+    nutrient_diagnostics: {
+      feasibility: { application_status: "verified_targets", warnings: [] },
+      elements: { Ca: { water_state: "assumed_zero_ro", water_known_contribution_mg_per_l: 0 } },
+    },
+    delivery_checks: { can_apply: true, blocking_reasons: [] },
+    delivery_plan: { exportable: true, mode: "direct", liters: 10, tanks: [], findings: [], ingredients: [] },
+  };
+  const translate = (key, params = {}) => [key, params.status].filter(Boolean).join(" ");
+  const status = value => buildReviewedSolverPrintableText({ result: value, units, t: translate, liters: 10 });
+  assert.match(status(result), /^solver\.reportStatus\.title solver\.reportStatus\.executable/m);
+  assert.match(status(result), /water\.title — solver\.reportStatus\.waterUnquantified/);
+  assert.match(status(result), /contextTools\.soil — solver\.reportStatus\.notLinked/);
+  const unchecked = status({ ...result, delivery_plan: undefined, delivery_checks: undefined });
+  assert.match(unchecked, /^solver\.reportStatus\.title solver\.reportStatus\.draft/m);
+  assert.match(unchecked, /solver\.reportStatus\.deliveryUnverified/);
+  const blocked = status({ ...result, delivery_checks: { can_apply: false, blocking_reasons: ["pair_risk"] } });
+  assert.match(blocked, /^solver\.reportStatus\.title solver\.reportStatus\.draft/m);
+  const wue = {
+    ...result,
+    nutrient_diagnostics: {
+      ...result.nutrient_diagnostics,
+      feasibility: { application_status: "draft_only", warnings: [] },
+      tissue_wue_draft: {},
+    },
+  };
+  assert.match(status(wue), /contextTools\.tissue — solver\.reportStatus\.used/);
+  assert.doesNotMatch(status(wue), /solver\.reportStatus\.executable/);
 });

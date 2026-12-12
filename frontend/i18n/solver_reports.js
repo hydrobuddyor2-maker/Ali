@@ -1,5 +1,13 @@
 export default {
   "de": {
+    "solver.reportStatus.title": "Rezeptstatus — {status}",
+    "solver.reportStatus.executable": "Anwendbares Rezept",
+    "solver.reportStatus.draft": "Entwurf",
+    "solver.reportStatus.used": "In der Berechnung verwendet",
+    "solver.reportStatus.reviewedOnly": "Geprüft, ohne Einfluss auf die Berechnung",
+    "solver.reportStatus.notLinked": "Nicht in diese Berechnung aufgenommen",
+    "solver.reportStatus.waterUnquantified": "Keine auswertbaren quantitativen Wasserdaten",
+    "solver.reportStatus.deliveryUnverified": "Die Berechnung hat ihre Ziele erreicht. Der Ausbringungsplan ist noch nicht bestätigt.",
     "solver.strictReport": "Strenge Rezeptfreigabe",
     "solver.diagnosticCopy": "Diagnosebericht kopieren",
     "solver.diagnostic.targetDeviation": "{element}: Ziel {target}, berechnet {actual}, Abweichung {amount} (mg/L).",
@@ -8,6 +16,14 @@ export default {
     "solver.diagnostic.manualAdvisory": "Manuelle Rezeptur: Nährstoffgrenzen bleiben in der Berechnung. Prüfen Sie die nicht bestätigten Abweichungen vor Gebrauch."
   },
   "en": {
+    "solver.reportStatus.title": "Recipe status — {status}",
+    "solver.reportStatus.executable": "Executable recipe",
+    "solver.reportStatus.draft": "Draft",
+    "solver.reportStatus.used": "Used in the calculation",
+    "solver.reportStatus.reviewedOnly": "Reviewed; did not affect this calculation",
+    "solver.reportStatus.notLinked": "Not included in this calculation",
+    "solver.reportStatus.waterUnquantified": "No usable quantified water data",
+    "solver.reportStatus.deliveryUnverified": "The calculation met its targets. The delivery plan is still unverified.",
     "solver.strictReport": "Strict prescription approval",
     "solver.diagnosticCopy": "Copy diagnostic report",
     "solver.diagnostic.targetDeviation": "{element}: target {target}, calculated {actual}, signed deviation {amount} (mg/L).",
@@ -16,6 +32,14 @@ export default {
     "solver.diagnostic.manualAdvisory": "Manual prescription: nutrient limits remain in the calculation. This unverified manual dose report contains deviations; review before use."
   },
   "es": {
+    "solver.reportStatus.title": "Estado de la receta — {status}",
+    "solver.reportStatus.executable": "Receta aplicable",
+    "solver.reportStatus.draft": "Borrador",
+    "solver.reportStatus.used": "Usado en el cálculo",
+    "solver.reportStatus.reviewedOnly": "Revisado, sin efecto en el cálculo",
+    "solver.reportStatus.notLinked": "No incluido en este cálculo",
+    "solver.reportStatus.waterUnquantified": "Sin datos cuantitativos de agua utilizables",
+    "solver.reportStatus.deliveryUnverified": "El cálculo alcanzó los objetivos. El plan de aplicación sigue sin verificarse.",
     "solver.strictReport": "Aprobación estricta de receta",
     "solver.diagnosticCopy": "Copiar informe de diagnóstico",
     "solver.diagnostic.targetDeviation": "{element}: objetivo {target}, calculado {actual}, desviación {amount} (mg/L).",
@@ -24,6 +48,14 @@ export default {
     "solver.diagnostic.manualAdvisory": "Receta manual: los límites se mantienen en el cálculo. Revise las desviaciones no verificadas antes del uso."
   },
   "fa": {
+    "solver.reportStatus.title": "وضعیت نسخه — {status}",
+    "solver.reportStatus.executable": "نسخه قابل اجرا",
+    "solver.reportStatus.draft": "پیش‌نویس",
+    "solver.reportStatus.used": "در محاسبه استفاده شد",
+    "solver.reportStatus.reviewedOnly": "بررسی شد، اثری در محاسبه نداشت",
+    "solver.reportStatus.notLinked": "وارد این محاسبه نشد",
+    "solver.reportStatus.waterUnquantified": "دادهٔ عددیِ قابل استفاده ثبت نشد",
+    "solver.reportStatus.deliveryUnverified": "اهداف محاسبه تأیید شدند. برنامهٔ تحویل هنوز تأیید نشده است.",
     "solver.strictReport": "سخت‌گیری در تأیید نسخه",
     "solver.diagnosticCopy": "کپی گزارش تشخیصی",
     "solver.diagnostic.targetDeviation": "{element}: هدف {target}، مقدار محاسبه‌شده {actual}، اختلاف علامت‌دار {amount} (mg/L).",
@@ -32,6 +64,14 @@ export default {
     "solver.diagnostic.manualAdvisory": "نسخه دستی همراه هشدار: قیود در محاسبه حفظ شده‌اند. این مقادیر تأیید نشده‌اند؛ انحراف‌ها را پیش از مصرف بررسی کنید."
   },
   "nl": {
+    "solver.reportStatus.title": "Receptstatus — {status}",
+    "solver.reportStatus.executable": "Uitvoerbaar recept",
+    "solver.reportStatus.draft": "Concept",
+    "solver.reportStatus.used": "Gebruikt in de berekening",
+    "solver.reportStatus.reviewedOnly": "Beoordeeld, zonder invloed op deze berekening",
+    "solver.reportStatus.notLinked": "Niet meegenomen in deze berekening",
+    "solver.reportStatus.waterUnquantified": "Geen bruikbare kwantitatieve watergegevens",
+    "solver.reportStatus.deliveryUnverified": "De berekening heeft de doelen bereikt. Het toedieningsplan is nog niet geverifieerd.",
     "solver.strictReport": "Strikte receptgoedkeuring",
     "solver.diagnosticCopy": "Diagnoserapport kopiëren",
     "solver.diagnostic.targetDeviation": "{element}: doel {target}, berekend {actual}, afwijking {amount} (mg/L).",
@@ -40,6 +80,14 @@ export default {
     "solver.diagnostic.manualAdvisory": "Handmatig recept: grenzen blijven in de berekening. Controleer de niet-geverifieerde afwijkingen vóór gebruik."
   },
   "zh": {
+    "solver.reportStatus.title": "配方状态 — {status}",
+    "solver.reportStatus.executable": "可执行配方",
+    "solver.reportStatus.draft": "草稿",
+    "solver.reportStatus.used": "已用于计算",
+    "solver.reportStatus.reviewedOnly": "已审核，对本次计算无影响",
+    "solver.reportStatus.notLinked": "未纳入本次计算",
+    "solver.reportStatus.waterUnquantified": "无可用的定量水质数据",
+    "solver.reportStatus.deliveryUnverified": "计算结果达到目标。投配方案尚未验证。",
     "solver.strictReport": "严格配方审核",
     "solver.diagnosticCopy": "复制诊断报告",
     "solver.diagnostic.targetDeviation": "{element}：目标 {target}、计算值 {actual}、带符号偏差 {amount}（mg/L）。",
