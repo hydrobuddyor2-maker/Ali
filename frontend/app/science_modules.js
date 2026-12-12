@@ -135,6 +135,12 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     const metrics = report.derived_metrics;
     if (Number.isFinite(metrics.base_saturation_calculated_percent)) root.append(node("p", t("soilBS") + ": " + displayNumber(metrics.base_saturation_calculated_percent) + "% — " + t("soilBS_" + metrics.base_saturation_status)));
   }
+  function soilReportIdentity(fa) {
+    const cropLabel = fa ? soilSchema.crops?.[soilInput.crop] || soilInput.crop : soilInput.crop;
+    const stageLabels = new Map([["vegetative", "رشد رویشی"], ["flowering", "گل‌دهی"], ["fruiting", "میوه‌دهی"]]);
+    const stageLabel = fa ? stageLabels.get(soilInput.stage) || soilInput.stage : soilInput.stage;
+    return [t("crop") + ": " + (cropLabel || "—"), t("stage") + ": " + (stageLabel || "—"), t("depth") + ": " + (soilInput.sample_depth_cm || []).map(displayNumber).join("–")].join(" | ");
+  }
   function renderSoil(report) {
     const root = q("soilResult");
     const fa = i18n.getLocale() === "fa";
@@ -142,10 +148,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     root.replaceChildren(node("h3", i18n.t("tissue.reportTitle")));
     const title=node("p",i18n.t("tissue.diagnosisName")+": "+(q("soilSampleName").value.trim()||"—"));
     title.id="soilReportSampleName";title.className="sl-report-identity";root.append(title);
-    const cropLabel = fa ? soilSchema.crops?.[soilInput.crop] || soilInput.crop : soilInput.crop;
-    const stageLabels = { vegetative: "رشد رویشی", flowering: "گل‌دهی", fruiting: "میوه‌دهی" };
-    const stageLabel = fa ? stageLabels[soilInput.stage] || soilInput.stage : soilInput.stage;
-    root.append(node("p", [t("crop") + ": " + (cropLabel || "—"), t("stage") + ": " + (stageLabel || "—"), t("depth") + ": " + (soilInput.sample_depth_cm || []).map(displayNumber).join("–")].join(" | ")));
+    root.append(node("p", soilReportIdentity(fa)));
     renderSoilMetadata(root, report);
     renderSoilAssessment(root, report, t, displayNumber, key => i18n.getLocale() === "fa" ? soilRows.get(key)?.spec.name_fa || key : soilRows.get(key)?.spec.name_en || key);
     renderSoilVisuals(root, report, { t, fa, displayNumber, name: key => soilRows.get(key)?.spec.name_en || key });
