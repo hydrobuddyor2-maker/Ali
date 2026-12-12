@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { Buffer } = require("node:buffer");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
@@ -52,14 +53,14 @@ async function download(page, button, suffix) {
 }
 
 async function exerciseReportActions(page,copy,print) {
-  await page.evaluate(()=>navigator.clipboard.writeText("")); 
+  await page.evaluate(()=>globalThis.navigator.clipboard.writeText("")); 
   await copy.click();
-  await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes("Agrinest NutriLab"));
+  await page.waitForFunction(async()=> (await globalThis.navigator.clipboard.readText()).includes("Agrinest NutriLab"));
   // Observe the real print-sheet creation without opening the OS print dialog.
-  await page.evaluate(()=>{window.__clPrint="";window.print=()=>{window.__clPrint=document.querySelector("#sciencePrintableSheet")?.textContent || "";};});
+  await page.evaluate(()=>{globalThis.__clPrint="";globalThis.print=()=>{globalThis.__clPrint=document.querySelector("#sciencePrintableSheet")?.textContent || "";};});
   await print.click();
-  assert.match(await page.evaluate(()=>window.__clPrint),/Agrinest NutriLab/);
-  await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+  assert.match(await page.evaluate(()=>globalThis.__clPrint),/Agrinest NutriLab/);
+  await page.evaluate(()=>globalThis.dispatchEvent(new globalThis.Event("afterprint")));
 }
 
 async function calculateTool(page, root) {
@@ -108,8 +109,8 @@ async function manual(page, dialog) {
   await download(page,dialog.locator("#climateHistoryExport"),".json");
   await download(page,dialog.locator("#climateHistoryPdf"),".pdf");
   await dialog.locator("#climateHistoryPrint").click();
-  assert.match(await page.evaluate(()=>window.__clPrint),/QA-Climate/);
-  await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+  assert.match(await page.evaluate(()=>globalThis.__clPrint),/QA-Climate/);
+  await page.evaluate(()=>globalThis.dispatchEvent(new globalThis.Event("afterprint")));
   checked.push("manual:context/readings/calculate/save/history/JSON/PDF");
 }
 
