@@ -47,14 +47,19 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  for(let i=0;i<450;i++){const x=30+rnd()*310,y= Math.max(24,120-(x-28)*.29)+rnd()*Math.max(0,132-Math.max(24,120-(x-28)*.29)),r=1+rnd()*6;
  const e=document.createElementNS(ns,"path");const pts=Array.from({length:7},(_,j)=>{const a=j*2*Math.PI/7,v=r*(.68+rnd()*.64);return (x+Math.cos(a)*v*1.35).toFixed(1)+" "+(y+Math.sin(a)*v*.82).toFixed(1)});e.setAttribute("d","M"+pts.join("L")+"Z");e.setAttribute("fill",["#b78250","#986339","#d2a06b","#754724","#a66e3d"][Math.floor(rnd()*5)]);e.setAttribute("stroke","#59351c");e.setAttribute("stroke-width",".35");art.append(e)}
  const pane=(id,groups)=>{const e=q(id);if(!e)return;let parent=e;while(parent.parentElement&&parent.parentElement!==root)parent=parent.parentElement;parent.dataset.slPane=groups};
+ const saveActions=node("div","actions sl-save-actions");
+ const save=q("soilSampleSave");
+ save.parentElement.before(saveActions);
+ saveActions.append(save);
  const original=[...root.children].filter(e=>e!==ui);
  original.forEach(e=>e.dataset.slPane="analysis");
  original.filter(e=>e.matches("h2,.mobile-workspace-links")).forEach(e=>e.dataset.slPane="legacy");
  pane("soilOverview","history compare");
  pane("soilReference","analysis reference");
  pane("soilSavedSample","history compare");
- pane("soilSampleName","analysis history");
- pane("soilSampleSave","analysis history compare");
+ pane("soilSampleName","analysis report");
+ pane("soilSampleSave","analysis report");
+ pane("soilSampleLoad","history compare");
  ["soilLabNumber","soilSamplingDate","soilAnalysisDate","soilYield","soilDepthStart"].forEach(id=>pane(id,"analysis"));
  ["soilField","soilAtlasField","soilAtlasRefresh","soilAtlasStatus"].forEach(id=>pane(id,"analysis fields reference"));
  ["soilCrop","soilStage"].forEach(id=>pane(id,"analysis reference"));
@@ -73,6 +78,19 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  const physical=node("section","sl-mobile-detail");physical.dataset.slPane="physical";root.append(physical);
  const picker=document.createElement("section");picker.id="soilBankPicker";picker.className="sl-picker";picker.hidden=true;root.append(picker);
  const mobile=()=>document.documentElement.dataset.uiLayout==="mobile";
+ const routes=[["overview",0],["analysis",1],["reference",5],["fields",8],["physical",16],["texture",2],["fertility",3],["history",4],["compare",19],["report",20]];
+ const menu=node("nav","sl-workspace-menu");
+ const menuLabel=node("label","");const menuCaption=node("span","");
+ const menuSelect=node("select","");menuSelect.id="soilSectionMenu";
+ menuLabel.append(menuCaption,menuSelect);menu.append(menuLabel);ui.after(menu);
+ const reportActions=node("div","sl-report-nav actions");reportActions.dataset.slPane="analysis physical report texture fertility";
+ const viewReport=node("button","");viewReport.type="button";viewReport.dataset.slGo="report";viewReport.dataset.slReportAction="true";
+ const editReport=node("button","");editReport.type="button";editReport.dataset.slGo="analysis";
+ const emptyReport=node("p","sl-report-empty");emptyReport.dataset.slPane="report";
+ reportActions.append(editReport,viewReport);q("soilStatus").before(reportActions,emptyReport);
+ const desktopAnchors={overview:"soilOverview",analysis:"soilMeasurements",reference:"soilReference",fields:"soilAtlasField",physical:"soilRootDepth",texture:"soilResult",fertility:"soilResult",history:"soilSavedSample",compare:"soilCompareWith",report:"soilResult"};
+ function navigate(key,options){onNavigate(key,options);if(!mobile())q(desktopAnchors[key])?.scrollIntoView({block:"start"});}
+ menuSelect.addEventListener("change",()=>navigate(menuSelect.value));
  const measurementTools=node("label","sl-measurement-tools");measurementTools.dataset.slPane="analysis";
  const groupTitle=node("span","");const groupSelect=node("select","");groupSelect.id="soilMeasurementGroup";
  measurementTools.append(groupTitle,groupSelect);q("soilMeasurements").before(measurementTools);
@@ -85,7 +103,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   for(const row of q("soilMeasurements").tBodies[0].rows){const key=row.querySelector("input")?.getAttribute("aria-label")||"";const group=soilMeasurementGroup(key);row.toggleAttribute("data-sl-physical",group==="physical");row.toggleAttribute("data-sl-filter-hidden",selectedGroup!=="all"&&selectedGroup!==group);}
  }
  groupSelect.addEventListener("change",()=>{selectedGroup=groupSelect.value;refreshMeasurementGroups();});
- function show(key){if(root.dataset.slPage!==key)closePicker(false);root.dataset.slPage=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ function show(key){if(root.dataset.slPage!==key)closePicker(false);root.dataset.slPage=key;menuSelect.value=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   root.querySelectorAll("[data-sl-pane]").forEach(e=>{e.toggleAttribute("data-sl-visible",e.dataset.slPane.split(" ").includes(key))});
   refreshMeasurementGroups();
   update();
@@ -116,7 +134,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  ["soilCrop","soilStage"].forEach(addChoice);
  root.addEventListener("click", event => {
   const button = event.target.closest("[data-sl-go]");
-  if (!button || !mobile()) return;
+  if (!button || (!mobile() && !button.closest(".sl-report-nav"))) return;
   const measure = button.dataset.slMeasure;
   if (button.dataset.slNew === "true") {
     selectedGroup = "all";
@@ -124,7 +142,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   }
   if(measure)selectedGroup=soilMeasurementGroup(measure);
   else if(button.dataset.slGroup)selectedGroup=button.dataset.slGroup;
-  onNavigate(button.dataset.slGo, { scroll: !measure });
+  navigate(button.dataset.slGo, { scroll: !measure });
   const bank = {reference:"soilReference",fields:"soilAtlasField"}[button.dataset.slGo];
   if(bank){openPicker(bank);return;}
   if (!measure) return;
@@ -146,7 +164,16 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   const page = root.dataset.slPage;
   workspaceHelp(ui.querySelector(".sl-tabs"), "soil." + ({compare:"history",fields:"reference",report:"analysis"}[page] || page), i18n.getLocale());
  }
- function update(){const {report,input,stats,schema}=getState();const rows=report?.laboratory_report?.rows||[];const find=k=>rows.find(r=>r.key===k);const f=report?.fertility_screen;
+ function refreshNavigation(report){
+  menuCaption.textContent=i18n.t("home.soilLab");
+  const current=root.dataset.slPage||"overview";
+  if(menuSelect.options[0]?.textContent!==text(0))menuSelect.replaceChildren(...routes.map(([key,index])=>new window.Option(text(index),key)));
+  menuSelect.value=current;
+  viewReport.textContent=text(20);viewReport.disabled=!report;viewReport.hidden=current==="report";
+  editReport.textContent=text(1);editReport.hidden=current==="analysis";
+  emptyReport.textContent=text(23);emptyReport.hidden=Boolean(report);
+ }
+ function update(){const {report,input,stats,schema}=getState();refreshNavigation(report);const rows=report?.laboratory_report?.rows||[];const find=k=>rows.find(r=>r.key===k);const f=report?.fertility_screen;
   ui.querySelectorAll("[data-sl-label]").forEach(e=>e.textContent=text(Number(e.dataset.slLabel)));
   root.querySelectorAll(".sl-choice").forEach(e=>e.textContent=text(24));
   const values={samples:schema?stats.samples:null,fields:schema?stats.fields:null,coverage:f?.coverage_percent,score:f?.score_percent};

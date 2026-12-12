@@ -782,3 +782,20 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
     padding-inline: .45rem;
   }
 }
+
+
+#nutritionDetailPanel .solver-model-bar > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  gap: .4rem;
+}
+
+#nutritionDetailPanel #solverConfigModel {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}

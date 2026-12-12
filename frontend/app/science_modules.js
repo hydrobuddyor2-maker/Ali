@@ -140,6 +140,8 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     const fa = i18n.getLocale() === "fa";
     const lab = report.laboratory_report;
     root.replaceChildren(node("h3", i18n.t("tissue.reportTitle")));
+    const title=node("p",i18n.t("tissue.diagnosisName")+": "+(q("soilSampleName").value.trim()||"—"));
+    title.id="soilReportSampleName";title.className="sl-report-identity";root.append(title);
     root.append(node("p", [t("crop") + ": " + (soilInput.crop || "—"), t("stage") + ": " + (soilInput.stage || "—"), t("depth") + ": " + (soilInput.sample_depth_cm || []).map(displayNumber).join("–")].join(" | ")));
     renderSoilMetadata(root, report);
     renderSoilAssessment(root, report, t, displayNumber, key => i18n.getLocale() === "fa" ? soilRows.get(key)?.spec.name_fa || key : soilRows.get(key)?.spec.name_en || key);
@@ -161,7 +163,8 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
       for (const value of values) tr.insertCell().textContent = value;
       tr.dataset.rating = row.status;
     }
-    root.append(table, node("h3", t("findings")));
+    const scroll=node("div","");scroll.className="sl-table-scroll";scroll.append(table);
+    root.append(scroll, node("h3", t("findings")));
     for (const row of lab.rows) {
       const label = fa ? row.name_fa : soilRows.get(row.key)?.spec.name_en || row.key;
       root.append(node("p", label + " — " + soilAdvice(row, i18n.getLocale())));
@@ -222,6 +225,11 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     savedSamples = next;
     window.dispatchEvent(new Event(SOIL_SAMPLE_CHANGE));
   }
+  q("soilSampleName").addEventListener("input",()=>{
+    const title=q("soilReportSampleName");
+    if(title)title.textContent=i18n.t("tissue.diagnosisName")+": "+(q("soilSampleName").value.trim()||"—");
+    refreshMobile();
+  });
   q("soilSavedSample").addEventListener("change", () => sampleOptions(q("soilSavedSample").value));
   q("soilSearch").addEventListener("input", () => sampleOptions(q("soilSavedSample").value));
   q("soilCompareWith").addEventListener("change", () => {
@@ -241,7 +249,8 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
       const tr = body.insertRow();
       for (const value of [row.key, cell(row.first), cell(row.second), displayNumber(row.delta)]) tr.insertCell().textContent = value;
     }
-    q("soilComparison").replaceChildren(node("p", t("soilCompareLimit")), table);
+    const scroll=node("div","");scroll.className="sl-table-scroll";scroll.append(table);
+    q("soilComparison").replaceChildren(node("p", t("soilCompareLimit")), scroll);
   });
   q("soilSampleSave").addEventListener("click", () => {
     if (!soilReport || !soilInput) return;
@@ -395,7 +404,7 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
       anchor.download = "agrinest-nutrilab-soil-report.pdf";
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) { q("soilStatus").textContent = error.message; }
+    } catch (error) { if(revision===soilRevision)q("soilStatus").textContent = error.message; }
     finally { if (revision === soilRevision && soilReport) q("soilReportPdf").disabled = false; }
   });
   mountClimateWorkspace({ api, i18n, exportReport, onReading: onClimateReading, onProfiles: onClimateProfiles });
