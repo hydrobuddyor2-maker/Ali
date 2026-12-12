@@ -1,0 +1,188 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const folder = process.env.HORTICALC_CLIMATE_SCREENSHOTS;
+const checked = [];
+const routes = [
+  ["readings", "targets", "#climatePresetPicker"],
+  ["planning", "light", "#climateLightPlanner"],
+  ["planning", "engineering", "#climateEngineeringPlanner"],
+  ["planning", "ventilation", "#climateVentPlanner"],
+  ["planning", "scenario", "#climateDynamicPlanner"],
+  ["planning", "thermal", "#climateThermalPlanner"],
+  ["history", "history", "#climateHistory"],
+  ["analysis", "sensors", "#climateSensorsPlanner"],
+  ["analysis", "online", "#climateCloudPlanner"],
+  ["analysis", "reference", "#climateV4References"],
+  ["analysis", "vpd", "#climateVpdGuide"],
+];
+
+async function route(dialog, group, detail) {
+  await dialog.locator('[data-cl-group="' + group + '"]').click();
+  await dialog.locator('#climateDetailLinks [data-cl-detail="' + detail + '"]').click();
+  assert.equal(await dialog.getAttribute("data-navigation-key"), detail);
+  checked.push(group + ":" + detail);
+}
+
+async function capture(page, dialog, name) {
+  const layout = await dialog.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const controls = [...node.querySelectorAll("button, input:not([type=checkbox]), select")].filter(el => el.getClientRects().length && !el.closest("[hidden], [data-detail-hidden]"));
+    return { left: rect.left, right: rect.right, viewport: globalThis.innerWidth, overflow: node.scrollWidth - node.clientWidth,
+      small: controls.filter(el => el.getBoundingClientRect().height < 40).map(el => el.id || el.textContent || el.tagName) };
+  });
+  assert.ok(layout.left >= -1 && layout.right <= layout.viewport + 1, JSON.stringify(layout));
+  assert.ok(layout.overflow <= 2, JSON.stringify(layout));
+  assert.deepEqual(layout.small, [], JSON.stringify(layout));
+  if (folder) {
+    fs.mkdirSync(folder, { recursive: true });
+    await dialog.screenshot({ path: path.join(folder, name + ".png") });
+  }
+  console.log("CLIMATE_FORM_GEOMETRY", name, JSON.stringify(layout));
+}
+
+async function download(page, button, suffix) {
+  const pending = page.waitForEvent("download");
+  await button.click();
+  const file = await pending;
+  assert.ok(file.suggestedFilename().endsWith(suffix));
+  assert.ok((await fs.promises.stat(await file.path())).size > 20);
+}
+
+async function calculateTool(page, root) {
+  await root.locator('[data-cl-control="calculate"]').click();
+  await root.locator('[data-cl-control="export"]:not([disabled])').waitFor({ state: "visible" });
+  await download(page, root.locator('[data-cl-control="export"]'), ".json");
+  assert.equal(await root.locator('[data-cl-control="copy"]').isEnabled(), true);
+  assert.equal(await root.locator('[data-cl-control="print"]').isEnabled(), true);
+  checked.push(await root.getAttribute("id") + ":calculate/export");
+}
+
+async function fields(root, data) {
+  for (const [key, value] of Object.entries(data)) {
+    await root.locator('[data-climate-field="' + key + '"]').fill(String(value));
+  }
+}
+
+async function manual(page, dialog) {
+  await dialog.locator('[data-cl-flow="context"]').click();
+  await dialog.locator("#climateZone").fill("QA-Climate");
+  await dialog.locator("#climateStation").fill("QA-Station");
+  await dialog.locator("#climateExpertCrop option[value=pepper]").waitFor({state:"attached"});
+  await dialog.locator("#climateExpertCrop").selectOption("pepper");
+  await dialog.locator("#climateExpertPeriod").selectOption("day");
+  await dialog.locator("#climateTimestamp").fill("2026-12-06T12:00");
+  await capture(page,dialog,"fa-context");
+  await dialog.locator("#climateContextNext").click();
+  await dialog.locator('input[aria-label="air_temp_c"]').fill("25");
+  await dialog.locator('input[aria-label="rh_percent"]').fill("70");
+  await dialog.locator('input[aria-label="leaf_temp_c"]').fill("23");
+  await capture(page,dialog,"fa-readings");
+  await dialog.locator("#climateCalculate").click();
+  await dialog.locator("#climateCopy:not([disabled])").waitFor();
+  assert.equal(await dialog.getAttribute("data-navigation-key"),"report");
+  assert.match(await dialog.locator("#climateResult").innerText(),/QA-Climate/);
+  await capture(page,dialog,"fa-report");
+  await download(page,dialog.locator("#climateExport"),".json");
+  await download(page,dialog.locator("#climatePdf"),".pdf");
+  await dialog.locator("#climateSave").click();
+  await dialog.locator("#climatePdf:not([disabled])").waitFor();
+  await dialog.locator('#climateReportNavigation [data-cl-detail="history"]').click();
+  await dialog.locator("#climateHistoryExport:not([disabled])").waitFor();
+  assert.equal(await dialog.locator("#climateZone").isVisible(),true);
+  assert.match(await dialog.locator("#climateHistoryResult").innerText(),/QA-Climate/);
+  await download(page,dialog.locator("#climateHistoryExport"),".json");
+  await download(page,dialog.locator("#climateHistoryPdf"),".pdf");
+  checked.push("manual:context/readings/calculate/save/history/JSON/PDF");
+}
+
+async function planners(page,dialog) {
+  await route(dialog,"planning","light");
+  const light=dialog.locator("#climateLightForm");
+  await light.locator("#climateLightCrop").selectOption("pepper");
+  await light.locator("#climateDliPreset").selectOption("min");
+  const row=light.locator(".cl-interval").first();
+  await row.locator('[data-cl-light-field="start"]').fill("00:00");
+  await row.locator('[data-cl-light-field="end"]').fill("24:00");
+  await row.locator('[data-cl-light-field="value"]').fill("100");
+  assert.equal(await row.locator('[data-cl-light-field="spectrum"]').isVisible(),false);
+  await light.locator('[data-cl-control="add"]').click();
+  await light.locator(".cl-interval").last().locator('[data-cl-control="remove"]').click();
+  await calculateTool(page,light);
+  await route(dialog,"planning","engineering");
+  const eng=dialog.locator("#climateEngineeringForm");
+  await fields(eng,{volume_m3:5000,indoor_temp_c:25,indoor_rh_percent:70,outdoor_temp_c:10,outdoor_rh_percent:80,floor_area_m2:1000,pressure_kpa:101.3,target_temp_c:25,target_rh_percent:70,envelope_ua_w_k:6000,net_sensible_gain_kw:0,background_airflow_m3_h:1000,moisture_generation_kg_h:20,dehumidifier_kg_h:0});
+  await calculateTool(page,eng);
+  await route(dialog,"planning","ventilation");
+  const vent=dialog.locator("#climateVentForm");
+  await fields(vent,{volume_m3:500,indoor_temp_c:25,outdoor_temp_c:25,wind_m_s:2,lower_minus_upper_wind_cp:0.5,vertical_separation_m:0,desired_airflow_m3_h:10800,coefficients_reference:"Measured QA coefficients"});
+  for(const key of ["length_m","width_m","count","discharge_coefficient","max_open_percent"]){
+    const value={length_m:10,width_m:1,count:1,discharge_coefficient:0.6,max_open_percent:100}[key];
+    for(const input of await vent.locator('[data-climate-field="'+key+'"]').all())await input.fill(String(value));
+  }
+  await calculateTool(page,vent);
+  await route(dialog,"planning","scenario");
+  const scenario=dialog.locator("#climateDynamicForm");
+  await fields(scenario,{volume_m3:500,indoor_temp_c:30,indoor_rh_percent:20,thermal_capacity_kwh_k:10,envelope_ua_kw_k:5,pressure_kpa:101.3,calibration_reference:"Measured QA thermal mass",duration_minutes:60,outdoor_temp_c:20,outdoor_rh_percent:40,airflow_m3_h:0,net_sensible_gain_kw:0,net_water_vapor_kg_h:0});
+  await scenario.locator('[data-cl-control="add"]').click();
+  await scenario.locator(".cl-interval").last().locator('[data-cl-control="remove"]').click();
+  await calculateTool(page,scenario);
+  await route(dialog,"planning","thermal");
+  const thermal=dialog.locator("#climateThermalForm");
+  await fields(thermal,{indoor_temp_c:20,outdoor_temp_c:0,open_ua_w_k:5000,closed_ua_w_k:3000,other_heat_loss_kw:10,heating_capacity_kw:80,operating_hours:10,heating_efficiency_percent:80,measured_reference:"Measured QA UA comparison"});
+  await calculateTool(page,thermal);
+}
+
+async function analysis(page,dialog) {
+  await route(dialog,"analysis","sensors");
+  const sensor=dialog.locator("#climateSensorsForm");
+  const data={observations:[{timestamp:"2026-12-06T12:00:00+03:30",zone_id:"QA",sensor_id:"S1",air_temp_c:25,rh_percent:70}]};
+  await sensor.locator("input[type=file]").setInputFiles({name:"test-sensor.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+  await sensor.locator("textarea").waitFor();
+  await page.waitForFunction(()=>document.querySelector("#climateSensorsForm textarea").value.includes("QA"));
+  await calculateTool(page,sensor);
+  await route(dialog,"analysis","online");
+  const cloud=dialog.locator("#climateCloudForm");
+  await cloud.locator('[data-cl-control="check"]').click();
+  await cloud.locator(".cl-tool-results p").first().waitFor();
+  await cloud.locator('[data-cl-control="analyze"]').click();
+  await cloud.locator('[role=status]:not(:empty)').waitFor();
+  assert.equal(await cloud.locator('[data-cl-control="copy"]').isDisabled(),true);
+  assert.equal(await cloud.locator('[data-cl-control="print"]').isDisabled(),true);
+  checked.push("online:capabilities/no-consent-or-no-reading");
+}
+
+(async()=>{
+  const executablePath=process.env.HORTICALC_BROWSER_PATH || ["/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].find(file=>fs.existsSync(file));
+  const browser=await chromium.launch({headless:true,executablePath});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,acceptDownloads:true});
+    const errors=[];page.on("pageerror",error=>errors.push(error.message));
+    await page.goto(process.env.HORTICALC_TEST_URL,{waitUntil:"domcontentloaded"});
+    await page.locator('#apiStatus[data-state="ready"]').waitFor({state:"attached"});
+    await page.evaluate(async()=>{const {setLocale}=await import("/i18n/runtime.js");setLocale("fa",{persist:false});await document.fonts.ready;});
+    await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+    await page.locator('#mobileModules [data-dashboard-route="climate"]').click();
+    await page.locator('#climateV4 button:has([data-cl-value="zone_id"])').click();
+    const dialog=page.locator("#climateDialog[open]");
+    await dialog.waitFor();
+    await manual(page,dialog);
+    await planners(page,dialog);
+    await analysis(page,dialog);
+    for(const [locale,width] of [["fa",320],["en",430],["de",390],["es",390],["nl",390],["zh",390],["fa",1024]]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(async locale=>{const {setLocale}=await import("/i18n/runtime.js");setLocale(locale,{persist:false});await document.fonts.ready;},locale);
+      for(const [group,key,selector] of routes){
+        await route(dialog,group,key);
+        assert.equal(await dialog.locator(selector).isVisible(),true);
+        await capture(page,dialog,locale+"-"+width+"-"+key);
+      }
+    }
+    await page.keyboard.press("Escape");
+    await page.locator("#climateDialog").waitFor({state:"hidden"});
+    assert.deepEqual(errors,[]);
+    console.log("CLIMATE_DETAIL_ACCEPTANCE",JSON.stringify(checked));
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
