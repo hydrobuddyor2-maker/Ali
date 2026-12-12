@@ -25,6 +25,15 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   const localized = [];
   let result = null, revision = 0;
   const rows = [];
+  let referenceBank;
+  function refreshBankSelect(control, keys, prefix) {
+    const previous = control.value;
+    control.replaceChildren(new window.Option(t("none"), ""), ...keys.map(key => new window.Option(t(prefix + key), key)));
+    control.value = keys.includes(previous) ? previous : "";
+  }
+  function refreshSpectrum(control) {
+    refreshBankSelect(control, [...Object.keys(referenceBank?.lux_per_ppfd || {}), "calibrated"], "lightSpectrum_");
+  }
   function translated(tag, key) {
     const item = node(tag, t(key));
     localized.push([item, key]);
@@ -62,7 +71,9 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
     return val;
   }
   const measurement = select([["canopy","lightCanopy"],["outdoor","lightOutdoor"]]);
-  const crop = select([["","none"], ...["seedlings","cuttings","microgreens","lettuce","spinach","parsley","cilantro","basil","impatiens","begonia","geranium","petunia","tomato","cucumber","zucchini","pepper","eggplant"].map(key => [key,"lightCrop_" + key])]);
+  const crop = select([]);
+  crop.id = "climateLightCrop";
+  refreshBankSelect(crop, [], "lightCrop_");
   const target = numeric(), transmission = numeric(), lamp = numeric(), hours = numeric();
   const reference = node("input");
   reference.maxLength = 500;
@@ -85,7 +96,9 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
     start.placeholder = "00:00"; end.placeholder = "24:00";
     const value = numeric();
     const unit = select([["ppfd","ppfd_umol_m2_s"],["lux","illuminance_lux"]]);
-    const spectrum = select([["","none"], ...["sunlight","cool_white_fluorescent","hps_mogul","hps_double_ended","metal_halide","cmh_4200k","cmh_3100k","calibrated"].map(key => [key,"lightSpectrum_" + key])]);
+    const spectrum = select([]);
+    spectrum.dataset.climateSpectrum = "";
+    refreshSpectrum(spectrum);
     const factor = numeric(), calibration = node("input");
     const row = { start,end,value,unit,spectrum,factor,calibration };
     rows.push(row);
@@ -166,9 +179,19 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   root.addEventListener("change",invalidate);
   i18n.onLocaleChange(() => {
     for (const [item,key] of localized) item.textContent = t(key);
+    refreshBankSelect(crop, Object.keys(referenceBank?.crop_dli || {}), "lightCrop_");
+    for (const row of rows) refreshSpectrum(row.spectrum);
     picker.refresh();
     if (result) render();
   });
   addRow();
-  return picker;
+  return {
+    refresh: picker.refresh,
+    setBank(bank) {
+      referenceBank = bank;
+      refreshBankSelect(crop, Object.keys(bank.crop_dli || {}), "lightCrop_");
+      for (const row of rows) refreshSpectrum(row.spectrum);
+      picker.setBank(bank);
+    },
+  };
 }

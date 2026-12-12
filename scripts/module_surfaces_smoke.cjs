@@ -219,7 +219,7 @@ async function assertSharedNavigation(page, locale) {
     ["tissue", "tissue", '#plantTissueDialog[data-tm-tab="history"]'],
     ["soil", "soil", "#soilTestDialog"],
     ["map", "map", "#mobileAtlas"],
-    ["solver", "solver", "#solverMode"],
+    ["solver", "nutrition", '#nutritionDetailPanel[data-navigation-key="history"]'],
   ];
   for (const [route, workspace, selector] of cards) {
     await measuredRoute(page, reports, "reports", "#mobileReports", locale + ":reports");

@@ -331,6 +331,11 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     opening = true;
     try {
       soilSchema = await api.getJson("/soil-test/schema", t("invalid"));
+      const reference = q("soilReference");
+      const selected = reference.value;
+      const labels = new Map(Array.from(reference.options, item => [item.value, item]));
+      reference.replaceChildren(...soilSchema.profiles.map(key => labels.get(key) || option(key, key)));
+      if (soilSchema.profiles.includes(selected)) reference.value = selected;
       drawSoil();
       refreshSoilCrops();
       soilDraft = bindFormDraft("horticalc.soil.sampleDraft.v1", q("soilTestDialog"), {
