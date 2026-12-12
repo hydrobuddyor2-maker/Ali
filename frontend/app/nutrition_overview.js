@@ -319,7 +319,9 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
         }
         if (!list.childElementCount) list.append(node("p", "hint", ex(1)));
       };
-      body.append(search, list);
+      body.append(search);
+      transfer(q("clearCropFilters"));
+      body.append(list);
       const watch = new window.MutationObserver(render);
       watch.observe(select, { childList: true, subtree: true });
       search.addEventListener("input", render);
@@ -379,7 +381,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
             open("comparison");
           });
           const commands = node("div", "nutrition-report-actions");
-          addNutritionReportActions({ commands, output:reportContent, text, i18n, notifications, current });
+          addNutritionReportActions({ commands, output:reportContent, text, i18n, notifications, current, copyLabel:t("copy") });
           commands.append(comparison);
           body.insertBefore(commands, reportContent);
           checkReport = () => {

@@ -1,0 +1,45 @@
+name: Nutrition farmer forms browser acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/app/nutrition*.js'
+      - 'frontend/app/crop_profile_filters.js'
+      - 'frontend/app/stocks.js'
+      - 'frontend/index.html'
+      - 'frontend/styles/nutrition-overview.css'
+      - 'scripts/nutrition_detail_smoke.cjs'
+      - 'tests/test_frontend_browser_smoke.py'
+      - '.github/workflows/nutrition-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          python -m pip install -c constraints-release.txt PyYAML fastapi pydantic uvicorn numpy scipy cryptography pyserial pytest httpx
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Real nutrition UI and calculation with screenshots
+        env:
+          PYTHONPATH: src:.
+          HORTICALC_NUTRITION_SCREENSHOTS: /tmp/nutrition-screenshots
+        run: python -m pytest -q -s tests/test_frontend_browser_smoke.py -k nutrition_detail_smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: nutrition-form-renders
+          path: /tmp/nutrition-screenshots/
+          if-no-files-found: warn

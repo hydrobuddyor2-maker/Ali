@@ -1,0 +1,125 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const folder = process.env.HORTICALC_NUTRITION_SCREENSHOTS;
+const routes = [
+  ["water","#waterProfileSelect"],["ro","#osmosisPercent"],
+  ...["cultivation","substrates","crop","stage"].map(key=>[key,"#cropFilter-"+key]),
+  ["formula",".nutrition-formula-list"],["fertilizer","#solverAllowedFertilizers"],
+  ["targets","#solverTargetsTable"],["volume","#configLiters"],
+  ["acid",'select[data-acid-bank="irrigation"]'],["temperature",".stock-form-section"],
+  ["method","#stockDeliveryMode"],["checks","button"],["comparison","#solverTargetsResultsTable"],
+  ["inventory","#solverInventory"],["chemistry","#solverSolutionChemistry"],["history","#solverHistoryCard"],
+  ["report",".nutrition-report-content, .hint"],
+];
+async function openStep(page,key){
+  const panel=page.locator("#nutritionDetailPanel");
+  if(!await panel.isVisible()) await page.locator('#nutritionOverview [data-nutrition-action="water"]').click();
+  await page.locator("#nutritionStepMenu").selectOption(key);
+  assert.equal(await panel.getAttribute("data-navigation-key"),key);
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  return panel;
+}
+async function capture(page,name){
+  const panel=page.locator("#nutritionDetailPanel");
+  const metrics=await panel.evaluate(el=>{
+    const rect=el.getBoundingClientRect();
+    return {left:rect.left,right:rect.right,viewport:globalThis.innerWidth,overflow:el.scrollWidth-el.clientWidth};
+  });
+  assert.ok(metrics.left>=-1&&metrics.right<=metrics.viewport+1,JSON.stringify(metrics));
+  assert.ok(metrics.overflow<=2,JSON.stringify(metrics));
+  if(folder){fs.mkdirSync(folder,{recursive:true});await page.screenshot({path:path.join(folder,name+".png")});}
+  console.log("NUTRITION_RENDER",name,JSON.stringify(metrics));
+}
+async function download(page,button,extension){
+  const pending=page.waitForEvent("download");await button.click();
+  const file=await pending;assert.ok(file.suggestedFilename().endsWith(extension));
+  const bytes=await fs.promises.readFile(await file.path());assert.ok(bytes.length>20);
+  if(extension===".pdf")assert.equal(bytes.subarray(0,5).toString(),"%PDF-");
+}
+async function exerciseDelivery(page){
+  const panel=await openStep(page,"method");
+  const mode=panel.locator("#stockDeliveryMode");
+  for(const value of ["ab","multi","direct"]){
+    await mode.selectOption(value);
+    if(value==="multi"){
+      await panel.locator("#stockTankCount").selectOption("12");
+      assert.equal(await panel.locator('#stockTankSettings input[data-field="liters"]').count(),12);
+      assert.equal(await panel.locator('#stockTankSettings input[data-tank="L"][data-field="liters"]').count(),1);
+    }
+    if(value==="ab")assert.equal(await panel.locator('#stockTankSettings input[data-field="liters"]').count(),2);
+    await capture(page,"fa-method-"+value);
+  }
+}
+async function exerciseRecipe(page){
+  let panel=await openStep(page,"water");
+  await panel.locator('#waterValuesTable input[data-water-key="Ca"]').fill("30");
+  await openStep(page,"ro");
+  await panel.locator("#osmosisPercent").fill("0");
+  await openStep(page,"formula");
+  const formula=panel.locator('[data-formula-id="AGR001_Yara2026_p53_Base.yml"]');
+  await formula.waitFor();await formula.click();
+  await page.locator('#nutritionDetailPanel[data-navigation-key="fertilizer"]').waitFor();
+  await panel.locator("#solverAllowedClear").click();
+  for(const name of ["KNO₃","KH₂PO₄","MgSO₄·7H₂O","K₂SO₄"]){
+    await panel.locator('#solverAllowedFertilizers input[value="'+name+'"]').check();
+  }
+  await openStep(page,"volume");
+  await panel.locator("#configLiters").fill("1000");
+  await panel.locator("#configLiters").press("Tab");
+  await exerciseDelivery(page);
+  await page.locator("#nutritionReturn").click();
+  const response=page.waitForResponse(res=>res.url().endsWith("/solve")&&res.request().method()==="POST");
+  await page.locator('#nutritionOverview [data-nutrition-action="calculate"]').click();
+  const solved=await response;assert.equal(solved.status(),200);
+  const payload=solved.request().postDataJSON();
+  assert.equal(payload.liters,1000);assert.equal(payload.targets.N_total,131);
+  assert.equal(payload.stock_settings.mode,"direct");
+  const result=await solved.json();assert.ok(result.fertilizers.length);
+  await page.locator('#nutritionDetailPanel[data-navigation-key="report"]').waitFor();
+  panel=page.locator("#nutritionDetailPanel");
+  await panel.locator('[data-nutrition-report="pdf"]').waitFor();
+  await download(page,panel.locator('[data-nutrition-report="pdf"]'),".pdf");
+  await download(page,panel.locator('[data-nutrition-report="text"]'),".txt");
+  await page.evaluate(()=>globalThis.navigator.clipboard.writeText(""));
+  await panel.locator('[data-nutrition-report="copy"]').click();
+  await page.waitForFunction(async()=> (await globalThis.navigator.clipboard.readText()).length>20);
+  await page.evaluate(()=>{globalThis.__nutritionPrint="";globalThis.print=()=>{globalThis.__nutritionPrint=document.querySelector("#sciencePrintableSheet")?.textContent||"";};});
+  await panel.locator('[data-nutrition-report="print"]').click();
+  assert.ok((await page.evaluate(()=>globalThis.__nutritionPrint)).length>20);
+  await page.evaluate(()=>globalThis.dispatchEvent(new globalThis.Event("afterprint")));
+  await capture(page,"fa-recipe-report");
+  console.log("NUTRITION_REAL_SOLVE",JSON.stringify({targets:payload.targets,mode:payload.stock_settings.mode,doses:result.fertilizers}));
+}
+(async()=>{
+  const executablePath=process.env.HORTICALC_BROWSER_PATH||["/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].find(file=>fs.existsSync(file));
+  const browser=await chromium.launch({headless:true,executablePath});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,acceptDownloads:true});
+    await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
+    const errors=[];page.on("pageerror",error=>errors.push(error.message));
+    await page.goto(process.env.HORTICALC_TEST_URL,{waitUntil:"domcontentloaded"});
+    await page.locator('#apiStatus[data-state="ready"]').waitFor({state:"attached"});
+    await page.evaluate(async()=>{const {setLocale}=await import("/i18n/runtime.js");setLocale("fa",{persist:false});await document.fonts.ready;});
+    await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+    await page.locator('#mobileModules [data-dashboard-route="solver"]').click();
+    await exerciseRecipe(page);
+    for(const key of ["N_total","P","K","Ca","Mg","S","Fe","Mn","Zn","Cu","B","Mo"]){
+      if(await page.locator("#nutritionDetailPanel").isVisible())await page.locator("#nutritionReturn").click();
+      await page.locator('#nutritionOverview [data-target-element="'+key+'"]').click();
+      await page.locator('#nutritionDetailBody input[data-target-key="'+key+'"]').waitFor();
+    }
+    for(const [locale,width] of [["fa",320],["en",430],["de",390],["es",390],["nl",390],["zh",390],["fa",1024]]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(async locale=>{const {setLocale}=await import("/i18n/runtime.js");setLocale(locale,{persist:false});await document.fonts.ready;},locale);
+      for(const [key,selector] of routes){
+        const panel=await openStep(page,key);
+        await panel.locator(selector).first().waitFor({state:"visible"});
+        await capture(page,locale+"-"+width+"-"+key);
+      }
+    }
+    assert.deepEqual(errors,[]);
+    console.log("NUTRITION_BROWSER_ACCEPTANCE PASS");
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

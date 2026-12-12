@@ -65,7 +65,7 @@ export function createCropProfileFilters({ select, t, onChange }) {
     legend.textContent = t("cropFilter.title");
     for (const { key, caption, control } of controls) {
       const matched = cropFilterValues(profiles, filters, key);
-      const values = key === 'stage' ? [...new Set([...matched,...availableStageChoices(profiles)])] : matched;
+      const values = matched;
       if (profiles.length && !values.includes(filters[key])) filters[key] = "";
       caption.textContent = t("cropFilter." + key);
       control.replaceChildren(new window.Option(t("cropFilter.all"), ""), ...values.map(value =>

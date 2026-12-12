@@ -6,7 +6,7 @@ const labels = {
   de: ["PDF-Bericht", "Bericht drucken"], es: ["Informe PDF", "Imprimir informe"],
   nl: ["PDF-rapport", "Rapport afdrukken"], zh: ["PDF 报告", "打印报告"],
 };
-export function addNutritionReportActions({ commands, output, text, i18n, notifications, current }) {
+export function addNutritionReportActions({ commands, output, text, i18n, notifications, current, copyLabel }) {
   const [pdfLabel, printLabel] = labels[i18n.getLocale()] || labels.en;
   function button(key, label, action) {
     const control = document.createElement("button");
@@ -35,6 +35,6 @@ export function addNutritionReportActions({ commands, output, text, i18n, notifi
       window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } finally { if (current()) control.disabled = false; }
   });
-  button("copy", i18n.t("solver.copyResults"), () => notifications.copyText(text));
+  button("copy", copyLabel, () => notifications.copyText(text));
   button("print", printLabel, () => printFarmerReport(output, i18n));
 }

@@ -733,3 +733,8 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
   outline: 2px solid #26765a;
   outline-offset: 2px;
 }
+
+
+#nutritionOverview .nutrition-journey[hidden] {
+  display: none;
+}
