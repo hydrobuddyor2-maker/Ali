@@ -241,10 +241,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     } else if (key === "water") {
       const waterBank = q("waterProfileSelect");
       transfer(waterBank.closest(".water-control-group"));
-      const loadButton = q("loadWaterProfile");
-      const wasHidden = loadButton.hidden;
-      loadButton.hidden = true;
-      cleanup.push(() => { loadButton.hidden = wasHidden; });
+      // Keep explicit reload available if the selected profile has not changed.
       const loadSelection = () => { if (waterBank.value) q("loadWaterProfile").click(); };
       waterBank.addEventListener("change", loadSelection);
       cleanup.push(() => waterBank.removeEventListener("change", loadSelection));

@@ -25,6 +25,7 @@ function populateAcidBank(select, bank, scope, locale, t) {
     select.add(new window.Option(name, value));
   }
   select.dataset.acidBank = scope;
+  select.dataset.acidBankSource = Array.isArray(bank?.[scope]) && bank !== defaultAcidBank ? "engine" : "bundled";
 }
 
 
@@ -189,6 +190,7 @@ export function readPreparationAcidInputs(chemical, raw) {
   const invalid = [];
   const missing = [];
   if (!chemical) return { advice: null, invalid, missing };
+  if (!defaultAcidBank.preparation.includes(chemical)) return { advice: null, invalid: ["chemical"], missing };
   for (const [key, valid] of Object.entries(preparationFields)) {
     const value = parseAssayInput(raw[key]);
     if (value === null) missing.push(key);
@@ -221,6 +223,7 @@ export function readManualAcidInputs(chemical, raw, water = {}) {
   const invalid = [];
   const missing = [];
   if (!chemical) return { advice: null, invalid, missing };
+  if (!defaultAcidBank.irrigation.includes(chemical)) return { advice: null, invalid: ["chemical"], missing };
   invalid.push(...readManualWaterInputs(water).invalid);
   for (const [key, rule] of Object.entries(acidFields)) {
     const value = parseAssayInput(raw[key]);

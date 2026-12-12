@@ -127,12 +127,12 @@ from horticalc.solver_history import (
 )
 from horticalc.stock_solutions import (
     AcidProduct,
-    IrrigationAcidAdvice,
-    WaterAcidAdvice,
     InjectionSettings,
+    IrrigationAcidAdvice,
     StockSettings,
     StockWater,
     SupplementalAcidProduct,
+    WaterAcidAdvice,
     material_fingerprint,
     migrate_stock_settings,
     plan_stock_injection,
