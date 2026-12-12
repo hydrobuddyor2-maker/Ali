@@ -99,8 +99,9 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   }return [];
  }
  let previousFocus=null;
- function closePicker(restoreFocus=true){picker.hidden=true;picker.removeAttribute("open");if(restoreFocus)previousFocus?.focus({preventScroll:true});}
- function openPicker(id){const el=q(id);if(!el)return;previousFocus=document.activeElement;picker.dataset.navigationKey=id;picker.replaceChildren();
+ let renderActivePicker=null;
+ function closePicker(restoreFocus=true){renderActivePicker=null;picker.hidden=true;picker.removeAttribute("open");if(restoreFocus)previousFocus?.focus({preventScroll:true});}
+ function openPicker(id){const el=q(id);if(!el)return;previousFocus=el;picker.dataset.navigationKey=id;picker.replaceChildren();
   (el.closest("label")||el).after(picker);
   const h=node("h3","");h.textContent=el.closest("label")?.querySelector("span")?.textContent||el.getAttribute("aria-label")||local("method");picker.append(h);
   const close=node("button","sl-close");close.type="button";close.textContent=text(25);close.onclick=()=>closePicker();picker.append(close);
@@ -108,7 +109,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   const list=node("div","sl-options");picker.append(list);
   const render=()=>{list.replaceChildren();const term=search.value.toLocaleLowerCase();for(const [v,n] of choices(id)){if(!String(n).toLocaleLowerCase().includes(term))continue;const b=node("button","");b.type="button";b.textContent=n;b.setAttribute("aria-pressed",String(el.value===v));b.onclick=()=>{el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));closePicker()};list.append(b)}
    if(!list.children.length){const p=node("p","");p.textContent=text(23);list.append(p)}};
-  search.addEventListener("input",render);render();picker.hidden=false;picker.setAttribute("open","");search.focus();picker.scrollIntoView({block:"nearest"});
+  search.addEventListener("input",render);renderActivePicker=render;render();picker.hidden=false;picker.setAttribute("open","");search.focus();picker.scrollIntoView({block:"nearest"});
  }
  picker.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closePicker();}});
  const addChoice=(id)=>{const el=q(id);if(!el||el.dataset.slPicker)return;const b=node("button","sl-choice");b.type="button";b.dataset.slLabel="24";b.textContent=text(24);b.onclick=()=>openPicker(id);el.after(b);el.dataset.slPicker="1"};
@@ -162,6 +163,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   for(const k of ["EC","pH","OM"]){const r=find(k);ui.querySelector('[data-sl-status="'+k+'"]').textContent=r?local("rating_"+r.status):text(23)}
   const sample=ui.querySelector("[data-sl-sample]");sample.textContent=input?(q("soilSampleName").value.trim()||local("soilOverview")):text(6);
   refreshMeasurementGroups();
+  renderActivePicker?.();
   refreshHelp();
   updateDetails(report,schema);
   ui.querySelector(".sl-hero h2").textContent=i18n.t("home.soilLab");ui.querySelector(".sl-hero small").textContent=i18n.t("home.soilDescription");

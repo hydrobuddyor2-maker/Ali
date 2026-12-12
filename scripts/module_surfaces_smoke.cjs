@@ -106,6 +106,17 @@ async function assertClimateContextCards(page) {
   }
 }
 
+async function assertClimateMeasurementCards(page) {
+  for (const key of ["air_temp_c", "rh_percent", "co2_ppm", "ppfd_umol_m2_s", "leaf_temp_c"]) {
+    await page.locator('#climateV4 button:has([data-cl-value="' + key + '"])').click();
+    const dialog = page.locator("#climateDialog[open]");
+    await dialog.waitFor({ state: "visible" });
+    await page.waitForFunction(key => document.activeElement?.getAttribute("aria-label") === key, key);
+    await page.keyboard.press("Escape");
+    await page.locator("#climateDialog").waitFor({ state: "hidden" });
+  }
+}
+
 async function assertNutritionAndSoilRoutes(page, locale) {
   const nav = page.locator("#mobileAppNavigation");
   await measuredRoute(page, nav.locator('[data-dashboard-route="modules"]'), "modules", "#mobileModules", locale + ":nutrition:modules");
@@ -114,12 +125,22 @@ async function assertNutritionAndSoilRoutes(page, locale) {
   const history = page.locator('#nutritionDetailPanel[data-navigation-key="history"]');
   await history.waitFor({ state: "visible" });
   assert.equal(await history.locator("#solverHistoryCard").isVisible(), true);
+  for (const key of ["cultivation", "substrates", "crop", "stage"]) {
+    await page.locator("#nutritionStepMenu").selectOption(key);
+    assert.equal(await page.locator("#nutritionDetailBody #cropFilter-" + key).isVisible(), true);
+  }
   await page.locator("#nutritionReturn").click();
   await page.locator("#nutritionDetailPanel").waitFor({ state: "hidden" });
   await measuredRoute(page, nav.locator('[data-dashboard-route="modules"]'), "modules", "#mobileModules", locale + ":soil:modules");
   await measuredRoute(page, page.locator('#mobileModules [data-dashboard-route="soil"]'), "soil", "#soilTestDialog", locale + ":soil:overview");
   const soil = page.locator("#soilTestDialog");
   await soil.locator("#soilCalculate:not([disabled])").waitFor({ state: "attached" });
+  await soil.locator('.sl-status [data-sl-go="reference"]').click();
+  const bank = soil.locator("#soilBankPicker[open]");
+  await bank.waitFor({ state: "visible" });
+  assert.equal(await bank.locator(".sl-options button").count(), await soil.locator("#soilReference option").count());
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await bank.locator(".sl-close").click();
   await soil.locator('.sl-tabs [data-sl-go="analysis"]').click();
   await soil.locator("#soilSampleName").fill("route-test");
   await soil.locator('#soilMeasurements input[aria-label="pH"]').fill("7");
@@ -170,6 +191,7 @@ async function assertSharedNavigation(page, locale) {
   await measuredRoute(page, page.locator('#homeDashboard .dash-tile[data-dashboard-route="climate"]'), "climate", "#climateV4", locale + ":home:climate-overview");
   assert.equal(await page.locator("#climateDialog").isVisible(), false);
   await assertClimateContextCards(page);
+  await assertClimateMeasurementCards(page);
   await page.locator('#climateV4 .cl-tabs [data-cl-action="planning"]').click();
   const climateDialog = page.locator("#climateDialog[open]");
   await climateDialog.waitFor({ state: "visible" });

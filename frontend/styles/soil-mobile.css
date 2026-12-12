@@ -788,6 +788,12 @@ html[data-ui-layout="mobile"] #soilTestDialog .sl-head button {
 
 /* Inline bank selection stays in the current laboratory section. */
 @media (width <= 1100px) {
-  #soilBankPicker[open] { position: static; width: 100%; max-height: none; margin: 8px 0; box-sizing: border-box; }
+  #soilBankPicker[open] {
+    position: static;
+    width: 100%;
+    max-height: none;
+    margin: 8px 0;
+    box-sizing: border-box;
+  }
   #soilBankPicker[hidden] { display: none; }
 }
