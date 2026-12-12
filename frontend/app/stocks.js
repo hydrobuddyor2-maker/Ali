@@ -489,6 +489,8 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   function renderSettings() {
     const first = Object.values(settings.tanks)[0] || { liters: 1, factor: 100 };
     const direct = settings.mode === "direct";
+    for (const caption of deliveryControls.querySelectorAll("[data-stock-delivery-label]")) caption.textContent=t(caption.dataset.stockDeliveryLabel);
+    for (const option of modeControl.options) option.textContent=t("stock.mode."+option.value);
     modeControl.value = settings.mode || "legacy";
     countControl.value = Math.max(2, Object.keys(settings.tanks).length);
     countLabel.hidden = settings.mode !== "multi";
@@ -851,7 +853,9 @@ export function createStocksController({ api, i18n, units, notifications, getRec
       if (!acidControls.contains(document.activeElement)) renderSettings();
     }).catch(() => { /* validated offline baseline remains available */ });
     for (const [control, label, key] of [[modeControl, modeLabel, "stock.deliveryMode"], [countControl, countLabel, "stock.tankCount"], [flowControl, flowLabel, "stock.finalFlow"]]) {
-      label.append(document.createTextNode(t(key) + " "), control);
+      const caption=textElement("span",t(key));
+      caption.dataset.stockDeliveryLabel=key;
+      label.append(caption,control);
       deliveryControls.append(label);
     }
     for (const value of ["legacy", "direct", "ab", "multi"]) modeControl.add(new window.Option(t(`stock.mode.${value}`), value));

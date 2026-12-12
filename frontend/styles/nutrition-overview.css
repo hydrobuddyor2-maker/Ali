@@ -738,3 +738,47 @@ html[dir="rtl"] #nutritionOverview .nutrition-text {
 #nutritionOverview .nutrition-journey[hidden] {
   display: none;
 }
+
+
+/* Narrow displays keep controls within their cards; wide scientific tables scroll locally. */
+#nutritionDetailPanel #nutritionDetailBody > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+#nutritionDetailPanel :is(.solver-model-bar, .rail-config-grid, .solver-panel, .solver-config-grid) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+#nutritionDetailPanel :is(.solver-model-bar, .rail-config-grid) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+#nutritionDetailPanel .solver-model-bar {
+  flex-wrap: wrap;
+}
+
+#nutritionDetailPanel .nutrition-step-label bdi {
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+
+@media (width <= 600px) {
+  #nutritionDetailPanel .rail-config-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #nutritionDetailPanel .solver-model-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #nutritionDetailPanel .solver-panel {
+    padding-inline: .45rem;
+  }
+}

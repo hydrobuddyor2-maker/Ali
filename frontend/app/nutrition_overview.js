@@ -243,7 +243,11 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     progress.max = guidedSteps.length;
     progress.value = index + 1;
     progress.setAttribute("aria-label", labels[3]);
-    bar.append(node("span", "", labels[3]+" "+(index+1)+" / "+guidedSteps.length+" · "+t(key)), progress);
+    const stepLabel=node("span","nutrition-step-label");
+    const number=node("bdi","",new Intl.NumberFormat(i18n.getLocale()).format(index+1)+" / "+new Intl.NumberFormat(i18n.getLocale()).format(guidedSteps.length));
+    number.dir="ltr";
+    stepLabel.append(labels[3]+" ",number," · "+t(key));
+    bar.append(stepLabel, progress);
     const add = (label, action, primary) => {
       const button = node("button", primary ? "btn btn--solver-primary" : "btn btn--outline", label);
       button.type = "button";button.addEventListener("click", action);bar.append(button);

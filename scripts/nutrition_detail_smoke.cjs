@@ -25,7 +25,9 @@ async function capture(page,name){
   const panel=page.locator("#nutritionDetailPanel");
   const metrics=await panel.evaluate(el=>{
     const rect=el.getBoundingClientRect();
-    return {left:rect.left,right:rect.right,viewport:globalThis.innerWidth,overflow:el.scrollWidth-el.clientWidth};
+    const overflow=el.scrollWidth-el.clientWidth;
+    const offenders=overflow>2?[...el.querySelectorAll("*")].filter(node=>node.getClientRects().length&&!node.closest(".table-wrap, .solver-target-wrap")).map(node=>({name:node.id||node.className||node.tagName,rect:node.getBoundingClientRect()})).filter(node=>node.rect.right>rect.right+1||node.rect.left<rect.left-1).slice(0,12).map(node=>node.name):[];
+    return {left:rect.left,right:rect.right,viewport:globalThis.innerWidth,overflow,offenders};
   });
   assert.ok(metrics.left>=-1&&metrics.right<=metrics.viewport+1,JSON.stringify(metrics));
   assert.ok(metrics.overflow<=2,JSON.stringify(metrics));
