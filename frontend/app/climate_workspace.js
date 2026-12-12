@@ -390,6 +390,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     if (!automatic && !validateReading()) return;
     clearReport();
     const revision = readingRevision;
+    const origin = q("climateDialog").dataset.navigationKey;
     busy = true;
     q("climateCalculate").disabled = q("climateSave").disabled = true;
     try {
@@ -402,7 +403,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
       onReading?.(data);
       q("climateExport").disabled = q("climateCopy").disabled = q("climatePrint").disabled = q("climatePdf").disabled = false;
       q("climateStatus").textContent = t(save ? (data.inserted ? "readingSaved" : "alreadySaved") : "done");
-      if (!automatic && q("climateDialog").open && q("climateDialog").dataset.clFocused === "true") openOverviewDetail("report");
+      if (!automatic && q("climateDialog").open && q("climateDialog").dataset.clFocused === "true" && q("climateDialog").dataset.navigationKey === origin) openOverviewDetail("report");
       if (save) {
         q("climateHistoryDate").value = data.reading.timestamp.slice(0, 10);
         readingDraft?.save();
@@ -461,7 +462,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     if (!online) cloud.invalidate();
     q("climateV4").querySelectorAll("[data-cl-action=offline], [data-cl-action=online]").forEach(button => button.setAttribute("aria-pressed", String((button.dataset.clAction === "online") === online)));
   }
-  q("climateOfflineMode").addEventListener("click", () => setMode(false));
+  q("climateOfflineMode").addEventListener("click", () => openOverviewDetail("readings"));
   q("climateOnlineMode").addEventListener("click", () => openOverviewDetail("online"));
   q("climatePrint").addEventListener("click", () => { if (report) printFarmerReport(q("climateResult"), i18n); });
   q("climateHistoryPrint").addEventListener("click", () => { if (dayReport?.entries.length) printFarmerReport(q("climateHistoryResult"), i18n); });
@@ -517,7 +518,7 @@ export function mountClimateWorkspace({ api, i18n, exportReport, onReading, onPr
     targetPicker?.refresh();
     revealClimateControl(action);
   }
-  const localizeDetailLinks = bindClimateOverview({openDetail:openOverviewDetail, refresh:refreshOverview, setOffline:()=>setMode(false), i18n});
+  const localizeDetailLinks = bindClimateOverview({openDetail:openOverviewDetail, refresh:refreshOverview, setOffline:()=>openOverviewDetail("readings"), i18n});
   document.addEventListener("agrinest:climate-detail-open", event => {
     if (["context", "history"].includes(event.detail)) openOverviewDetail(event.detail);
   });

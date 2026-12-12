@@ -51,12 +51,23 @@ async function download(page, button, suffix) {
   assert.ok((await fs.promises.stat(await file.path())).size > 20);
 }
 
+async function exerciseReportActions(page,copy,print) {
+  await page.evaluate(()=>navigator.clipboard.writeText("")); 
+  await copy.click();
+  await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes("Agrinest NutriLab"));
+  // Observe the real print-sheet creation without opening the OS print dialog.
+  await page.evaluate(()=>{window.__clPrint="";window.print=()=>{window.__clPrint=document.querySelector("#sciencePrintableSheet")?.textContent || "";};});
+  await print.click();
+  assert.match(await page.evaluate(()=>window.__clPrint),/Agrinest NutriLab/);
+  await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+}
+
 async function calculateTool(page, root) {
   await root.locator('[data-cl-control="calculate"]').click();
   await root.locator('[data-cl-control="export"]:not([disabled])').waitFor({ state: "visible" });
   await download(page, root.locator('[data-cl-control="export"]'), ".json");
   assert.equal(await root.locator('[data-cl-control="copy"]').isEnabled(), true);
-  assert.equal(await root.locator('[data-cl-control="print"]').isEnabled(), true);
+  await exerciseReportActions(page,root.locator('[data-cl-control="copy"]'),root.locator('[data-cl-control="print"]'));
   checked.push(await root.getAttribute("id") + ":calculate/export");
 }
 
@@ -87,6 +98,7 @@ async function manual(page, dialog) {
   await capture(page,dialog,"fa-report");
   await download(page,dialog.locator("#climateExport"),".json");
   await download(page,dialog.locator("#climatePdf"),".pdf");
+  await exerciseReportActions(page,dialog.locator("#climateCopy"),dialog.locator("#climatePrint"));
   await dialog.locator("#climateSave").click();
   await dialog.locator("#climatePdf:not([disabled])").waitFor();
   await dialog.locator('#climateReportNavigation [data-cl-detail="history"]').click();
@@ -95,6 +107,9 @@ async function manual(page, dialog) {
   assert.match(await dialog.locator("#climateHistoryResult").innerText(),/QA-Climate/);
   await download(page,dialog.locator("#climateHistoryExport"),".json");
   await download(page,dialog.locator("#climateHistoryPdf"),".pdf");
+  await dialog.locator("#climateHistoryPrint").click();
+  assert.match(await page.evaluate(()=>window.__clPrint),/QA-Climate/);
+  await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
   checked.push("manual:context/readings/calculate/save/history/JSON/PDF");
 }
 
@@ -108,6 +123,13 @@ async function planners(page,dialog) {
   await row.locator('[data-cl-light-field="end"]').fill("24:00");
   await row.locator('[data-cl-light-field="value"]').fill("100");
   assert.equal(await row.locator('[data-cl-light-field="spectrum"]').isVisible(),false);
+  await row.locator('[data-cl-light-field="unit"]').selectOption("lux");
+  assert.equal(await row.locator('[data-cl-light-field="spectrum"]').isVisible(),true);
+  await row.locator('[data-cl-light-field="spectrum"]').selectOption("calibrated");
+  assert.equal(await row.locator('[data-cl-light-field="factor"]').isVisible(),true);
+  await row.locator('[data-cl-light-field="spectrum"]').selectOption("sunlight");
+  assert.equal(await row.locator('[data-cl-light-field="factor"]').isVisible(),false);
+  await row.locator('[data-cl-light-field="unit"]').selectOption("ppfd");
   await light.locator('[data-cl-control="add"]').click();
   await light.locator(".cl-interval").last().locator('[data-cl-control="remove"]').click();
   await calculateTool(page,light);
@@ -125,7 +147,7 @@ async function planners(page,dialog) {
   await calculateTool(page,vent);
   await route(dialog,"planning","scenario");
   const scenario=dialog.locator("#climateDynamicForm");
-  await fields(scenario,{volume_m3:500,indoor_temp_c:30,indoor_rh_percent:20,thermal_capacity_kwh_k:10,envelope_ua_kw_k:5,pressure_kpa:101.3,calibration_reference:"Measured QA thermal mass",duration_minutes:60,outdoor_temp_c:20,outdoor_rh_percent:40,airflow_m3_h:0,net_sensible_gain_kw:0,net_water_vapor_kg_h:0});
+  await fields(scenario,{volume_m3:500,indoor_temp_c:30,indoor_rh_percent:20,thermal_capacity_kwh_k:10,envelope_ua_kw_k:5,pressure_kpa:101.3,calibration_reference:"Measured QA thermal mass",duration_minutes:60,outside_temp_c:20,outside_rh_percent:40,airflow_m3_h:0,net_sensible_gain_kw:0,net_water_vapor_kg_h:0});
   await scenario.locator('[data-cl-control="add"]').click();
   await scenario.locator(".cl-interval").last().locator('[data-cl-control="remove"]').click();
   await calculateTool(page,scenario);
@@ -159,6 +181,7 @@ async function analysis(page,dialog) {
   const browser=await chromium.launch({headless:true,executablePath});
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,acceptDownloads:true});
+    await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
     const errors=[];page.on("pageerror",error=>errors.push(error.message));
     await page.goto(process.env.HORTICALC_TEST_URL,{waitUntil:"domcontentloaded"});
     await page.locator('#apiStatus[data-state="ready"]').waitFor({state:"attached"});

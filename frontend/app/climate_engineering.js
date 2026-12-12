@@ -62,7 +62,9 @@ const dynamic = [
   ["calibration_reference","Measured calibration reference","مرجع کالیبراسیون اندازه‌گیری‌شده","text"],
 ];
 const forcing = [
-  ["duration_minutes","Duration (min)","مدت (دقیقه)"], ...outside,
+  ["duration_minutes","Duration (min)","مدت (دقیقه)"],
+  ["outside_temp_c", ...outside[0].slice(1)],
+  ["outside_rh_percent", ...outside[1].slice(1)],
   ["airflow_m3_h","Air exchange (m³/h)","تعویض هوا (m³/h)"],
   ["net_sensible_gain_kw","Net sensible gain (kW)","گرمای محسوس خالص (kW)"],
   ["net_water_vapor_kg_h","Net vapor gain (kg/h)","تولید خالص بخار آب (kg/h)"],
@@ -99,10 +101,24 @@ function formFields(spec, label, changed) {
     (type?.startsWith("optional") ? optional : grid).append(wrapper);
     return {key,en,fa,type,input,title};
   });
+  const geometry=controls.find(item=>item.key==="geometry");
+  const angle=controls.find(item=>item.key==="max_angle_deg");
+  if(geometry && angle){
+    const refreshAngle=()=>{
+      const hinged=geometry.input.value==="hinged";
+      angle.input.closest("label").hidden=!hinged;
+      angle.input.required=hinged;
+      angle.input.disabled=!hinged;
+      if(hinged) angle.input.closest("details").open=true;
+    };
+    geometry.input.addEventListener("change",refreshAngle);
+    optional.addEventListener("climate-group-ready",refreshAngle);
+  }
   return {grid,optional,controls};
 }
 
 function valueOf({input,type}) {
+  if (input.disabled) return undefined;
   if (type === "geometry") return input.value;
   if (type?.includes("text")) return input.value.trim() || undefined;
   const n = parseAssayInput(input.value);
@@ -184,6 +200,7 @@ function createPanel({root,api,i18n,exportReport,spec,endpoint,mode}) {
     captions.push([summary,"advanced"]);
     details.append(summary,g.optional);
     parent.append(details);
+    g.optional.dispatchEvent(new Event("climate-group-ready"));
   }
   function button(key, action) {
     const b=el("button",t(key));
@@ -293,7 +310,7 @@ function createPanel({root,api,i18n,exportReport,spec,endpoint,mode}) {
     invalidate();
     const ticket=revision;
     try {
-      const missing=groups.flatMap(g=>g.controls).find(({input})=>input.required && !input.value.trim());
+      const missing=groups.flatMap(g=>g.controls).find(({input})=>!input.disabled && input.required && !input.value.trim());
       if(missing){missing.input.reportValidity();missing.input.focus();status.textContent=detailText("missing")+" · "+missing.title.textContent;return;}
       const result=await api.postJson(endpoint,payload(),t("invalid"));
       if (ticket!==revision) return;
