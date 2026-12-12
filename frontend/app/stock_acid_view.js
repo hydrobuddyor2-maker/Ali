@@ -1,6 +1,33 @@
 import { diagnosticLabel, industrialText } from "./industrial_display.js";
 import { parseAssayInput } from "./formatting.js";
 
+const acidNames = {
+  HNO3: ["Nitric acid", "اسید نیتریک", "Salpetersäure", "Ácido nítrico", "Salpeterzuur", "硝酸"],
+  H2SO4: ["Sulfuric acid", "اسید سولفوریک", "Schwefelsäure", "Ácido sulfúrico", "Zwavelzuur", "硫酸"],
+  H3PO4: ["Phosphoric acid", "اسید فسفریک", "Phosphorsäure", "Ácido fosfórico", "Fosforzuur", "磷酸"],
+  C6H8O7: ["Citric acid", "اسید سیتریک", "Zitronensäure", "Ácido cítrico", "Citroenzuur", "柠檬酸"],
+};
+// Offline baseline mirrors the API's supported chemical enum; no product assay is assumed.
+export const defaultAcidBank = Object.freeze({
+  irrigation: Object.freeze(["HNO3", "H2SO4", "H3PO4", "C6H8O7", "urea_sulfuric"]),
+  preparation: Object.freeze(["HNO3", "H2SO4", "H3PO4"]),
+});
+export function acidBankChoices(bank, scope) {
+  const values = bank?.[scope];
+  if (!Array.isArray(values)) return defaultAcidBank[scope];
+  return [...new Set(values)].filter(value => defaultAcidBank[scope].includes(value));
+}
+function populateAcidBank(select, bank, scope, locale, t) {
+  const index = Math.max(0, ["en", "fa", "de", "es", "nl", "zh"].indexOf(locale));
+  select.add(new window.Option("—", ""));
+  for (const value of acidBankChoices(bank, scope)) {
+    const name = value === "urea_sulfuric" ? t("stock.ureaSulfuric") : acidNames[value][index] + " · " + value;
+    select.add(new window.Option(name, value));
+  }
+  select.dataset.acidBank = scope;
+}
+
+
 // The explicitly confirmed acid plan replaces earlier pH-adjuster doses only.
 export function replaceAcidAdjusters(allowed, fixed, previousRoles, doses) {
   const previous = new Set(previousRoles);
@@ -238,7 +265,7 @@ function addSourceEvidence(section, settings, update, t, textElement) {
   return fields;
 }
 
-export function renderStockAcidControls({ direct, settings, container: temperatureControls, changed, t, textElement }) {
+export function renderStockAcidControls({ direct, settings, container: temperatureControls, changed, t, textElement, bank = defaultAcidBank, locale = "en" }) {
   function renderIrrigationAcidInput() {
     const section = document.createElement("fieldset");
     section.append(textElement("legend", t("stock.irrigationAcid")),
@@ -246,11 +273,11 @@ export function renderStockAcidControls({ direct, settings, container: temperatu
     const sourceFields = addSourceEvidence(section, settings, updateIrrigationAcid, t, textElement);
     const select = document.createElement("select");
     const saved = settings.irrigation_acid || {};
-    for (const value of ["", "HNO3", "H2SO4", "H3PO4", "C6H8O7", "urea_sulfuric"]) select.add(new window.Option(value === "urea_sulfuric" ? t("stock.ureaSulfuric") : value || "—", value));
+    populateAcidBank(select, bank, "irrigation", locale, t);
     select.value = saved.chemical || "";
     select.setAttribute("aria-label", t("stock.irrigationAcid"));
     select.dataset.acidChemical = "irrigation";
-    const acidLabel=textElement('label',t('stock.irrigationAcid'));acidLabel.append(select);section.append(acidLabel);
+    const acidLabel=textElement('label',t('stock.irrigationAcid'));acidLabel.append(select);section.insertBefore(acidLabel, section.children[2] || null);
     const fields = {};
     const form = document.createElement("select");
     for (const value of ["anhydrous", "monohydrate", "solution"]) form.add(new window.Option(t("stock.citric." + value), value));
@@ -368,7 +395,7 @@ export function renderStockAcidControls({ direct, settings, container: temperatu
       const section = document.createElement("details");
       section.append(textElement("summary", id + " · " + t("stock.waterAcidAdvice")));
       const chemical = document.createElement("select");
-      for (const value of ["", "HNO3", "H2SO4", "H3PO4"]) chemical.add(new window.Option(value || "—", value));
+      populateAcidBank(chemical, bank, "preparation", locale, t);
       const saved = settings.water_acid_advice?.[id];
       chemical.value = saved?.chemical || "";
       chemical.setAttribute("aria-label", id + " · " + t("stock.waterAcidAdvice"));

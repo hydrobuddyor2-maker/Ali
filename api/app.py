@@ -127,6 +127,8 @@ from horticalc.solver_history import (
 )
 from horticalc.stock_solutions import (
     AcidProduct,
+    IrrigationAcidAdvice,
+    WaterAcidAdvice,
     InjectionSettings,
     StockSettings,
     StockWater,
@@ -787,6 +789,15 @@ def solver_config_schema() -> dict:
 @app.get("/schema/preferences")
 def preference_schema() -> dict[str, Any]:
     return PREFERENCE_OPTIONS
+
+
+@app.get("/schema/acid-bank")
+def acid_bank_schema() -> dict:
+    """Expose the actual validated acid types for each use, not commercial assays."""
+    return {
+        "irrigation": IrrigationAcidAdvice.model_json_schema()["properties"]["chemical"]["enum"],
+        "preparation": WaterAcidAdvice.model_json_schema()["properties"]["chemical"]["enum"],
+    }
 
 
 @app.get("/schema/units")

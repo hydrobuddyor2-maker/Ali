@@ -445,3 +445,12 @@ def test_nutrient_solution_rejects_invalid_directional_priority(api_client: Test
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Invalid target_priorities value: N_total.under"
+
+
+def test_acid_bank_exposes_only_engine_supported_chemicals(api_client: TestClient) -> None:
+    response = api_client.get("/schema/acid-bank")
+    assert response.status_code == 200
+    assert response.json() == {
+        "irrigation": ["HNO3", "H2SO4", "H3PO4", "C6H8O7", "urea_sulfuric"],
+        "preparation": ["HNO3", "H2SO4", "H3PO4"],
+    }

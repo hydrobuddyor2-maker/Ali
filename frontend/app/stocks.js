@@ -331,6 +331,7 @@ function injectionInput(labelText, id, onInput, initial = null) {
 
 export function createStocksController({ api, i18n, units, notifications, getRecipe, getWater, getTargets = () => null, onApplyAcidDoses, onReviewAcidReport, onDisplayResult, onSettingsChange, onClose, onNavigate }) {
   const t = (key, params, options) => i18n.t(key, params, options);
+  let acidBank;
   const requests = createLatestRequestGate();
   const injectionRequests = createLatestRequestGate();
   const injectionPanel = document.createElement("details");
@@ -512,7 +513,7 @@ export function createStocksController({ api, i18n, units, notifications, getRec
     tankControls.replaceChildren();
     tankControls.hidden = direct || (!variableTemperature && !independentInput.checked && !settings.mode);
     acidControls.replaceChildren();
-    renderStockAcidControls({ direct, settings, container: acidControls, changed, t, textElement });
+    renderStockAcidControls({ direct, settings, container: acidControls, changed, t, textElement, bank: acidBank, locale: i18n.getLocale() });
     renderExplicitChemistryPoints({ parent: temperatureControls, settings, t, changed, rerender: renderSettings });
     for (const [id, tank] of Object.entries(settings.tanks)) {
       for (const [key, translation] of [["liters", "stock.volume"], ["factor", "stock.factor"], ...liquidTemperatureFields, ...chemistryFields, ["preparation_water_mass_kg", "stock.preparationWaterMass"], ["preparation_water_liters", "stock.preparationWaterVolume"], ["injection_flow_l_per_h", "stock.injectorFlow"]]) {
@@ -844,6 +845,11 @@ export function createStocksController({ api, i18n, units, notifications, getRec
   }
 
   function mount() {
+    void api.getJson("/schema/acid-bank", t("stock.failed")).then(bank => {
+      acidBank = bank;
+      // Do not replace active inputs and lose a farmer\u2019s draft; the bank is used on the next render.
+      if (!acidControls.contains(document.activeElement)) renderSettings();
+    }).catch(() => { /* validated offline baseline remains available */ });
     for (const [control, label, key] of [[modeControl, modeLabel, "stock.deliveryMode"], [countControl, countLabel, "stock.tankCount"], [flowControl, flowLabel, "stock.finalFlow"]]) {
       label.append(document.createTextNode(t(key) + " "), control);
       deliveryControls.append(label);

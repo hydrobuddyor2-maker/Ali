@@ -692,3 +692,96 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
     gap: .45rem;
   }
 }
+
+
+/* Consistent, theme-aware detail cards; the group accent follows the active tool. */
+#climateDialog {
+  --cl-detail-accent: #378657;
+  color: var(--app-text);
+}
+#climateDialog[data-cl-detail-group="planning"] {
+  --cl-detail-accent: #c28a36;
+}
+#climateDialog[data-cl-detail-group="history"] {
+  --cl-detail-accent: #8a70bd;
+}
+#climateDialog[data-cl-detail-group="analysis"] {
+  --cl-detail-accent: #398bb0;
+}
+#climateDialog :is(.climate-card, .climate-zone-panel, #climateHistory, #climateResult, #climateV4References, #climateVpdGuide, #climateLightPlanner, #climateEngineeringPlanner, #climateVentPlanner, #climateDynamicPlanner, #climateThermalPlanner, #climateSensorsPlanner, #climateCloudPlanner) {
+  min-inline-size: 0;
+  padding: clamp(.65rem, 2.2vw, 1.15rem);
+  margin-block: .65rem;
+  border: 1px solid var(--app-border);
+  border-inline-start: 4px solid var(--cl-detail-accent);
+  border-radius: .9rem;
+  background: var(--app-panel);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 5%);
+  overflow-wrap: anywhere;
+}
+#climateDialog :is(legend, summary, h3) {
+  color: var(--app-text);
+  font-weight: 700;
+  line-height: 1.35;
+}
+#climateDialog summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: .55rem;
+}
+#climateDialog .climate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .65rem;
+  min-inline-size: 0;
+}
+#climateDialog .climate-grid > label {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  min-inline-size: 0;
+  padding: .6rem;
+  border: 1px solid var(--app-border);
+  border-radius: .65rem;
+  background: var(--app-panel-soft, var(--app-panel));
+  color: var(--app-text);
+  font-size: .88rem;
+}
+#climateDialog :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--app-border);
+  border-radius: .55rem;
+}
+#climateDialog :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--cl-detail-accent);
+  outline-offset: 2px;
+}
+#climateDialog button {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#climateDialog :is(#climateCalculate, #climateSave):not(:disabled) {
+  background: #256c47;
+  color: #fff;
+  border-color: #256c47;
+}
+#climateDialog #climateReset:not(:disabled) {
+  color: var(--app-text);
+  border-color: #c28a36;
+}
+#climateDialog [data-detail-hidden] {
+  display: none;
+}
+@media (width <= 600px) {
+  #climateDialog .climate-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #climateDialog .climate-grid > label {
+    padding: .5rem;
+  }
+}

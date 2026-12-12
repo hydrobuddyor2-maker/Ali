@@ -226,7 +226,7 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     panel.dataset.navigationKey = key;
     q("nutritionDetailTitle").textContent = t(key);
     const menu = q("nutritionStepMenu");
-    const steps = ["water", "ro", ...cropKeys, "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "checks", "report", "history"];
+    const steps = ["water", "ro", ...cropKeys, "formula", "fertilizer", "targets", "volume", "acid", "temperature", "method", "checks", "comparison", "inventory", "chemistry", "report", "history"];
     if (!steps.includes(key)) steps.push(key);
     menu.replaceChildren(...steps.map(step => {
       const option = node("option", "", t(step));
@@ -241,6 +241,10 @@ export function mountNutritionOverview({ i18n, shell, solver, water, stocks, pro
     } else if (key === "water") {
       const waterBank = q("waterProfileSelect");
       transfer(waterBank.closest(".water-control-group"));
+      const loadButton = q("loadWaterProfile");
+      const wasHidden = loadButton.hidden;
+      loadButton.hidden = true;
+      cleanup.push(() => { loadButton.hidden = wasHidden; });
       const loadSelection = () => { if (waterBank.value) q("loadWaterProfile").click(); };
       waterBank.addEventListener("change", loadSelection);
       cleanup.push(() => waterBank.removeEventListener("change", loadSelection));

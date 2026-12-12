@@ -125,3 +125,11 @@ test("preparation acid inputs accept local digits and reject impossible assay or
   }
   assert.deepEqual(readPreparationAcidInputs("HNO3", { ...raw, density_g_ml: "" }).missing, ["density_g_ml"]);
 });
+
+
+test("acid bank scopes match the engine and exclude unsupported products", async () => {
+  const { acidBankChoices, defaultAcidBank } = await import("../../frontend/app/stock_acid_view.js");
+  assert.deepEqual(acidBankChoices(undefined, "irrigation"), ["HNO3", "H2SO4", "H3PO4", "C6H8O7", "urea_sulfuric"]);
+  assert.deepEqual(acidBankChoices(defaultAcidBank, "preparation"), ["HNO3", "H2SO4", "H3PO4"]);
+  assert.deepEqual(acidBankChoices({ preparation: ["HNO3", "HNO3", "C6H8O7", "unknown"] }, "preparation"), ["HNO3"]);
+});

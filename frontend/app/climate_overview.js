@@ -153,6 +153,7 @@ export function selectClimateDetail(action) {
   }
   workspaceHelp(nav, "climate." + group, locale());
   const dialog = q("climateDialog");
+  dialog.dataset.clDetailGroup = group || "readings";
   const focused = dialog.dataset.clFocused === "true";
   const history = normalized === "history";
   const report = normalized === "report";
