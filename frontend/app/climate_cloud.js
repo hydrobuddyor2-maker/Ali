@@ -32,7 +32,8 @@ export function mountClimateCloud({ api, i18n, getReading }) {
   const refresh = translated("button","cloudCheck");
   const copy = translated("button","lightCopy");
   const print = translated("button","climatePrint");
-  for (const b of [run,refresh,copy,print]) b.type = "button";
+  for (const [b,key] of [[run,"analyze"],[refresh,"check"],[copy,"copy"],[print,"print"]]) { b.type="button"; b.dataset.clControl=key; }
+  output.className="cl-tool-results";
   function invalidate() {
     revision++;
     report = null;
@@ -89,7 +90,8 @@ export function mountClimateCloud({ api, i18n, getReading }) {
   print.addEventListener("click",()=>{if(report) printFarmerReport(output,i18n);});
   provider.addEventListener("change",invalidate);
   consent.addEventListener("change",invalidate);
-  root.append(translated("p","cloudNotice"),provider,label,refresh,run,copy,print,status,output);
+  const actions=el("div");actions.className="cl-tool-actions";actions.append(refresh,run,copy,print);
+  root.append(translated("p","cloudNotice"),provider,label,actions,status,output);
   i18n.onLocaleChange(()=>{
     for (const [node,key] of labels) node.textContent=t(key);
     if (report) render();

@@ -27,7 +27,8 @@ export function mountClimateSensors({ api, i18n, exportReport }) {
   status.setAttribute("role","status");
   const run=translated("button","engCalculate"),copy=translated("button","lightCopy"),
     print=translated("button","climatePrint"),download=translated("button","export");
-  for(const b of [run,copy,print,download]) b.type="button";
+  for(const [b,key] of [[run,"calculate"],[copy,"copy"],[print,"print"],[download,"export"]]) {b.type="button";b.dataset.clControl=key;}
+  output.className="cl-tool-results";
   let report=null,revision=0;
   function invalidate(){
     revision++;
@@ -142,7 +143,8 @@ export function mountClimateSensors({ api, i18n, exportReport }) {
   });
   print.addEventListener("click",()=>{if(report) printFarmerReport(output,i18n);});
   download.addEventListener("click",()=>exportReport(report,"agrinest-nutrilab-climate-sensors.json"));
-  root.append(translated("p","sensorInstructions"),file,input,run,copy,print,download,status,output);
+  const actions=node("div");actions.className="cl-tool-actions";actions.append(run,copy,print,download);
+  root.append(translated("p","sensorInstructions"),file,input,actions,status,output);
   i18n.onLocaleChange(()=>{for(const [item,key] of labels)item.textContent=t(key);if(report)render();});
   invalidate();
 }

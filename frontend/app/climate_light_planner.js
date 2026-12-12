@@ -3,6 +3,7 @@ import { renderLightVisuals } from "./climate_visuals.js";
 import { copyText } from "./notifications.js";
 import { printFarmerReport } from "./farmer_report.js";
 import { parseAssayInput } from "./formatting.js";
+import { climateDetailText } from "./climate_v4_messages.js";
 
 function node(tag, text) {
   const item = document.createElement(tag);
@@ -25,6 +26,7 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   const localized = [];
   let result = null, revision = 0;
   const rows = [];
+  output.classList.add("cl-tool-results");
   let referenceBank;
   function refreshBankSelect(control, keys, prefix) {
     const previous = control.value;
@@ -42,6 +44,7 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   function button(key, action) {
     const b = translated("button", key);
     b.type = "button";
+    b.dataset.clControl=({lightAdd:"add",lightRemove:"remove",lightCalculate:"calculate",lightCopy:"copy",climatePrint:"print",export:"export"})[key] || key;
     b.addEventListener("click", action);
     return b;
   }
@@ -82,6 +85,9 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   settings.append(field("lightLocation", measurement), field("crop", crop), field("lightTarget", target),
     field("targetSource", reference), field("lightTransmission", transmission), field("lightLamp", lamp), field("lightHours", hours));
   const intervals = node("div");
+  const updateLocation=()=>{transmission.closest("label").hidden=measurement.value!=="outdoor";};
+  measurement.addEventListener("change",updateLocation);
+  updateLocation();
   function invalidate() {
     revision++;
     result = null;
@@ -91,7 +97,10 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   }
   function addRow() {
     const wrap = node("div");
-    wrap.className = "climate-grid";
+    wrap.className = "cl-interval";
+    const heading=node("h3",climateDetailText(i18n.getLocale(),"interval"));
+    const grid=node("div");grid.className="climate-grid";
+    wrap.append(heading,grid);
     const start = node("input"), end = node("input");
     start.placeholder = "00:00"; end.placeholder = "24:00";
     const value = numeric();
@@ -100,11 +109,17 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
     spectrum.dataset.climateSpectrum = "";
     refreshSpectrum(spectrum);
     const factor = numeric(), calibration = node("input");
-    const row = { start,end,value,unit,spectrum,factor,calibration };
+    const row = { start,end,value,unit,spectrum,factor,calibration,heading };
+    for(const key of ["start","end","value","unit","spectrum","factor","calibration"])row[key].dataset.clLightField=key;
     rows.push(row);
-    wrap.append(field("lightStart",start),field("lightEnd",end),field("value",value),field("lightUnit",unit),
+    grid.append(field("lightStart",start),field("lightEnd",end),field("value",value),field("lightUnit",unit),
       field("lightSpectrum",spectrum),field("lightFactor",factor),field("targetSource",calibration),
       button("lightRemove", () => { rows.splice(rows.indexOf(row),1); wrap.remove(); invalidate(); }));
+    const updateSpectrum=()=>{
+      spectrum.closest("label").hidden=unit.value!=="lux";
+      for(const input of [factor,calibration])input.closest("label").hidden=unit.value!=="lux"||spectrum.value!=="calibrated";
+    };
+    unit.addEventListener("change",updateSpectrum);spectrum.addEventListener("change",updateSpectrum);updateSpectrum();
     intervals.append(wrap);
     invalidate();
   }
@@ -112,11 +127,11 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
     return {
       measurement_location:measurement.value,crop:crop.value || undefined,
       target_dli:number(target),target_reference:reference.value.trim() || undefined,
-      greenhouse_transmission_percent:number(transmission),supplemental_ppfd:number(lamp),available_lighting_hours:number(hours),
+      greenhouse_transmission_percent:measurement.value==="outdoor"?number(transmission):undefined,supplemental_ppfd:number(lamp),available_lighting_hours:number(hours),
       intervals:rows.map(r => ({
         start_minute:minute(r.start.value),end_minute:minute(r.end.value),value:number(r.value),unit:r.unit.value,
         ...(r.unit.value === "lux" ? {spectrum:r.spectrum.value || undefined,
-          measured_lux_per_ppfd:number(r.factor),calibration_reference:r.calibration.value.trim() || undefined} : {}),
+          ...(r.spectrum.value==="calibrated"?{measured_lux_per_ppfd:number(r.factor),calibration_reference:r.calibration.value.trim() || undefined}:{})} : {}),
       })),
     };
   }
@@ -172,15 +187,16 @@ export function mountLightPlanner({ api, i18n, exportReport }) {
   });
   const print = button("climatePrint", () => { if (result) printFarmerReport(output, i18n); });
   const download = button("export", () => exportReport(result,"agrinest-nutrilab-light.json"));
-  root.append(translated("p","lightInstructions"), settings, intervals,
-    button("lightAdd",addRow),button("lightCalculate",calculate),copy,print,download);
+  const actions=node("div");actions.className="cl-tool-actions";
+  actions.append(button("lightCalculate",calculate),copy,print,download);
+  root.append(translated("p","lightInstructions"), settings, intervals,button("lightAdd",addRow),actions);
   const picker=bindDliTargetPicker({i18n,crop,target,reference,container:settings,invalidate});
   root.addEventListener("input",invalidate);
   root.addEventListener("change",invalidate);
   i18n.onLocaleChange(() => {
     for (const [item,key] of localized) item.textContent = t(key);
     refreshBankSelect(crop, Object.keys(referenceBank?.crop_dli || {}), "lightCrop_");
-    for (const row of rows) refreshSpectrum(row.spectrum);
+    for (const row of rows) {refreshSpectrum(row.spectrum);row.heading.textContent=climateDetailText(i18n.getLocale(),"interval");}
     picker.refresh();
     if (result) render();
   });

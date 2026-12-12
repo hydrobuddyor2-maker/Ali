@@ -955,3 +955,15 @@ html[dir="rtl"] #climateV4 [data-cl-text] {
     flex-basis: calc(50% - .5rem);
   }
 }
+
+
+#climateDialog [hidden] {
+  display: none;
+}
+
+#climateDialog .cl-tool-actions [data-cl-control="add"],
+#climateDialog .cl-interval [data-cl-control="remove"] {
+  border: 1px solid var(--app-border);
+  border-radius: .65rem;
+  padding: .55rem;
+}

@@ -2,6 +2,7 @@ import { pairedValueBars, reportVisuals } from "./report_visuals.js";
 import { copyText } from "./notifications.js";
 import { printFarmerReport } from "./farmer_report.js";
 import { parseAssayInput } from "./formatting.js";
+import { climateDetailText } from "./climate_v4_messages.js";
 
 const common = [
   ["volume_m3","Volume (m³)","حجم گلخانه (مترمکعب)"],
@@ -76,6 +77,8 @@ function el(tag, text) {
 function formFields(spec, label, changed) {
   const grid = el("div");
   grid.className = "climate-grid";
+  const optional = el("div");
+  optional.className = "climate-grid";
   const controls = spec.map(([key,en,fa,type]) => {
     const wrapper = el("label"), title = el("span",label(en,fa));
     const input = el(type === "geometry" ? "select" : "input");
@@ -93,10 +96,10 @@ function formFields(spec, label, changed) {
     input.addEventListener("input",changed);
     input.addEventListener("change",changed);
     wrapper.append(title,input);
-    grid.append(wrapper);
+    (type?.startsWith("optional") ? optional : grid).append(wrapper);
     return {key,en,fa,type,input,title};
   });
-  return {grid,controls};
+  return {grid,optional,controls};
 }
 
 function valueOf({input,type}) {
@@ -170,10 +173,22 @@ function createPanel({root,api,i18n,exportReport,spec,endpoint,mode}) {
   const status=el("p"), output=el("div");
   status.setAttribute("role","status");
   let report=null, revision=0;
-  const groups=[], steps=[], texts=[];
+  const groups=[], steps=[], texts=[], captions=[];
+  output.className="cl-tool-results";
+  const detailText=key=>climateDetailText(i18n.getLocale(),key);
+  function appendGroup(parent,g) {
+    parent.append(g.grid);
+    if (!g.optional.children.length) return;
+    const details=el("details"), summary=el("summary",detailText("advanced"));
+    details.className="cl-advanced";
+    captions.push([summary,"advanced"]);
+    details.append(summary,g.optional);
+    parent.append(details);
+  }
   function button(key, action) {
     const b=el("button",t(key));
     b.type="button";
+    b.dataset.clControl=({engCalculate:"calculate",engAdd:"add",engRemove:"remove",engCopy:"copy",climatePrint:"print",export:"export"})[key] || key;
     b.addEventListener("click",action);
     texts.push([b,key]);
     return b;
@@ -191,7 +206,10 @@ function createPanel({root,api,i18n,exportReport,spec,endpoint,mode}) {
     return g;
   }
   const main=group(spec);
-  root.append(main.grid);
+  const requiredHeading=el("h3",detailText("required"));
+  captions.push([requiredHeading,"required"]);
+  root.append(requiredHeading);
+  appendGroup(root,main);
   let lower, upper;
   if (mode==="vent") {
     lower=group(opening);
@@ -199,14 +217,20 @@ function createPanel({root,api,i18n,exportReport,spec,endpoint,mode}) {
     for (const [g,key] of [[lower,"engLower"],[upper,"engUpper"]]) {
       const h=el("h3",t(key));
       texts.push([h,key]);
-      root.append(h,g.grid);
+      root.append(h);
+      appendGroup(root,g);
     }
   }
   const stepRoot=el("div");
   function addStep() {
     const g=group(forcing), wrap=el("div");
     steps.push(g);
-    wrap.append(g.grid,button("engRemove",()=>{
+    wrap.className="cl-interval";
+    const heading=el("h3",detailText("scenarioStep"));
+    captions.push([heading,"scenarioStep"]);
+    wrap.append(heading);
+    appendGroup(wrap,g);
+    wrap.append(button("engRemove",()=>{
       steps.splice(steps.indexOf(g),1);
       groups.splice(groups.indexOf(g),1);
       wrap.remove();
@@ -269,6 +293,8 @@ function createPanel({root,api,i18n,exportReport,spec,endpoint,mode}) {
     invalidate();
     const ticket=revision;
     try {
+      const missing=groups.flatMap(g=>g.controls).find(({input})=>input.required && !input.value.trim());
+      if(missing){missing.input.reportValidity();missing.input.focus();status.textContent=detailText("missing")+" · "+missing.title.textContent;return;}
       const result=await api.postJson(endpoint,payload(),t("invalid"));
       if (ticket!==revision) return;
       report=result;
@@ -288,10 +314,13 @@ function createPanel({root,api,i18n,exportReport,spec,endpoint,mode}) {
   const print=button("climatePrint",()=>{if(report) printFarmerReport(output,i18n);});
   const download=button("export",()=>exportReport(report,"agrinest-nutrilab-climate-"+mode+".json"));
   if (mode==="dynamic") root.append(stepRoot,button("engAdd",addStep));
-  root.append(button("engCalculate",calculate),copy,print,download,status,output);
+  const actions=el("div");actions.className="cl-tool-actions";
+  actions.append(button("engCalculate",calculate),copy,print,download);
+  root.append(actions,status,output);
   i18n.onLocaleChange(()=>{
     for (const g of groups) for (const item of g.controls) item.title.textContent=label(item.en,item.fa);
     for (const [item,key] of texts) item.textContent=t(key);
+    for (const [item,key] of captions) item.textContent=detailText(key);
     if (report) render();
   });
   invalidate();
