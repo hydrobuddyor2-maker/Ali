@@ -140,7 +140,7 @@ async function sample(page,root){
     await root.locator("#soilCalculate:not([disabled])").waitFor({state:"attached"});
     await dashboardButtons(root);
     await sample(page,root);
-    for(const [locale,width] of [["fa",320],["en",430],["de",390],["es",390],["nl",390],["zh",390],["fa",1024]]){
+    for(const [locale,width] of [["fa",320],["en",430],["de",390],["es",390],["nl",390],["zh",390],["fa",1024],["fa",1440]]){
       await page.setViewportSize({width,height:844});
       await page.evaluate(async locale=>{const {setLocale}=await import("/i18n/runtime.js");setLocale(locale,{persist:false});await document.fonts.ready;},locale);
       for(const [key,selector] of routes){

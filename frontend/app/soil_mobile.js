@@ -82,14 +82,14 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  const menu=node("nav","sl-workspace-menu");
  const menuLabel=node("label","");const menuCaption=node("span","");
  const menuSelect=node("select","");menuSelect.id="soilSectionMenu";
- menuLabel.append(menuCaption,menuSelect);menu.append(menuLabel);ui.after(menu);
+ menuLabel.append(menuCaption,menuSelect);menu.append(menuLabel);ui.querySelector(".sl-overview").before(menu);
  const reportActions=node("div","sl-report-nav actions");reportActions.dataset.slPane="analysis physical report texture fertility";
  const viewReport=node("button","");viewReport.type="button";viewReport.dataset.slGo="report";viewReport.dataset.slReportAction="true";
  const editReport=node("button","");editReport.type="button";editReport.dataset.slGo="analysis";
  const emptyReport=node("p","sl-report-empty");emptyReport.dataset.slPane="report";
  reportActions.append(editReport,viewReport);q("soilStatus").before(reportActions,emptyReport);
  const desktopAnchors={overview:"soilOverview",analysis:"soilMeasurements",reference:"soilReference",fields:"soilAtlasField",physical:"soilRootDepth",texture:"soilResult",fertility:"soilResult",history:"soilSavedSample",compare:"soilCompareWith",report:"soilResult"};
- function navigate(key,options){onNavigate(key,options);if(!mobile())q(desktopAnchors[key])?.scrollIntoView({block:"start"});}
+ function navigate(key,options){root.dataset.slRouted="true";onNavigate(key,options);if(!mobile())q(desktopAnchors[key])?.scrollIntoView({block:"nearest"});}
  menuSelect.addEventListener("change",()=>navigate(menuSelect.value));
  const measurementTools=node("label","sl-measurement-tools");measurementTools.dataset.slPane="analysis";
  const groupTitle=node("span","");const groupSelect=node("select","");groupSelect.id="soilMeasurementGroup";
@@ -103,7 +103,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   for(const row of q("soilMeasurements").tBodies[0].rows){const key=row.querySelector("input")?.getAttribute("aria-label")||"";const group=soilMeasurementGroup(key);row.toggleAttribute("data-sl-physical",group==="physical");row.toggleAttribute("data-sl-filter-hidden",selectedGroup!=="all"&&selectedGroup!==group);}
  }
  groupSelect.addEventListener("change",()=>{selectedGroup=groupSelect.value;refreshMeasurementGroups();});
- function show(key){if(root.dataset.slPage!==key)closePicker(false);root.dataset.slPage=key;menuSelect.value=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ function show(key){if(mobile())root.dataset.slRouted="true";if(root.dataset.slPage!==key)closePicker(false);root.dataset.slPage=key;menuSelect.value=key;ui.querySelectorAll(".sl-tabs button").forEach(b=>{if(b.dataset.slGo===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   root.querySelectorAll("[data-sl-pane]").forEach(e=>{e.toggleAttribute("data-sl-visible",e.dataset.slPane.split(" ").includes(key))});
   refreshMeasurementGroups();
   update();
@@ -134,7 +134,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
  ["soilCrop","soilStage"].forEach(addChoice);
  root.addEventListener("click", event => {
   const button = event.target.closest("[data-sl-go]");
-  if (!button || (!mobile() && !button.closest(".sl-report-nav"))) return;
+  if (!button || (!mobile() && root.dataset.slRouted!=="true" && !button.closest(".sl-report-nav"))) return;
   const measure = button.dataset.slMeasure;
   if (button.dataset.slNew === "true") {
     selectedGroup = "all";
@@ -165,7 +165,7 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   workspaceHelp(ui.querySelector(".sl-tabs"), "soil." + ({compare:"history",fields:"reference",report:"analysis"}[page] || page), i18n.getLocale());
  }
  function refreshNavigation(report){
-  menuCaption.textContent=i18n.t("home.soilLab");
+  menuCaption.textContent=({fa:"منوی آزمایشگاه خاک",en:"Soil laboratory menu",de:"Bodenlabor-Menü",es:"Menú del laboratorio de suelo",nl:"Bodemlabmenu",zh:"土壤实验室菜单"})[i18n.getLocale()]||"Soil laboratory menu";
   const current=root.dataset.slPage||"overview";
   if(menuSelect.options[0]?.textContent!==text(0))menuSelect.replaceChildren(...routes.map(([key,index])=>new window.Option(text(index),key)));
   menuSelect.value=current;
@@ -178,14 +178,14 @@ export function mountSoilMobile({i18n,getState,format,onNavigate}){
   root.querySelectorAll(".sl-choice").forEach(e=>e.textContent=text(24));
   const values={samples:schema?stats.samples:null,fields:schema?stats.fields:null,coverage:f?.coverage_percent,score:f?.score_percent};
   const set=(key,value,suffix="")=>ui.querySelectorAll('[data-sl-value="'+key+'"]').forEach(e=>e.textContent=Number.isFinite(value)?format(value)+suffix:"—");
-  for(const k of ["samples","fields","coverage","score"])set(k,values[k],["coverage","score"].includes(k)?"%":"");
+  for(const k of ["samples","fields","coverage","score"])set(k,["coverage","score"].includes(k)&&Number.isFinite(values[k])?Math.round(values[k]*10)/10:values[k],["coverage","score"].includes(k)?"%":"");
   for(const k of [...nutrients,"pH","EC","OM","sand","silt","clay"]){const r=find(k);const valid=r&&(!nutrients.includes(k)||r.unit==="mg/kg_dry_soil");set(k,valid?r.value:null,["OM","sand","silt","clay"].includes(k)?"%":"")}
-  ui.querySelector("[data-sl-assessed]").textContent=(Number.isFinite(f?.assessed_count)?format(f.assessed_count):"—")+" / 6";
+  const assessed=ui.querySelector("[data-sl-assessed]");assessed.dir="ltr";assessed.textContent=(Number.isFinite(f?.assessed_count)?format(f.assessed_count):"—")+" / "+format(6);
   const arc=ui.querySelector("[data-sl-arc]");
   const score=Number.isFinite(f?.score_percent)?f.score_percent:0;
   arc.setAttribute("stroke-dasharray",score+" 100");
   arc.setAttribute("visibility",score>0?"visible":"hidden");
-  ui.querySelector("[data-sl-fertility]").textContent=Number.isFinite(f?.score_percent)?format(f.score_percent)+"%":text(21);
+  ui.querySelector("[data-sl-fertility]").textContent=Number.isFinite(f?.score_percent)?format(Math.round(f.score_percent*10)/10)+"%":text(21);
   ui.querySelector("[data-sl-class]").textContent=report?.derived_metrics?.texture_usda?local(report.derived_metrics.texture_usda):text(22);
   updateRings(report,find);
   for(const k of ["EC","pH","OM"]){const r=find(k);ui.querySelector('[data-sl-status="'+k+'"]').textContent=r?local("rating_"+r.status):text(23)}

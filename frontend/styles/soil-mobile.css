@@ -914,3 +914,219 @@ html[data-ui-layout="mobile"] #soilTestDialog .sl-head button {
     box-sizing: border-box;
   }
 }
+
+
+#soilTestDialog .sl-stat strong {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+  font-size: clamp(.8rem, 3.4vw, 1.15rem);
+}
+
+#soilTestDialog [data-sl-assessed] {
+  unicode-bidi: isolate;
+}
+
+#soilTestDialog .sl-workspace-menu select {
+  padding-inline: .6rem;
+  background: var(--app-panel);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+}
+
+#soilTestDialog :is(#soilOverview, #soilComparison) + label {
+  display: grid;
+  gap: .4rem;
+  margin-block-start: .5rem;
+}
+
+#soilTestDialog #soilSearch {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+/* Desktop has its own spacious routed form, with the same bank and controller. */
+html[data-ui-layout="desktop"] #soilTestDialog .sl-mobile {
+  display: grid;
+  gap: .65rem;
+  min-inline-size: 0;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog:not([data-sl-routed="true"]) .sl-mobile > :not(.sl-workspace-menu) {
+  display: none;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog[data-sl-routed="true"] [data-sl-pane]:not([data-sl-visible]) {
+  display: none !important;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog[data-sl-routed="true"] .sl-mobile-detail[data-sl-visible] {
+  display: block;
+  padding: 1rem;
+  border: 1px solid var(--app-border);
+  border-inline-start: 4px solid #a67a43;
+  border-radius: .85rem;
+  background: var(--app-panel);
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-hero {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  min-height: 90px;
+  align-items: center;
+  isolation: isolate;
+  gap: .8rem;
+  padding: .9rem;
+  border-radius: .85rem;
+  background: linear-gradient(110deg, #fff4de, #f8e6c6);
+  color: #24362a;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-art {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: 45%;
+  height: 100%;
+  z-index: -1;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-hero-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: .75rem;
+  background: #a67a43;
+  color: #fff;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-hero h2 {
+  margin: 0;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .35rem;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-mobile button {
+  min-height: 44px;
+  border: 1px solid var(--app-border);
+  border-radius: .65rem;
+  background: var(--app-panel);
+  color: var(--app-text);
+  white-space: normal;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-tabs button[aria-current="page"] {
+  background: #286e4a;
+  color: #fff;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-overview {
+  display: grid;
+  gap: .65rem;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog :is(.sl-status, .sl-head, .sl-physical) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog :is(.sl-stats, .sl-nutrients, .sl-metrics, .sl-actions, .sl-science) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .65rem;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog :is(.sl-stat, .sl-nutrients button, .sl-metrics button) {
+  display: grid;
+  place-items: center;
+  padding: .6rem;
+  min-inline-size: 0;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog :is(.sl-card, .sl-mobile-detail) {
+  min-inline-size: 0;
+  padding: .85rem;
+  border: 1px solid var(--app-border);
+  border-radius: .85rem;
+  background: var(--app-panel);
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog :is(.sl-gauge, .sl-donut) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-inline-size: 150px;
+  margin-inline: auto;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog :is(.sl-gauge, .sl-donut) svg {
+  width: 100%;
+  max-height: 130px;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog :is(.sl-gauge strong, .sl-donut b) {
+  position: absolute;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-texture {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-legend > div {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog[data-sl-routed="true"] .sl-measurement-tools[data-sl-visible],
+html[data-ui-layout="desktop"] #soilTestDialog[data-sl-routed="true"] .sl-choice {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog[data-sl-routed="true"][data-sl-page="analysis"] #soilMeasurements tr[data-sl-filter-hidden],
+html[data-ui-layout="desktop"] #soilTestDialog[data-sl-routed="true"][data-sl-page="physical"] #soilMeasurements tr:not([data-sl-physical]) {
+  display: none;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog #soilBankPicker[open] {
+  position: static;
+  width: 100%;
+  box-sizing: border-box;
+  padding: .75rem;
+  border: 1px solid var(--app-border);
+  border-radius: .75rem;
+  background: var(--app-panel);
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-options {
+  display: grid;
+  gap: .35rem;
+}
+
+html[data-ui-layout="desktop"] #soilTestDialog .sl-options button {
+  min-height: 44px;
+}
