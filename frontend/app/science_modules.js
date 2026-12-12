@@ -142,7 +142,10 @@ export function mountScienceModules({ api, i18n, onNutritionContext = () => {}, 
     root.replaceChildren(node("h3", i18n.t("tissue.reportTitle")));
     const title=node("p",i18n.t("tissue.diagnosisName")+": "+(q("soilSampleName").value.trim()||"—"));
     title.id="soilReportSampleName";title.className="sl-report-identity";root.append(title);
-    root.append(node("p", [t("crop") + ": " + (soilInput.crop || "—"), t("stage") + ": " + (soilInput.stage || "—"), t("depth") + ": " + (soilInput.sample_depth_cm || []).map(displayNumber).join("–")].join(" | ")));
+    const cropLabel = fa ? soilSchema.crops?.[soilInput.crop] || soilInput.crop : soilInput.crop;
+    const stageLabels = { vegetative: "رشد رویشی", flowering: "گل‌دهی", fruiting: "میوه‌دهی" };
+    const stageLabel = fa ? stageLabels[soilInput.stage] || soilInput.stage : soilInput.stage;
+    root.append(node("p", [t("crop") + ": " + (cropLabel || "—"), t("stage") + ": " + (stageLabel || "—"), t("depth") + ": " + (soilInput.sample_depth_cm || []).map(displayNumber).join("–")].join(" | ")));
     renderSoilMetadata(root, report);
     renderSoilAssessment(root, report, t, displayNumber, key => i18n.getLocale() === "fa" ? soilRows.get(key)?.spec.name_fa || key : soilRows.get(key)?.spec.name_en || key);
     renderSoilVisuals(root, report, { t, fa, displayNumber, name: key => soilRows.get(key)?.spec.name_en || key });
