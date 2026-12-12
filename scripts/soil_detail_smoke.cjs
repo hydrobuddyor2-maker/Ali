@@ -1,0 +1,161 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const folder = process.env.HORTICALC_SOIL_SCREENSHOTS;
+const routes = [
+  ["overview",".sl-overview"],["analysis","#soilMeasurements"],["reference","#soilReference"],
+  ["fields","#soilAtlasField"],["physical","#soilRootDepth"],["texture",'[data-sl-pane="texture"]'],
+  ["fertility",'[data-sl-pane="fertility"]'],["history","#soilSavedSample"],
+  ["compare","#soilCompareWith"],["report","#soilResult"],
+];
+async function open(root,key){
+  await root.locator("#soilSectionMenu").selectOption(key);
+  assert.equal(await root.getAttribute("data-sl-page"),key);
+  assert.equal(await root.locator("dialog[open]").count(),0);
+}
+async function capture(page,root,name){
+  await root.evaluate(node=>node.scrollIntoView({block:"start"}));
+  const layout=await root.evaluate(node=>{
+    const rect=node.getBoundingClientRect();
+    return {left:rect.left,right:rect.right,viewport:globalThis.innerWidth,overflow:node.scrollWidth-node.clientWidth};
+  });
+  assert.ok(layout.left>=-1&&layout.right<=layout.viewport+1,JSON.stringify(layout));
+  assert.ok(layout.overflow<=2,JSON.stringify(layout));
+  if(folder){fs.mkdirSync(folder,{recursive:true});await page.screenshot({path:path.join(folder,name+".png")});}
+  console.log("SOIL_RENDER",name,JSON.stringify(layout));
+}
+async function download(page,button,suffix){
+  const pending=page.waitForEvent("download");await button.click();
+  const file=await pending;assert.ok(file.suggestedFilename().endsWith(suffix));
+  const bytes=await fs.promises.readFile(await file.path());assert.ok(bytes.length>20);
+  return bytes.toString();
+}
+async function dashboardButtons(root){
+  const buttons=root.locator('.sl-mobile button[data-sl-go]');
+  const count=await buttons.count();
+  for(let i=0;i<count;i++){
+    await open(root,"overview");
+    const button=buttons.nth(i);
+    const key=await button.getAttribute("data-sl-go");
+    const measure=await button.getAttribute("data-sl-measure");
+    await button.click();
+    assert.equal(await root.getAttribute("data-sl-page"),key);
+    if(measure)assert.equal(await root.locator('#soilMeasurements input[aria-label="'+measure+'"]').isVisible(),true);
+    const picker=root.locator("#soilBankPicker[open]");
+    if(await picker.isVisible())await picker.locator(".sl-close").click();
+    console.log("SOIL_BUTTON",i,key,measure||"");
+  }
+}
+async function measure(root,key,value,method){
+  const field=root.locator('#soilMeasurements input[aria-label="'+key+'"]');
+  await field.fill(String(value));
+  await root.locator('#soilMeasurements tr:has(input[aria-label="'+key+'"]) select').selectOption(method);
+}
+async function sample(page,root){
+  await open(root,"reference");
+  await root.locator("#soilReference").selectOption("iran_calcareous_olsen");
+  await root.locator("#soilReference").selectOption("iran_lab_general");
+  await root.locator("#soilCrop").locator("..").locator(".sl-choice").click();
+  let bank=root.locator("#soilBankPicker[open]");
+  await bank.locator("input").fill("فلفل");
+  await bank.locator(".sl-options button").first().click();
+  await root.locator("#soilStage").locator("..").locator(".sl-choice").click();
+  bank=root.locator("#soilBankPicker[open]");
+  await bank.locator(".sl-options button").last().click();
+  assert.equal(await root.locator("#soilStage").inputValue(),"fruiting");
+  await open(root,"fields");
+  await root.locator("#soilAtlasRefresh").click();
+  await root.locator("#soilField").fill("QA-Field");
+  await open(root,"analysis");
+  await root.locator("#soilMeasurementGroup").selectOption("all");
+  await root.locator("#soilSampleName").fill("QA-Soil-1");
+  await root.locator("#soilLabNumber").fill("QA-Lab");
+  await root.locator("#soilDepthStart").fill("0");await root.locator("#soilDepthEnd").fill("30");
+  await root.locator("#soilRootDepth").fill("40");
+  await root.locator("#soilMeasurementGroup").selectOption("basic");
+  assert.equal(await root.locator('#soilMeasurements input[aria-label="pH"]').isVisible(),true);
+  assert.equal(await root.locator('#soilMeasurements input[aria-label="P"]').isVisible(),false);
+  await root.locator("#soilMeasurementGroup").selectOption("all");
+  await measure(root,"pH",7.2,"water_1_2_5");
+  await measure(root,"EC",1.2,"saturated_paste_extract_25c");
+  await measure(root,"OM",2.8,"loss_on_ignition");
+  await measure(root,"P",5,"olsen");
+  for(const [key,value] of [["sand",40],["silt",40],["clay",20]])await measure(root,key,value,"hydrometer");
+  await open(root,"physical");
+  await measure(root,"penetration_resistance",2.2,"cone_penetrometer_field_capacity");
+  await capture(page,root,"fa-physical-entry");
+  await root.locator("#soilCalculate").click();
+  await root.locator('[data-sl-report-action]:not([disabled])').waitFor();
+  await root.locator('[data-sl-report-action]').click();
+  await root.locator("#soilReportPdf:not([disabled])").waitFor();
+  assert.match(await root.locator("#soilResult").innerText(),/QA-Soil-1/);
+  assert.equal(await root.locator("#soilNutritionEnabled").isChecked(),false);
+  const json=JSON.parse(await download(page,root.locator("#soilExport"),".json"));
+  assert.equal(json.numeric_fertilizer_recommendation,null);
+  assert.ok(json.derived_metrics.texture_usda);
+  assert.match(await download(page,root.locator("#soilReportPdf"),".pdf"),/^%PDF/);
+  assert.match(await download(page,root.locator("#soilReportDownload"),".txt"),/QA-Soil-1/);
+  await page.evaluate(()=>{globalThis.__soilPrint="";globalThis.print=()=>{globalThis.__soilPrint=document.querySelector("#sciencePrintableSheet")?.textContent||"";};});
+  await root.locator("#soilReportPrint").click();
+  assert.match(await page.evaluate(()=>globalThis.__soilPrint),/QA-Soil-1/);
+  await page.evaluate(()=>globalThis.dispatchEvent(new globalThis.Event("afterprint")));
+  await root.locator("#soilSampleSave").click();
+  await root.locator("#soilSampleName").fill("QA-Soil-2");
+  await root.locator("#soilSampleSave").click();
+  await capture(page,root,"fa-report");
+  await open(root,"compare");
+  await root.locator("#soilSavedSample").selectOption("0");
+  await root.locator("#soilCompareWith").selectOption("1");
+  await root.locator("#soilCompare").click();
+  assert.match(await root.locator("#soilComparison").innerText(),/QA-Soil-2/);
+  await capture(page,root,"fa-compare");
+  await root.locator("#soilSearch").fill("QA-Soil-2");
+  assert.equal(await root.locator("#soilSavedSample option").count(),2);
+  await root.locator("#soilSearch").fill("");
+  await root.locator("#soilSavedSample").selectOption("1");
+  page.once("dialog",dialog=>dialog.accept());
+  await root.locator("#soilSampleDelete").click();
+  await root.locator("#soilSavedSample").selectOption("0");
+  await root.locator("#soilSampleLoad").click();
+  await root.locator("#soilReportDownload:not([disabled])").waitFor();
+  assert.equal(await root.locator('#soilMeasurements input[aria-label="P"]').inputValue(),"5");
+  await open(root,"report");
+  await root.locator("#soilNutritionEnabled").check();
+  await root.locator("#soilNutritionEnabled").uncheck();
+  console.log("SOIL_SAMPLE_ACCEPTANCE PASS");
+}
+(async()=>{
+  const executablePath=process.env.HORTICALC_BROWSER_PATH||["/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].find(file=>fs.existsSync(file));
+  const browser=await chromium.launch({headless:true,executablePath});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,acceptDownloads:true});
+    const errors=[];page.on("pageerror",error=>errors.push(error.message));
+    await page.goto(process.env.HORTICALC_TEST_URL,{waitUntil:"domcontentloaded"});
+    await page.locator('#apiStatus[data-state="ready"]').waitFor({state:"attached"});
+    await page.evaluate(async()=>{const {setLocale}=await import("/i18n/runtime.js");setLocale("fa",{persist:false});await document.fonts.ready;});
+    await page.locator('#mobileAppNavigation [data-dashboard-route="modules"]').click();
+    await page.locator('#mobileModules [data-dashboard-route="soil"]').click();
+    const root=page.locator("#soilTestDialog");
+    await root.locator("#soilCalculate:not([disabled])").waitFor({state:"attached"});
+    await dashboardButtons(root);
+    await sample(page,root);
+    for(const [locale,width] of [["fa",320],["en",430],["de",390],["es",390],["nl",390],["zh",390],["fa",1024]]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(async locale=>{const {setLocale}=await import("/i18n/runtime.js");setLocale(locale,{persist:false});await document.fonts.ready;},locale);
+      for(const [key,selector] of routes){
+        await open(root,key);
+        await root.locator(selector).waitFor({state:"visible"});
+        await capture(page,root,locale+"-"+width+"-"+key);
+      }
+    }
+    await open(root,"analysis");
+    await root.locator("#soilMeasurementGroup").selectOption("all");
+    await root.locator('#soilMeasurements input[aria-label="P"]').fill("6");
+    assert.equal(await root.locator("#soilReportPdf").isDisabled(),true);
+    await root.locator("#soilReset").click();
+    assert.equal(await root.locator('#soilMeasurements input[aria-label="P"]').inputValue(),"");
+    assert.deepEqual(errors,[]);
+    console.log("SOIL_BROWSER_ACCEPTANCE PASS");
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
