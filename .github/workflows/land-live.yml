@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - name: Restore independent development tools
         uses: ./.github/actions/restore-development-tools
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Offline geometry and provider validation
